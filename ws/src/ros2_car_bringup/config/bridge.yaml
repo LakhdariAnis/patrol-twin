@@ -1,0 +1,66 @@
+# Topics the ros_gz bridge translates between Gazebo and ROS 2.
+# direction: ROS_TO_GZ = ROS 2 sends, Gazebo listens. GZ_TO_ROS = the other way.
+# Remove a line and that topic goes quiet on the other side.
+
+# Driving commands: keyboard (ROS 2) -> DiffDrive plugin (Gazebo).
+- topic_name: /cmd_vel
+  ros_type_name: geometry_msgs/msg/Twist
+  gz_type_name: gz.msgs.Twist
+  direction: ROS_TO_GZ
+
+# Where the car thinks it is, counted from wheel turns. The EKF reads it.
+- topic_name: /odom
+  ros_type_name: nav_msgs/msg/Odometry
+  gz_type_name: gz.msgs.Odometry
+  direction: GZ_TO_ROS
+
+# Simulation time, so ROS 2 nodes with use_sim_time run on Gazebo's clock.
+- topic_name: /clock
+  ros_type_name: rosgraph_msgs/msg/Clock
+  gz_type_name: gz.msgs.Clock
+  direction: GZ_TO_ROS
+
+# Lidar distances: Gazebo sensor -> ROS 2 (slam_toolbox and Nav2 read this).
+- topic_name: /scan
+  ros_type_name: sensor_msgs/msg/LaserScan
+  gz_type_name: gz.msgs.LaserScan
+  direction: GZ_TO_ROS
+
+# Camera pictures and the lens settings that go with them. The RGB-D camera
+# (step 302) publishes /camera/image in Gazebo; ROS keeps the old name.
+- ros_topic_name: /camera/image_raw
+  gz_topic_name: /camera/image
+  ros_type_name: sensor_msgs/msg/Image
+  gz_type_name: gz.msgs.Image
+  direction: GZ_TO_ROS
+# Depth picture from the same camera: one float per pixel, distance in metres (32FC1).
+# The point cloud (/camera/points) stays in Gazebo.
+- ros_topic_name: /camera/depth/image_raw
+  gz_topic_name: /camera/depth_image
+  ros_type_name: sensor_msgs/msg/Image
+  gz_type_name: gz.msgs.Image
+  direction: GZ_TO_ROS
+- topic_name: /camera/camera_info
+  ros_type_name: sensor_msgs/msg/CameraInfo
+  gz_type_name: gz.msgs.CameraInfo
+  direction: GZ_TO_ROS
+
+# IMU: acceleration and turning speed.
+- topic_name: /imu/data
+  ros_type_name: sensor_msgs/msg/Imu
+  gz_type_name: gz.msgs.IMU
+  direction: GZ_TO_ROS
+
+# True position of the car, straight from Gazebo (not from the wheels).
+# Only for checks like turn_check.py: a real car has no such topic.
+- topic_name: /ground_truth
+  ros_type_name: nav_msgs/msg/Odometry
+  gz_type_name: gz.msgs.Odometry
+  direction: GZ_TO_ROS
+
+# How far each wheel has turned, so robot_state_publisher can place the
+# wheels and RViz can draw them.
+- topic_name: /joint_states
+  ros_type_name: sensor_msgs/msg/JointState
+  gz_type_name: gz.msgs.Model
+  direction: GZ_TO_ROS

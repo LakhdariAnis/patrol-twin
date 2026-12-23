@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.8)
+project(ros2_car_bringup)
+find_package(ament_cmake REQUIRED)
+install(DIRECTORY launch rviz config DESTINATION share/${PROJECT_NAME})
+install(PROGRAMS scripts/drive_route.py scripts/wasd_drive.py scripts/record_rgbd.py scripts/measure_speed.py DESTINATION lib/${PROJECT_NAME})
+ament_package()
