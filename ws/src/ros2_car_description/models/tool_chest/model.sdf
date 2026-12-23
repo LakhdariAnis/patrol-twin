@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="tool_chest">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>0.0000 0.0000 0.3259 0 0 0</pose>
+        <geometry><box><size>0.6854 0.4072 0.6518</size></box></geometry>
+      </collision>
+      <visual name="visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/tool_chest.glb</uri></mesh></geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

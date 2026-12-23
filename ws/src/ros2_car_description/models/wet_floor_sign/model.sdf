@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="wet_floor_sign">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>0.0000 0.0000 0.3148 0 0 0</pose>
+        <geometry><box><size>0.3001 0.3585 0.6295</size></box></geometry>
+      </collision>
+      <visual name="visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/wet_floor_sign.glb</uri></mesh></geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

@@ -31,3 +31,39 @@ All in `ws/src/ros2_car_description/textures/`, 1k size.
 | `painted_worn_brick_*.jpg`, the colour picture made paler | https://polyhaven.com/a/painted_worn_brick | CC0 1.0 |
 | `boiler_room.dds` and `boiler_room_dim.dds`, the picture seen in the water and the oil: made with `scripts/make_reflection.py` from the 1k HDR | https://polyhaven.com/a/boiler_room | CC0 1.0 |
 | `oil_stain.png`: `Horror_Stain_04-512x512.png` from the "Horror Texture Pack" by Screaming Brain Studios, saved with 8 bits per colour | https://opengameart.org/content/horror-texture-pack | CC0 1.0 |
+
+## Machines, furniture and tools
+
+In `ws/src/ros2_car_description/models/`, made by `scripts/prepare_models.py`: moved to the zero point, some laid flat, with our own simple collision shape. A `*` stands for a whole group.
+
+| Model | Source | Licence |
+|---|---|---|
+| `pump` | "Pump" by Ian Chen, Open Robotics: https://app.gazebosim.org/OpenRobotics/fuel/models/Pump | CC BY 4.0 |
+| `generator` | "Generator" by Cole Biesemeyer, Open Robotics, made smaller (0.32 of its size): https://app.gazebosim.org/OpenRobotics/fuel/models/Generator | CC BY 4.0 |
+| `valve` | "Valve", Open Robotics, made half as big: https://app.gazebosim.org/OpenRobotics/fuel/models/Valve | CC0 1.0 |
+| `console` | "Control Console" by Nate Koenig and Cole Biesemeyer, Open Robotics: https://app.gazebosim.org/OpenRobotics/fuel/models/Control%20Console | CC0 1.0 |
+| `pipe_metal_*` and `pipe_pvc_*`, single pieces (`meshes/pipes_metal.glb`, `meshes/pipes_pvc.glb`) | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
+| `flanged_*`, single pieces (`meshes/pipes_flanged.glb`) | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 1.0 |
+| `compressor` | https://polyhaven.com/a/old_military_compressor | CC0 1.0 |
+| `barrel_red` | https://polyhaven.com/a/Barrel_01 | CC0 1.0 |
+| `barrel_blue_plastic` | https://polyhaven.com/a/Barrel_02 | CC0 1.0 |
+| `barrel_blue_steel` | https://polyhaven.com/a/barrel_03 | CC0 1.0 |
+| `propane_tank` | https://polyhaven.com/a/propane_tank | CC0 1.0 |
+| `utility_box_blue` | https://polyhaven.com/a/utility_box_01 | CC0 1.0 |
+| `utility_box_green` | https://polyhaven.com/a/utility_box_02 | CC0 1.0 |
+| `power_box` | https://polyhaven.com/a/power_box_01 | CC0 1.0 |
+| `desk` | https://polyhaven.com/a/metal_office_desk | CC0 1.0 |
+| `screen` | https://polyhaven.com/a/Television_01 | CC0 1.0 |
+| `rack` | https://polyhaven.com/a/worn_metal_rack | CC0 1.0 |
+| `tool_cart` | https://polyhaven.com/a/tool_cart | CC0 1.0 |
+| `tool_chest` | https://polyhaven.com/a/metal_tool_chest | CC0 1.0 |
+| `toolbox` | https://polyhaven.com/a/metal_toolbox | CC0 1.0 |
+| `adjustable_wrench` | https://polyhaven.com/a/adjustable_wrench | CC0 1.0 |
+| `pipe_wrench` | https://polyhaven.com/a/pipe_wrench | CC0 1.0 |
+| `crowbar` | https://polyhaven.com/a/crowbar_01 | CC0 1.0 |
+| `sledgehammer` | https://polyhaven.com/a/sledgehammer_01 | CC0 1.0 |
+| `drill` | https://polyhaven.com/a/Drill_01 | CC0 1.0 |
+| `jerrycan_metal` | https://polyhaven.com/a/metal_jerrycan | CC0 1.0 |
+| `jerrycan_plastic` | https://polyhaven.com/a/plastic_jerrycan | CC0 1.0 |
+| `fire_extinguisher` | https://polyhaven.com/a/korean_fire_extinguisher_01 | CC0 1.0 |
+| `wet_floor_sign` | https://polyhaven.com/a/WetFloorSign_01 | CC0 1.0 |

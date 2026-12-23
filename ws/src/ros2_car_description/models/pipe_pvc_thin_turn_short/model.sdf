@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="pipe_pvc_thin_turn_short">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>0.0341 0.0000 0.0659 0 0 0</pose>
+        <geometry><box><size>0.1318 0.0637 0.1318</size></box></geometry>
+      </collision>
+      <visual name="visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>model://ros2_car_description/meshes/pipes_pvc.glb</uri><submesh><name>pipe_pvc_thin_turn_short</name></submesh></mesh></geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="propane_tank">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>0.0000 0.0000 0.2769 0 0 0</pose>
+        <geometry><cylinder><radius>0.1687</radius><length>0.5538</length></cylinder></geometry>
+      </collision>
+      <visual name="visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/propane_tank.glb</uri></mesh></geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

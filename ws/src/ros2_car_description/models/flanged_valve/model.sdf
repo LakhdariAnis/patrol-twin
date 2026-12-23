@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="flanged_valve">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>0.0296 -0.0506 0.0007 0 0 0</pose>
+        <geometry><box><size>0.2663 0.3076 0.3788</size></box></geometry>
+      </collision>
+      <visual name="visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>model://ros2_car_description/meshes/pipes_flanged.glb</uri><submesh><name>flanged_valve</name></submesh></mesh></geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>
