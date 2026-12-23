@@ -1,0 +1,620 @@
+<?xml version="1.0"?>
+<!--
+  "test_look": a room as big as the pump room, to choose the look before building it.
+  North wall: 3 wall finishes next to each other. In front of it: 3 puddles, no collision.
+  East wall: two window openings for the sun. Zero is the robot's start, as in pump_room.sdf.
+  scripts/test_look.sh swaps the lamps and takes the pictures.
+-->
+<sdf version="1.9">
+  <world name="test_look">
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+
+    <scene>
+      <ambient>0.45 0.45 0.45 1</ambient>
+      <background>0.75 0.85 0.95 1</background>
+      <shadows>true</shadows>
+    </scene>
+
+    <model name="floor">
+      <static>true</static><pose>3.8 3 -0.06 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>12.4 10.4 0.1</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>12.4 10.4 0.1</size></box></geometry>
+          <material><ambient>0.6 0.59 0.55 1</ambient><diffuse>0.6 0.59 0.55 1</diffuse><specular>0.1 0.1 0.1 1</specular>
+            <pbr><metal><roughness>0.9</roughness><metalness>0</metalness></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="floor_finish">
+      <static>true</static><pose>3.8 3 0 0 0 0</pose>
+      <link name="link"><visual name="visual"><cast_shadows>false</cast_shadows>
+        <geometry><mesh><uri>model://ros2_car_description/meshes/floor_12x10.obj</uri></mesh></geometry>
+        <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.2 0.2 0.2 1</specular>
+          <pbr><metal><albedo_map>model://ros2_car_description/textures/concrete_floor_worn_001_color.jpg</albedo_map><normal_map>model://ros2_car_description/textures/concrete_floor_worn_001_normal.jpg</normal_map>
+            <roughness_map>model://ros2_car_description/textures/concrete_floor_worn_001_rough.jpg</roughness_map><metalness>0</metalness></metal></pbr></material></visual></link>
+    </model>
+    <model name="ceiling">
+      <static>true</static><pose>3.8 3 4.05 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>12.4 10.4 0.1</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>12.4 10.4 0.1</size></box></geometry>
+          <material><ambient>0.7 0.7 0.7 1</ambient><diffuse>0.7 0.7 0.7 1</diffuse><specular>0.1 0.1 0.1 1</specular>
+            <pbr><metal><roughness>0.9</roughness><metalness>0</metalness></metal></pbr></material></visual>
+      </link>
+    </model>
+    <!-- Walls. The east one has two openings, 2 m wide, from 1 to 3 m high. -->
+    <model name="wall_west">
+      <static>true</static><pose>-2.3 3 2 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.2 10 4</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2 10 4</size></box></geometry>
+          <material><ambient>0.6 0.59 0.55 1</ambient><diffuse>0.6 0.59 0.55 1</diffuse><specular>0.1 0.1 0.1 1</specular>
+            <pbr><metal><roughness>0.9</roughness><metalness>0</metalness></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="wall_south">
+      <static>true</static><pose>3.8 -2.1 2 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>12.4 0.2 4</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>12.4 0.2 4</size></box></geometry>
+          <material><ambient>0.6 0.59 0.55 1</ambient><diffuse>0.6 0.59 0.55 1</diffuse><specular>0.1 0.1 0.1 1</specular>
+            <pbr><metal><roughness>0.9</roughness><metalness>0</metalness></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="wall_north">
+      <static>true</static><pose>3.8 8.1 2 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>12.4 0.2 4</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>12.4 0.2 4</size></box></geometry>
+          <material><ambient>0.6 0.59 0.55 1</ambient><diffuse>0.6 0.59 0.55 1</diffuse><specular>0.1 0.1 0.1 1</specular>
+            <pbr><metal><roughness>0.6</roughness><metalness>0</metalness></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="wall_east_low">
+      <static>true</static><pose>9.9 3 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.2 10 1</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2 10 1</size></box></geometry>
+          <material><ambient>0.6 0.59 0.55 1</ambient><diffuse>0.6 0.59 0.55 1</diffuse><specular>0.1 0.1 0.1 1</specular>
+            <pbr><metal><roughness>0.9</roughness><metalness>0</metalness></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="wall_east_high">
+      <static>true</static><pose>9.9 3 3.5 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.2 10 1</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2 10 1</size></box></geometry>
+          <material><ambient>0.6 0.59 0.55 1</ambient><diffuse>0.6 0.59 0.55 1</diffuse><specular>0.1 0.1 0.1 1</specular>
+            <pbr><metal><roughness>0.9</roughness><metalness>0</metalness></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="wall_east_1">
+      <static>true</static><pose>9.9 -1 2 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.2 2 2</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2 2 2</size></box></geometry>
+          <material><ambient>0.6 0.59 0.55 1</ambient><diffuse>0.6 0.59 0.55 1</diffuse><specular>0.1 0.1 0.1 1</specular>
+            <pbr><metal><roughness>0.9</roughness><metalness>0</metalness></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="wall_east_2">
+      <static>true</static><pose>9.9 3 2 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.2 2 2</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2 2 2</size></box></geometry>
+          <material><ambient>0.6 0.59 0.55 1</ambient><diffuse>0.6 0.59 0.55 1</diffuse><specular>0.1 0.1 0.1 1</specular>
+            <pbr><metal><roughness>0.9</roughness><metalness>0</metalness></metal></pbr></material></visual>
+      </link>
+    </model>
+    <model name="wall_east_3">
+      <static>true</static><pose>9.9 7 2 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.2 2 2</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>0.2 2 2</size></box></geometry>
+          <material><ambient>0.6 0.59 0.55 1</ambient><diffuse>0.6 0.59 0.55 1</diffuse><specular>0.1 0.1 0.1 1</specular>
+            <pbr><metal><roughness>0.9</roughness><metalness>0</metalness></metal></pbr></material></visual>
+      </link>
+    </model>
+    <!-- Plain paint is the north wall itself (west part); then white plaster, then painted brick. -->
+    <model name="wall_plaster">
+      <static>true</static><pose>3.8 7.99 0 0 0 0</pose>
+      <link name="link"><visual name="visual"><cast_shadows>false</cast_shadows>
+        <geometry><mesh><uri>model://ros2_car_description/meshes/wall_4x4.obj</uri></mesh></geometry>
+        <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.2 0.2 0.2 1</specular>
+          <pbr><metal><albedo_map>model://ros2_car_description/textures/white_plaster_02_color.jpg</albedo_map><normal_map>model://ros2_car_description/textures/white_plaster_02_normal.jpg</normal_map>
+            <roughness_map>model://ros2_car_description/textures/white_plaster_02_rough.jpg</roughness_map><metalness>0</metalness></metal></pbr></material></visual></link>
+    </model>
+    <model name="wall_brick">
+      <static>true</static><pose>7.8 7.99 0 0 0 0</pose>
+      <link name="link"><visual name="visual"><cast_shadows>false</cast_shadows>
+        <geometry><mesh><uri>model://ros2_car_description/meshes/wall_4x4.obj</uri></mesh></geometry>
+        <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.2 0.2 0.2 1</specular>
+          <pbr><metal><albedo_map>model://ros2_car_description/textures/painted_worn_brick_color.jpg</albedo_map><normal_map>model://ros2_car_description/textures/painted_worn_brick_normal.jpg</normal_map>
+            <roughness_map>model://ros2_car_description/textures/painted_worn_brick_rough.jpg</roughness_map><metalness>0</metalness></metal></pbr></material></visual></link>
+    </model>
+    <!-- Puddles, 1 mm thick, only to look at: water, oil, downloaded stain. Water and oil show a
+         fixed reflection picture, because Gazebo draws no real mirror images. It stays as bright when
+         the lamps go out, so the oil has a much dimmer one. -->
+    <model name="puddle_water">
+      <static>true</static><pose>2.5 4.6 0.001 0 0 0</pose>
+      <link name="link"><visual name="visual"><cast_shadows>false</cast_shadows>
+        <geometry><polyline><height>0.001</height>
+            <point>0.570 0.000</point>
+            <point>0.589 0.067</point>
+            <point>0.581 0.135</point>
+            <point>0.547 0.197</point>
+            <point>0.490 0.246</point>
+            <point>0.422 0.282</point>
+            <point>0.353 0.307</point>
+            <point>0.288 0.327</point>
+            <point>0.231 0.348</point>
+            <point>0.177 0.371</point>
+            <point>0.122 0.395</point>
+            <point>0.062 0.413</point>
+            <point>0.000 0.418</point>
+            <point>-0.062 0.409</point>
+            <point>-0.119 0.385</point>
+            <point>-0.168 0.352</point>
+            <point>-0.210 0.317</point>
+            <point>-0.250 0.283</point>
+            <point>-0.291 0.253</point>
+            <point>-0.333 0.222</point>
+            <point>-0.376 0.189</point>
+            <point>-0.415 0.149</point>
+            <point>-0.445 0.104</point>
+            <point>-0.466 0.053</point>
+            <point>-0.479 0.000</point>
+            <point>-0.488 -0.056</point>
+            <point>-0.495 -0.115</point>
+            <point>-0.500 -0.180</point>
+            <point>-0.497 -0.249</point>
+            <point>-0.478 -0.319</point>
+            <point>-0.438 -0.381</point>
+            <point>-0.376 -0.426</point>
+            <point>-0.297 -0.448</point>
+            <point>-0.212 -0.444</point>
+            <point>-0.129 -0.420</point>
+            <point>-0.058 -0.385</point>
+            <point>-0.000 -0.349</point>
+            <point>0.049 -0.321</point>
+            <point>0.093 -0.302</point>
+            <point>0.138 -0.290</point>
+            <point>0.186 -0.280</point>
+            <point>0.235 -0.266</point>
+            <point>0.285 -0.247</point>
+            <point>0.333 -0.222</point>
+            <point>0.382 -0.192</point>
+            <point>0.432 -0.156</point>
+            <point>0.484 -0.113</point>
+            <point>0.532 -0.061</point>
+            <point>0.570 0.000</point>
+        </polyline></geometry>
+        <transparency>0.6</transparency>
+        <material><ambient>0.16 0.17 0.18 1</ambient><diffuse>0.16 0.17 0.18 1</diffuse><specular>1 1 1 1</specular>
+          <pbr><metal><roughness>0.05</roughness><metalness>0.3</metalness><environment_map>model://ros2_car_description/textures/boiler_room.dds</environment_map></metal></pbr></material>
+      </visual></link>
+    </model>
+    <model name="puddle_oil">
+      <static>true</static><pose>3.9 4.6 0.001 0 0 0</pose>
+      <link name="link"><visual name="visual"><cast_shadows>false</cast_shadows>
+        <geometry><polyline><height>0.001</height>
+            <point>0.570 0.000</point>
+            <point>0.589 0.067</point>
+            <point>0.581 0.135</point>
+            <point>0.547 0.197</point>
+            <point>0.490 0.246</point>
+            <point>0.422 0.282</point>
+            <point>0.353 0.307</point>
+            <point>0.288 0.327</point>
+            <point>0.231 0.348</point>
+            <point>0.177 0.371</point>
+            <point>0.122 0.395</point>
+            <point>0.062 0.413</point>
+            <point>0.000 0.418</point>
+            <point>-0.062 0.409</point>
+            <point>-0.119 0.385</point>
+            <point>-0.168 0.352</point>
+            <point>-0.210 0.317</point>
+            <point>-0.250 0.283</point>
+            <point>-0.291 0.253</point>
+            <point>-0.333 0.222</point>
+            <point>-0.376 0.189</point>
+            <point>-0.415 0.149</point>
+            <point>-0.445 0.104</point>
+            <point>-0.466 0.053</point>
+            <point>-0.479 0.000</point>
+            <point>-0.488 -0.056</point>
+            <point>-0.495 -0.115</point>
+            <point>-0.500 -0.180</point>
+            <point>-0.497 -0.249</point>
+            <point>-0.478 -0.319</point>
+            <point>-0.438 -0.381</point>
+            <point>-0.376 -0.426</point>
+            <point>-0.297 -0.448</point>
+            <point>-0.212 -0.444</point>
+            <point>-0.129 -0.420</point>
+            <point>-0.058 -0.385</point>
+            <point>-0.000 -0.349</point>
+            <point>0.049 -0.321</point>
+            <point>0.093 -0.302</point>
+            <point>0.138 -0.290</point>
+            <point>0.186 -0.280</point>
+            <point>0.235 -0.266</point>
+            <point>0.285 -0.247</point>
+            <point>0.333 -0.222</point>
+            <point>0.382 -0.192</point>
+            <point>0.432 -0.156</point>
+            <point>0.484 -0.113</point>
+            <point>0.532 -0.061</point>
+            <point>0.570 0.000</point>
+        </polyline></geometry>
+        <material><ambient>0.008 0.007 0.006 1</ambient><diffuse>0.008 0.007 0.006 1</diffuse><specular>1 1 1 1</specular>
+          <pbr><metal><roughness>0.15</roughness><metalness>0</metalness><environment_map>model://ros2_car_description/textures/boiler_room_dim.dds</environment_map></metal></pbr></material>
+      </visual></link>
+    </model>
+    <model name="puddle_stain">
+      <static>true</static><pose>5.3 4.6 0.001 0 0 0</pose>
+      <link name="link"><visual name="visual"><cast_shadows>false</cast_shadows>
+        <geometry><mesh><uri>model://ros2_car_description/meshes/decal_1x1.obj</uri></mesh></geometry>
+        <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.5 0.5 0.5 1</specular>
+          <pbr><metal><albedo_map>model://ros2_car_description/textures/oil_stain.png</albedo_map><roughness>0.35</roughness><metalness>0</metalness></metal></pbr></material>
+      </visual></link>
+    </model>
+    <!-- Chosen lamps: 6, each with 3 lights along it for soft shadows, and the sun (6_soft in look_test.py). -->
+    <model name="lamp_0">
+      <static>true</static>
+      <pose>-0.2 0.5 3.36 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.2 0.15 0.08</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>1 1 1 1</diffuse>
+            <emissive>1 0.98 0.92 1</emissive>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <light type="point" name="lamp_0_0">
+      <pose>-0.8 0.5 3.3 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>0.19999999999999998</intensity>
+      <diffuse>1 0.98 0.92 1</diffuse>
+      <specular>0.6 0.6 0.55 1</specular>
+      <attenuation>
+        <range>14</range>
+        <constant>0.4</constant>
+        <linear>0.1</linear>
+        <quadratic>0.05</quadratic>
+      </attenuation>
+    </light>
+    <light type="point" name="lamp_0_1">
+      <pose>-0.2 0.5 3.3 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>0.19999999999999998</intensity>
+      <diffuse>1 0.98 0.92 1</diffuse>
+      <specular>0.6 0.6 0.55 1</specular>
+      <attenuation>
+        <range>14</range>
+        <constant>0.4</constant>
+        <linear>0.1</linear>
+        <quadratic>0.05</quadratic>
+      </attenuation>
+    </light>
+    <light type="point" name="lamp_0_2">
+      <pose>0.39999999999999997 0.5 3.3 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>0.19999999999999998</intensity>
+      <diffuse>1 0.98 0.92 1</diffuse>
+      <specular>0.6 0.6 0.55 1</specular>
+      <attenuation>
+        <range>14</range>
+        <constant>0.4</constant>
+        <linear>0.1</linear>
+        <quadratic>0.05</quadratic>
+      </attenuation>
+    </light>
+    <model name="lamp_1">
+      <static>true</static>
+      <pose>-0.2 5.5 3.36 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.2 0.15 0.08</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>1 1 1 1</diffuse>
+            <emissive>1 0.98 0.92 1</emissive>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <light type="point" name="lamp_1_0">
+      <pose>-0.8 5.5 3.3 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>0.19999999999999998</intensity>
+      <diffuse>1 0.98 0.92 1</diffuse>
+      <specular>0.6 0.6 0.55 1</specular>
+      <attenuation>
+        <range>14</range>
+        <constant>0.4</constant>
+        <linear>0.1</linear>
+        <quadratic>0.05</quadratic>
+      </attenuation>
+    </light>
+    <light type="point" name="lamp_1_1">
+      <pose>-0.2 5.5 3.3 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>0.19999999999999998</intensity>
+      <diffuse>1 0.98 0.92 1</diffuse>
+      <specular>0.6 0.6 0.55 1</specular>
+      <attenuation>
+        <range>14</range>
+        <constant>0.4</constant>
+        <linear>0.1</linear>
+        <quadratic>0.05</quadratic>
+      </attenuation>
+    </light>
+    <light type="point" name="lamp_1_2">
+      <pose>0.39999999999999997 5.5 3.3 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>0.19999999999999998</intensity>
+      <diffuse>1 0.98 0.92 1</diffuse>
+      <specular>0.6 0.6 0.55 1</specular>
+      <attenuation>
+        <range>14</range>
+        <constant>0.4</constant>
+        <linear>0.1</linear>
+        <quadratic>0.05</quadratic>
+      </attenuation>
+    </light>
+    <model name="lamp_2">
+      <static>true</static>
+      <pose>3.8 0.5 3.36 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.2 0.15 0.08</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>1 1 1 1</diffuse>
+            <emissive>1 0.98 0.92 1</emissive>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <light type="point" name="lamp_2_0">
+      <pose>3.1999999999999997 0.5 3.3 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>0.19999999999999998</intensity>
+      <diffuse>1 0.98 0.92 1</diffuse>
+      <specular>0.6 0.6 0.55 1</specular>
+      <attenuation>
+        <range>14</range>
+        <constant>0.4</constant>
+        <linear>0.1</linear>
+        <quadratic>0.05</quadratic>
+      </attenuation>
+    </light>
+    <light type="point" name="lamp_2_1">
+      <pose>3.8 0.5 3.3 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>0.19999999999999998</intensity>
+      <diffuse>1 0.98 0.92 1</diffuse>
+      <specular>0.6 0.6 0.55 1</specular>
+      <attenuation>
+        <range>14</range>
+        <constant>0.4</constant>
+        <linear>0.1</linear>
+        <quadratic>0.05</quadratic>
+      </attenuation>
+    </light>
+    <light type="point" name="lamp_2_2">
+      <pose>4.3999999999999995 0.5 3.3 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>0.19999999999999998</intensity>
+      <diffuse>1 0.98 0.92 1</diffuse>
+      <specular>0.6 0.6 0.55 1</specular>
+      <attenuation>
+        <range>14</range>
+        <constant>0.4</constant>
+        <linear>0.1</linear>
+        <quadratic>0.05</quadratic>
+      </attenuation>
+    </light>
+    <model name="lamp_3">
+      <static>true</static>
+      <pose>3.8 5.5 3.36 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.2 0.15 0.08</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>1 1 1 1</diffuse>
+            <emissive>1 0.98 0.92 1</emissive>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <light type="point" name="lamp_3_0">
+      <pose>3.1999999999999997 5.5 3.3 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>0.19999999999999998</intensity>
+      <diffuse>1 0.98 0.92 1</diffuse>
+      <specular>0.6 0.6 0.55 1</specular>
+      <attenuation>
+        <range>14</range>
+        <constant>0.4</constant>
+        <linear>0.1</linear>
+        <quadratic>0.05</quadratic>
+      </attenuation>
+    </light>
+    <light type="point" name="lamp_3_1">
+      <pose>3.8 5.5 3.3 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>0.19999999999999998</intensity>
+      <diffuse>1 0.98 0.92 1</diffuse>
+      <specular>0.6 0.6 0.55 1</specular>
+      <attenuation>
+        <range>14</range>
+        <constant>0.4</constant>
+        <linear>0.1</linear>
+        <quadratic>0.05</quadratic>
+      </attenuation>
+    </light>
+    <light type="point" name="lamp_3_2">
+      <pose>4.3999999999999995 5.5 3.3 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>0.19999999999999998</intensity>
+      <diffuse>1 0.98 0.92 1</diffuse>
+      <specular>0.6 0.6 0.55 1</specular>
+      <attenuation>
+        <range>14</range>
+        <constant>0.4</constant>
+        <linear>0.1</linear>
+        <quadratic>0.05</quadratic>
+      </attenuation>
+    </light>
+    <model name="lamp_4">
+      <static>true</static>
+      <pose>7.8 0.5 3.36 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.2 0.15 0.08</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>1 1 1 1</diffuse>
+            <emissive>1 0.98 0.92 1</emissive>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <light type="point" name="lamp_4_0">
+      <pose>7.2 0.5 3.3 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>0.19999999999999998</intensity>
+      <diffuse>1 0.98 0.92 1</diffuse>
+      <specular>0.6 0.6 0.55 1</specular>
+      <attenuation>
+        <range>14</range>
+        <constant>0.4</constant>
+        <linear>0.1</linear>
+        <quadratic>0.05</quadratic>
+      </attenuation>
+    </light>
+    <light type="point" name="lamp_4_1">
+      <pose>7.8 0.5 3.3 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>0.19999999999999998</intensity>
+      <diffuse>1 0.98 0.92 1</diffuse>
+      <specular>0.6 0.6 0.55 1</specular>
+      <attenuation>
+        <range>14</range>
+        <constant>0.4</constant>
+        <linear>0.1</linear>
+        <quadratic>0.05</quadratic>
+      </attenuation>
+    </light>
+    <light type="point" name="lamp_4_2">
+      <pose>8.4 0.5 3.3 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>0.19999999999999998</intensity>
+      <diffuse>1 0.98 0.92 1</diffuse>
+      <specular>0.6 0.6 0.55 1</specular>
+      <attenuation>
+        <range>14</range>
+        <constant>0.4</constant>
+        <linear>0.1</linear>
+        <quadratic>0.05</quadratic>
+      </attenuation>
+    </light>
+    <model name="lamp_5">
+      <static>true</static>
+      <pose>7.8 5.5 3.36 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <cast_shadows>false</cast_shadows>
+          <geometry>
+            <box>
+              <size>1.2 0.15 0.08</size>
+            </box>
+          </geometry>
+          <material>
+            <diffuse>1 1 1 1</diffuse>
+            <emissive>1 0.98 0.92 1</emissive>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <light type="point" name="lamp_5_0">
+      <pose>7.2 5.5 3.3 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>0.19999999999999998</intensity>
+      <diffuse>1 0.98 0.92 1</diffuse>
+      <specular>0.6 0.6 0.55 1</specular>
+      <attenuation>
+        <range>14</range>
+        <constant>0.4</constant>
+        <linear>0.1</linear>
+        <quadratic>0.05</quadratic>
+      </attenuation>
+    </light>
+    <light type="point" name="lamp_5_1">
+      <pose>7.8 5.5 3.3 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>0.19999999999999998</intensity>
+      <diffuse>1 0.98 0.92 1</diffuse>
+      <specular>0.6 0.6 0.55 1</specular>
+      <attenuation>
+        <range>14</range>
+        <constant>0.4</constant>
+        <linear>0.1</linear>
+        <quadratic>0.05</quadratic>
+      </attenuation>
+    </light>
+    <light type="point" name="lamp_5_2">
+      <pose>8.4 5.5 3.3 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>0.19999999999999998</intensity>
+      <diffuse>1 0.98 0.92 1</diffuse>
+      <specular>0.6 0.6 0.55 1</specular>
+      <attenuation>
+        <range>14</range>
+        <constant>0.4</constant>
+        <linear>0.1</linear>
+        <quadratic>0.05</quadratic>
+      </attenuation>
+    </light>
+    <light type="directional" name="sun">
+      <pose>12 3 6 0 0 0</pose>
+      <cast_shadows>true</cast_shadows>
+      <intensity>3</intensity>
+      <direction>-0.8 0.15 -0.5</direction>
+      <diffuse>1 0.95 0.85 1</diffuse>
+      <specular>0.5 0.5 0.5 1</specular>
+    </light>
+  </world>
+</sdf>

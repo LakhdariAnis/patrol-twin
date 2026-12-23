@@ -47,6 +47,13 @@ Measure the speed and the GPU memory, without a window (about 90 seconds):
 ./scripts/measure_speed.sh 60 low      # or high
 ```
 
+Try lamps, puddles and walls in a separate test room, `worlds/test_look.sdf`. It takes pictures with the robot's camera and measures a 10 second recording, in `ws/data/test_look/<setting>/`:
+
+```
+./scripts/test_look.sh 4_soft          # 4 or 6 lamps, _none, _hard or _soft shadows; or sun_only
+./scripts/test_look.sh 4_soft shots    # only the pictures
+```
+
 ## What is where
 
 - `ws/src/ros2_car_description`: the robot and the room (`worlds/pump_room.sdf`, its route in `pump_room.yaml`)
