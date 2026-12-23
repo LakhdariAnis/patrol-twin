@@ -1,0 +1,10 @@
+# Credits
+
+Third-party models used by this project.
+
+| What | Version | Source | Licence |
+|---|---|---|---|
+| DINOv2-Small weights (`vit_small_patch14_dinov2.lvd142m`), by Meta AI | Hugging Face revision `4610ca143709d58a633b6397a74412c2c3842454`, SHA-256 `04d27f3400d059fc0cfd7d17dd1909a75bf3ea8fb3eeb48b97cb99e57ee20081` | https://huggingface.co/timm/vit_small_patch14_dinov2.lvd142m (original: https://github.com/facebookresearch/dinov2) | Apache 2.0, as the model card and the original repository say. The `config.json` next to the weights still says `cc-by-nc-4.0`. |
+| timm, the library that runs the model | 1.0.12 | https://github.com/huggingface/pytorch-image-models | Apache 2.0 |
+
+The weights are downloaded by `gs/get_dino.sh` and are not in this repository.

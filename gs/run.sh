@@ -11,4 +11,4 @@ nvidia-smi -L >/dev/null 2>&1 || { echo "The Nvidia card is off: nvidia-smi fail
 exec docker run --rm "${tty_flag[@]}" --gpus all --ipc=host --entrypoint= \
   --user "$(id -u):$(id -g)" -e HOME=/tmp \
   -v "$PWD:/work" -w /work \
-  ros2_car_gs "${@:-bash}"
+  "${GS_IMAGE:-ros2_car_gs}" "${@:-bash}"
