@@ -35,7 +35,7 @@ BEAMS_ALONG = (-1.0, 1.5, 4.5, 7.0)  # y of the small beams
 SUN = -11                  # degrees, 0 = east, 90 = north: the sky photo is turned until its sun stands there
 SKY = 0.5                   # brightness of the middle of the sky photo, 0 to 1
 YARD = 128                  # average brightness of the asphalt outside
-BASE = 150                  # average brightness of the concrete of the pump bases
+BASE = 172                  # average brightness of the concrete of the pump bases
 SIZE = 2048                 # pixels, both sides
 
 
@@ -196,6 +196,26 @@ def sign():
     colour = read('Sign016', 'color', (512, 512))
     alpha = read('Sign016', 'opacity', (512, 512), grey=True)
     cv2.imwrite(str(PACKAGE / 'textures/sign_rotating_parts.png'), np.dstack([colour, alpha]).astype(np.uint8))
+
+
+def tags():
+    """White plates with the pumps' names. Square pictures, clear above and below the plate."""
+    for n in (1, 2, 3):
+        picture = np.zeros((512, 512, 4), np.uint8)
+        picture[156:356, 6:506] = (40, 40, 40, 255)
+        picture[166:346, 16:496] = (222, 230, 232, 255)
+        cv2.putText(picture, f'P-10{n}', (40, 302), cv2.FONT_HERSHEY_DUPLEX, 4.0, (35, 35, 35, 255), 14, cv2.LINE_AA)
+        cv2.imwrite(str(PACKAGE / f'textures/tag_pump_{n}.png'), picture)
+
+
+def strut():
+    """Light grey steel with 22 slots of 28 x 13 mm, for the posts of the switch boxes (4 cm x 1.1 m)."""
+    grain = np.random.default_rng(111).normal(0, 1, (2048, 64))
+    picture = np.repeat((166 + 5 * cv2.GaussianBlur(grain, (0, 0), 2) / 0.14)[:, :, None], 3, axis=2)
+    for k in range(22):
+        y = round((k + 0.5) * 2048 / 22)
+        cv2.line(picture, (32, y - 16), (32, y + 16), (38, 38, 38), 20, cv2.LINE_AA)
+    write('strut_color.png', picture)
 
 
 def edge():
@@ -371,5 +391,5 @@ def room_shapes():
 
 
 if __name__ == '__main__':
-    wall(), floor(), base(), yard(), sky(), deck(), sign(), edge(), room_shapes()
+    wall(), floor(), base(), yard(), sky(), deck(), sign(), tags(), strut(), edge(), room_shapes()
     block('pump_base.obj', 1.8, 0.75, 0.25)

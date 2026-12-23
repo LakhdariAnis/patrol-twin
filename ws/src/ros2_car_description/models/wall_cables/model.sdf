@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="wall_cables">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>3.7998 -0.0204 2.0900 0 0 0</pose>
+        <geometry><box><size>11.9996 0.0415 0.1466</size></box></geometry>
+      </collision>
+      <visual name="wall_cables_1">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>model://ros2_car_description/meshes/cables.glb</uri><submesh><name>wall_cables_1</name></submesh></mesh></geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

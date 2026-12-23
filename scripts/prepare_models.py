@@ -32,6 +32,7 @@ OBJECTS = {
     'utility_box_blue': ('utility_box_01', 'box', None),
     'utility_box_green': ('utility_box_02', 'box', None),
     'power_box': ('power_box_01', 'box', None),
+    'power_box_closed': ('power_box_01', 'box', None),
     'desk': ('metal_office_desk', 'box', None),
     'screen': ('Television_01', 'box', None),
     'rack': ('worn_metal_rack', 'box', None),
@@ -75,16 +76,97 @@ PIPES['pipes_flanged.glb'] = ('modular_industrial_pipes_01',
 BLUE = {**{m.replace('flanged', 'blue'): (n, 1) for m, n in FLANGED.items()},
         'blue_straight_181cm': ('02', (1, 1, 1.806 / 1.954)),
         'blue_big_straight_149cm': ('02', (1.25, 1.25, 1.489 / 1.954)),
-        'blue_big_valve': ('08', 1.25), 'blue_big_elbow': ('04', 1.25)}
+        'blue_big_valve': ('08', 1.25), 'blue_big_elbow': ('04', 1.25),
+        # A valve in two parts, so its wheel can go missing. The wheel is wider than in the download, as in B_blue.
+        'blue_valve_body': ('08', 1), 'blue_valve_wheel': ('08', (1.45, 1.1, 1.45)),
+        'blue_big_valve_body': ('08', 1.25), 'blue_big_valve_wheel': ('08', (1.6, 1.35, 1.6))}
+# Straight pieces of any length, in m. Only the tube gets longer or shorter, the flanges keep their shape.
+LENGTHS = {'blue_straight_25cm': 0.250, 'blue_straight_31cm': 0.310, 'blue_straight_55cm': 0.550,
+           'blue_straight_75cm': 0.747, 'blue_straight_100cm': 0.997, 'blue_straight_114cm': 1.138,
+           'blue_straight_186cm': 1.860, 'blue_straight_200cm': 2.001, 'blue_straight_214cm': 2.142}
+BLUE.update({m: ('01' if length < 1 else '02', 1) for m, length in LENGTHS.items()})
+BIG_LENGTHS = {'blue_big_straight_285cm': 2.807, 'blue_big_straight_125cm': 1.248}
+BLUE.update({m: ('02', 1.25) for m in BIG_LENGTHS})
+LENGTHS.update(BIG_LENGTHS)
 PIPES['pipes_blue.glb'] = ('modular_industrial_pipes_01',
                            {m: f'modular_industrial_pipes_01_pipe{n}' for m, (n, _) in BLUE.items()})
 PIPES['cables.glb'] = ('modular_electric_cables', {m: m for m in (
     'cable_10cm', 'cable_straight_medium', 'cable_straight_long', 'cable_turn_short', 'cable_corner_towards')})
+PIPES['cables.glb'][1].update({m: m for m in ('cable_lightswitch', 'cable_lightswitch_2')})
 PIPES['lamp.glb'] = ('mounted_fluorescent_lights', {'lamp': 'mounted_fluorescent_lights_a'})
 PIPES['pipes_metal.glb'][1]['pipe_hanger'] = 'pipe_support_metal'
 SCALES = {**{m: s for m, (_, s) in BLUE.items()}, 'pipe_hanger': 1.45,  # fits around a flanged_* or blue_* pipe
           **{m: 1.6 for m in PIPES['cables.glb'][1]},  # 19 mm thick, like the cable pipes in the photos
+          'cable_lightswitch': 1.9, 'cable_lightswitch_2': 1.9,  # the switch boxes on posts
           'lamp': (1.32, 3, 2.2)}  # 1.2 m long and wider, like the lamps in data/reference/A_modern
+
+# The row of 3 pumps along the north wall. Pump n stands at x = PUMPS[n], y = ROW. Places in world coordinates.
+PUMPS = (0.5, 3.0, 5.5)
+ROW, WALL_LINE = 7.2, 7.747  # y of the pumps' middle line, and of the inlet pipe behind them
+ELBOW_CORNER = Vector((0.0230, 0, -0.0883))  # where the two middle lines of blue_elbow cross; its zero in JOINED
+
+
+def row_outlet():
+    """From each pump up through a valve, at another height each time, into one pipe that goes west through the wall."""
+    a, b, c = (x - 0.575 for x in PUMPS)  # the pumps' outlets, at z = 0.927
+    return [('blue_valve_body', a, ROW, 1.116), ('blue_straight_100cm', a, ROW, 1.8045),
+            ('blue_valve_body', b, ROW, 1.366), ('blue_straight_75cm', b, ROW, 1.9295),
+            ('blue_valve_body', c, ROW, 1.666, 0, 0, 35), ('blue_straight_31cm', c, ROW, 2.011),
+            ('blue_tee', a, ROW, 2.508, 0, 90, 0), ('blue_tee', b, ROW, 2.508, 0, 90, 0),
+            ('blue_elbow', c, ROW, 2.508, 180, 0, 0), ('blue_straight_195cm', -1.231, ROW, 2.508, 0, 90, 0),
+            ('blue_straight_214cm', 1.175, ROW, 2.508, 0, 90, 0), ('blue_straight_200cm', 3.6045, ROW, 2.508, 0, 90, 0)]
+
+
+def row_big():
+    """A thicker pipe behind the other one: through the west wall, along the row, down into the floor after pump 3."""
+    y, z, x = 7.45, 2.15, 6.62  # x: where it turns down
+    along = [('blue_big_straight_285cm', x - 0.3996 - 2.807 * (k + 0.5), y, z, 0, 90, 0) for k in range(3)]
+    return along + [('blue_big_elbow', x, y, z, 180, 0, 0), ('blue_big_valve_body', x, y, 1.484), ('blue_big_straight_125cm', x, y, 0.624)]
+
+
+def row_inlet():
+    """From the west wall to pump 1, and behind the pumps along the wall to pump 2 and 3."""
+    z = 0.62  # height of the pumps' inlets
+    return [('blue_big_valve_body', -0.475, ROW, z, 0, -90, 0), ('blue_big_valve_body', 2.025, ROW, z, -90, 0, -90),
+            ('blue_big_valve_body', 4.525, ROW, z, 0, -90, 0),
+            ('blue_tee', -0.891, ROW, z, 90, 0, 90), ('blue_straight_114cm', -1.639, ROW, z, 0, 90, 0),
+            ('blue_elbow', -0.891, WALL_LINE, z, -90, 0, 180), ('blue_straight_186cm', 0.359, WALL_LINE, z, 0, 90, 0),
+            ('blue_tee', 1.468, WALL_LINE, z, 90, 0, -90), ('blue_elbow', 1.468, ROW, z, 90, 0, 180),
+            ('blue_straight_214cm', 2.718, WALL_LINE, z, 0, 90, 0),
+            ('blue_tee', 3.968, WALL_LINE, z, 90, 0, -90), ('blue_elbow', 3.968, ROW, z, 90, 0, 180)]
+
+
+def row_posts():
+    """Light grey posts: short ones under the inlet pipes, tall ones under the thick pipe."""
+    short = [(-1.5, ROW), (1.66, ROW), (4.16, ROW), (0.3, WALL_LINE), (2.8, WALL_LINE)]
+    return [part for x, y in short for part in (('pipe_pvc_to_thin', x, y, 0), ('pipe_pvc_thin_60cm', x, y, -0.052, 0, -90, 0))] \
+        + [part for x in (-1.5, 1.78, 4.3) for part in (('pipe_pvc_to_thin', x, 7.45, 0), ('pipe_pvc_thin_200cm', x, 7.45, 0.05, 0, -90, 0))]
+
+
+def row_hangers():
+    """Rings around the pipe above, for the rods to the ceiling."""
+    return [('pipe_hanger', x, ROW, 2.653, 90, 0, 90) for x in (-1.85, -0.75, 0.6, 1.8, 3.1, 4.3)]
+
+
+def pump_cables():
+    """Cable pipe from the ceiling to the electrical box and on to the motor. Zero: on the wall and floor, at the pump's x."""
+    return [('cable_straight_long', 0.26, 0, z, 0, 0, -90) for z in (1.5, 2.46, 3.42)] \
+        + [('cable_corner_towards', 0.26, 0, 1.019, 180, 0, -90)] \
+        + [('cable_10cm', 0.244, -0.165 - 0.16 * k, 0.88, 90, 0, 0) for k in range(4)]
+
+
+def wall_cables():
+    """Two cable pipes along the whole north wall, one above the other. Zero: on the wall, as pump_cables, at x = 0."""
+    starts = [-2.2 + 0.96 * k for k in range(12)] + [9.8 - 0.972]
+    return [('cable_straight_long', x, 0, z, -90, 0, -90) for z in (2.05, 2.13) for x in starts]
+
+
+# model: (mesh file, its pieces: model, x, y, z, turn x, turn y, turn z in degrees). One shape for each material,
+# in the same file as the pieces, so no texture is loaded twice.
+JOINED = {'pump_row_outlet': ('pipes_blue.glb', row_outlet()), 'pump_row_inlet': ('pipes_blue.glb', row_inlet()),
+          'pump_row_big_pipe': ('pipes_blue.glb', row_big()),
+          'pump_row_hangers': ('pipes_metal.glb', row_hangers()), 'pump_row_posts': ('pipes_pvc.glb', row_posts()),
+          'pump_cables': ('cables.glb', pump_cables()), 'wall_cables': ('cables.glb', wall_cables())}
 # Things put together from many pieces of one download, saved as one shape:
 # model: (Poly Haven name, colour to paint it or None, [(piece, x, y, z, turn x, turn y, turn z in degrees)]).
 FACTORY = 'modular_factory_facade'
@@ -130,7 +212,14 @@ ASSEMBLIES = {
     'door_steel': (FACTORY, None, [('door_centered_large_01', 0, 0, 0)]),
     'duct': ('modular_airduct_rectangular_01', (0.74, 0.74, 0.72), duct()[0]),
     'duct_outlets': ('modular_airduct_circular_01', (0.80, 0.80, 0.78), duct()[1]),
+    # Parts of a pump that can go missing. Same zero as the pump. The first goes around the turning shaft between
+    # pump and motor, the second closes the back of the motor.
+    'pump_cover': ('modular_airduct_circular_01', (0.80, 0.55, 0.05),
+                   [('modular_airduct_circular_smooth_single', 0, 0, 0)]),
+    'pump_fan_cover': ('modular_airduct_circular_01', (0.13, 0.31, 0.38), [('modular_airduct_circular_fan', 0, 0, 0)]),
 }
+RESIZE = {'pump_cover': ((0.68, 0.80, 0.68), (0, 0.13, 0.37)),  # model: (scale, new place of its zero)
+          'pump_fan_cover': ((0.52, 0.30, 0.52), (0, -0.703, 0.37))}
 GLOW = {'factory': 0.35, 'duct': 0.3, 'duct_outlets': 0.2}  # sky light on the shaded front; light bounced off the floor
 PAINT = (0.05, 0.40, 0.62)  # the blue of the pump, as a screen colour (0 to 1)
 
@@ -157,6 +246,16 @@ def bake(o, matrix):
     o.data.transform(matrix)
     o.parent = None
     o.matrix_world = Matrix()
+
+
+def join(objects):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objects:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
+    if len(objects) > 1:
+        bpy.ops.object.join()
+    return bpy.context.view_layer.objects.active
 
 
 def export(path, objects):
@@ -206,10 +305,10 @@ def write_model(name, visual, lo, hi, shape='box', description=''):
     print(f'MODEL {name}: {size.x:.2f} x {size.y:.2f} x {size.z:.2f} m')
 
 
-def mesh_visual(uri, scale=1, pose='0 0 0 0 0 0', extra='', submesh=''):
+def mesh_visual(uri, scale=1, pose='0 0 0 0 0 0', extra='', submesh='', name='visual'):
     scale = f'<scale>{scale} {scale} {scale}</scale>' if scale != 1 else ''
     submesh = f'<submesh><name>{submesh}</name></submesh>' if submesh else ''
-    return f'''      <visual name="visual">
+    return f'''      <visual name="{name}">
         <pose>{pose}</pose>
         <geometry><mesh><uri>{uri}</uri>{scale}{submesh}</mesh></geometry>{extra}
       </visual>'''
@@ -219,14 +318,9 @@ def poly_haven(name):
     source, shape, lay = OBJECTS[name]
     objects = load(source)
     for o in objects:
-        bake(o, o.matrix_world.copy())
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in objects:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = objects[0]
-    if len(objects) > 1:
-        bpy.ops.object.join()
-    o = bpy.context.view_layer.objects.active
+        shut = Matrix.Rotation(math.radians(111.5), 4, 'Z') if name == 'power_box_closed' and o.name.endswith('_door') else Matrix()
+        bake(o, o.matrix_world @ shut)  # the door's zero is on its hinge
+    o = join(objects)
     if lay:
         bake(o, Matrix.Rotation(math.pi / 2, 4, lay))
     lo, hi = bounds(o)
@@ -269,6 +363,10 @@ def fuel(name):
           <pbr><metal>{maps}
           </metal></pbr>
         </material>'''
+        # The pumps in data/reference/B_blue are a darker, greener blue than their pipes, and dull.
+        for file, change in (('albedo', 'colorchannelmixer=rr=0.92:gg=0.86:bb=0.82'), ('roughness', 'lutrgb=r=val*0.6+90:g=val*0.6+90:b=val*0.6+90')):
+            subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', source.parent.parent / f'materials/textures/pump_{file}.png',
+                            '-vf', f'format=rgb24,{change}', target / f'meshes/pump_{file}.png'], check=True)
     pose = f'{shift.x:.4f} {shift.y:.4f} {shift.z:.4f} 0 0 0'
     visual = mesh_visual(uri, scale, pose, extra)
     if name == 'valve':  # its colour picture has 16 bits per colour, which Gazebo shows far too pale
@@ -380,13 +478,7 @@ def assembly(name):
         rx, ry, rz = (math.radians(a) for a in turn or (0, 0, 0))
         bake(o, Matrix.Translation((x, y, z)) @ Euler((rx, ry, rz)).to_matrix().to_4x4())
         copies.append(o)
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in copies:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = copies[0]
-    if len(copies) > 1:
-        bpy.ops.object.join()
-    o = bpy.context.view_layer.objects.active
+    o = join(copies)
     if source == FACTORY:
         glass = [i for i, m in enumerate(o.data.materials) if m.name.endswith('_glass')]
         frame = next((i for i, m in enumerate(o.data.materials) if m.name.endswith('_windows')), 0)
@@ -406,9 +498,56 @@ def assembly(name):
             bake(o, Matrix.Translation((-(lo.x + hi.x) / 2, -lo.y, -lo.z)))
     if name == 'duct':  # wider and flatter, as in photo A
         bake(o, Matrix.Diagonal((1, 1.3, 0.75, 1)))
+    if name in RESIZE:
+        scale, place = RESIZE[name]
+        bake(o, Matrix.Translation(place) @ Matrix.Diagonal((*scale, 1)))
     o.name = o.data.name = name
     export(MODELS / name / 'meshes' / f'{name}.glb', [o])
     write_model(name, mesh_visual(f'meshes/{name}.glb'), *bounds(o), 'box', f'Pieces of Poly Haven "{source}".')
+
+
+def split_valve(o, wheel):
+    """Keep only the wheel of a valve, or everything but the wheel."""
+    mesh = bmesh.new()
+    mesh.from_mesh(o.data)
+    welded = mesh.copy()  # loose_parts moves points together, so it gets a copy
+    parts = [p for p in loose_parts(welded) if max(v.co.y for v in p) < -0.08]
+    spots = {tuple(round(c, 4) for c in v.co) for p in parts for v in p}
+    assert spots, 'no wheel found'
+    bmesh.ops.delete(mesh, geom=[v for v in mesh.verts if (tuple(round(c, 4) for c in v.co) in spots) != wheel], context='VERTS')
+    mesh.to_mesh(o.data)
+
+
+def set_length(o, length):
+    """Make a straight piece longer or shorter by moving its two ends. The tube between them stretches."""
+    lo, hi = bounds(o)
+    old, new = (hi.z - lo.z) / 2, length / 2
+    for v in o.data.vertices:  # zero is in the middle; 6 cm at each end is flange
+        end = math.copysign(1, v.co.z)
+        v.co.z = v.co.z + end * (new - old) if abs(v.co.z) > old - 0.06 else v.co.z * (new - 0.06) / (old - 0.06)
+
+
+def joined(model, file):
+    """Pieces of a mesh file put together: one shape for each material, because Gazebo shows only one per name."""
+    groups = {}
+    for piece, x, y, z, *turn in JOINED[model][1]:
+        o = bpy.data.objects[piece].copy()
+        bpy.context.collection.objects.link(o)
+        rx, ry, rz = (math.radians(a) for a in turn or (0, 0, 0))
+        zero = ELBOW_CORNER * {'blue_elbow': 1, 'blue_big_elbow': 1.25}.get(piece, 0)
+        bake(o, Matrix.Translation((x, y, z)) @ Euler((rx, ry, rz)).to_matrix().to_4x4() @ Matrix.Translation(-zero))
+        assert len(o.data.materials) == 1, piece
+        groups.setdefault(o.data.materials[0].name, []).append(o)
+    shapes = []
+    for k, group in enumerate(groups.values(), 1):
+        o = join(group)
+        o.name = o.data.name = f'{model}_{k}'
+        shapes.append(o)
+    lows, highs = zip(*(bounds(o) for o in shapes))
+    visual = '\n'.join(mesh_visual(f'model://ros2_car_description/meshes/{file}', submesh=o.name, name=o.name) for o in shapes)
+    write_model(model, visual, Vector(map(min, zip(*lows))), Vector(map(max, zip(*highs))), 'box',
+                f'Pieces of Poly Haven "{PIPES[file][0]}".')
+    return shapes
 
 
 def pipes(file, wanted):
@@ -424,18 +563,26 @@ def pipes(file, wanted):
         o = originals[piece].copy()  # one piece can be used in several sizes
         bpy.context.collection.objects.link(o)
         scale = SCALES.get(model, 1)
+        if model.endswith(('_body', '_wheel')):
+            o.data = o.data.copy()
+            split_valve(o, model.endswith('_wheel'))
         # Without a scale this keeps the points around the piece's own zero.
         bake(o, Matrix.Diagonal((*(scale if isinstance(scale, tuple) else (scale,) * 3), 1)))
+        if model in LENGTHS:
+            set_length(o, LENGTHS[model])
         o.name = o.data.name = model
         chosen.append(o)
         if model in wanted:
             straight = 'cm' in model
             write_model(model, mesh_visual(f'model://ros2_car_description/meshes/{file}', submesh=model),
                         *bounds(o), 'cylinder' if straight else 'box', f'Poly Haven "{source}", piece {piece}.')
+    for model, (its_file, _) in JOINED.items():
+        if its_file == file:
+            chosen += joined(model, file)
     export(PACKAGE / 'meshes' / file, chosen)
 
 
-everything = [*OBJECTS, *FUEL, *ASSEMBLIES, *(m for _, pieces in PIPES.values() for m in pieces)]
+everything = [*OBJECTS, *FUEL, *ASSEMBLIES, *JOINED, *(m for _, pieces in PIPES.values() for m in pieces)]
 names = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else everything
 if unknown := set(names) - set(everything):
     sys.exit(f'Unknown: {sorted(unknown)}')
@@ -447,5 +594,5 @@ for name in names:
     elif name in ASSEMBLIES:
         assembly(name)
 for file, (_, pieces) in PIPES.items():
-    if set(pieces) & set(names):
+    if (set(pieces) | {m for m, (its_file, _) in JOINED.items() if its_file == file}) & set(names):
         pipes(file, names)
