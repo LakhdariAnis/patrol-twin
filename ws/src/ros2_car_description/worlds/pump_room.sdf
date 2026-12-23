@@ -1,0 +1,101 @@
+<?xml version="1.0"?>
+<!--
+  "pump_room": 12 m (x) by 10 m (y), 4 m high, empty for now: a floor, 4 walls, one light.
+  The world's zero is the robot's start, 2.2 m from the west wall and 2.0 m from the
+  south wall. So the inside faces of the walls are at x = -2.2 and 9.8, y = -2.0 and 8.0.
+  There is no ceiling yet, so the light comes in from above.
+  The patrol route is in pump_room.yaml.
+-->
+<sdf version="1.9">
+  <world name="pump_room">
+
+    <!-- Plugins ("systems") give the world its abilities. Sensors draws what the lidar
+         and the camera see (it needs the graphics card), Imu computes the IMU readings. -->
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+
+    <scene>
+      <ambient>0.55 0.55 0.55 1</ambient>
+      <background>0.6 0.75 0.9 1</background>
+      <shadows>true</shadows>
+    </scene>
+
+    <light type="directional" name="light">
+      <cast_shadows>true</cast_shadows>
+      <pose>3.8 3 10 0 0 0</pose>
+      <direction>-0.3 0.2 -1</direction>
+      <diffuse>0.6 0.6 0.6 1</diffuse>
+      <specular>0.1 0.1 0.1 1</specular>
+    </light>
+
+    <!-- Floor: its top is at z = 0. It also reaches under the walls. -->
+    <model name="floor">
+      <static>true</static>
+      <pose>3.8 3 -0.05 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>12.4 10.4 0.1</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>12.4 10.4 0.1</size></box></geometry>
+          <material><ambient>0.5 0.53 0.56 1</ambient><diffuse>0.5 0.53 0.56 1</diffuse><specular>0.25 0.25 0.25 1</specular>
+            <pbr><metal><roughness>0.45</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Walls: 0.2 m thick, outside the 12 x 10 m. The north and south ones cover the corners. -->
+    <model name="wall_west">
+      <static>true</static>
+      <pose>-2.3 3 2 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.2 10 4</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.2 10 4</size></box></geometry>
+          <material><ambient>0.8 0.8 0.76 1</ambient><diffuse>0.8 0.8 0.76 1</diffuse><specular>0.05 0.05 0.05 1</specular>
+            <pbr><metal><roughness>0.9</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="wall_east">
+      <static>true</static>
+      <pose>9.9 3 2 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>0.2 10 4</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>0.2 10 4</size></box></geometry>
+          <material><ambient>0.8 0.8 0.76 1</ambient><diffuse>0.8 0.8 0.76 1</diffuse><specular>0.05 0.05 0.05 1</specular>
+            <pbr><metal><roughness>0.9</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="wall_south">
+      <static>true</static>
+      <pose>3.8 -2.1 2 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>12.4 0.2 4</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>12.4 0.2 4</size></box></geometry>
+          <material><ambient>0.8 0.8 0.76 1</ambient><diffuse>0.8 0.8 0.76 1</diffuse><specular>0.05 0.05 0.05 1</specular>
+            <pbr><metal><roughness>0.9</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+    <model name="wall_north">
+      <static>true</static>
+      <pose>3.8 8.1 2 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>12.4 0.2 4</size></box></geometry></collision>
+        <visual name="visual">
+          <geometry><box><size>12.4 0.2 4</size></box></geometry>
+          <material><ambient>0.8 0.8 0.76 1</ambient><diffuse>0.8 0.8 0.76 1</diffuse><specular>0.05 0.05 0.05 1</specular>
+            <pbr><metal><roughness>0.9</roughness><metalness>0</metalness></metal></pbr></material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>

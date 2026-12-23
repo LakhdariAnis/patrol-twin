@@ -1,0 +1,17 @@
+# Facts about pump_room.sdf that scripts need. x and y in metres, in the world frame.
+# The robot starts at the world origin, facing +x.
+
+# The patrol: around the middle of the room, with one slow full turn near each corner,
+# because the camera only looks forward.
+loop_route:
+  - {x: 7.1, y: 0.0, spin: true}
+  - {x: 7.1, y: 5.7, spin: true}
+  - {x: 0.0, y: 5.7, spin: true}
+  - {x: 0.0, y: 0.0, spin: true}
+
+# A quick check that the robot drives: a small square, about one minute.
+short_route:
+  - {x: 1.5, y: 0.0}
+  - {x: 1.5, y: 1.0}
+  - {x: 0.0, y: 1.0}
+  - {x: 0.0, y: 0.0}
