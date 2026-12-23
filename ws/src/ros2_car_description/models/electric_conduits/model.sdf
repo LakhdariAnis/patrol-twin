@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="electric_conduits">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>0.0500 -0.0525 1.9750 0 0 0</pose>
+        <geometry><box><size>1.7000 0.0950 3.9500</size></box></geometry>
+      </collision>
+      <visual name="electric_conduits_zinc">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/electric_conduits.glb</uri><submesh><name>electric_conduits_zinc</name></submesh></mesh></geometry>
+        <material>
+          <ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.3 0.3 0.3 1</specular>
+          <pbr><metal><albedo_map>model://ros2_car_description/textures/zinc_color.jpg</albedo_map><roughness>0.45</roughness><metalness>0.3</metalness></metal></pbr>
+        </material>
+      </visual>
+      <visual name="electric_conduits_steel">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/electric_conduits.glb</uri><submesh><name>electric_conduits_steel</name></submesh></mesh></geometry>
+        <material>
+          <ambient>0.50 0.51 0.52 1</ambient><diffuse>0.50 0.51 0.52 1</diffuse><specular>0.6 0.6 0.6 1</specular>
+          <pbr><metal><roughness>0.35</roughness><metalness>0.6</metalness></metal></pbr>
+        </material>
+      </visual>
+    </link>
+  </model>
+</sdf>

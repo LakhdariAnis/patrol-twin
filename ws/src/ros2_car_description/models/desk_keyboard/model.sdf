@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="desk_keyboard">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>0.0000 -0.0004 0.0220 0 0 0</pose>
+        <geometry><box><size>0.4515 0.1891 0.0441</size></box></geometry>
+      </collision>
+      <visual name="desk_keyboard_black">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/desk_keyboard.glb</uri><submesh><name>desk_keyboard_black</name></submesh></mesh></geometry>
+        <material>
+          <ambient>0.02 0.02 0.022 1</ambient><diffuse>0.02 0.02 0.022 1</diffuse><specular>0.3 0.3 0.3 1</specular>
+          <pbr><metal><roughness>0.45</roughness><metalness>0</metalness></metal></pbr>
+        </material>
+      </visual>
+    </link>
+  </model>
+</sdf>

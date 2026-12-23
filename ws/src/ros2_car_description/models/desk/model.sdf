@@ -7,9 +7,13 @@
         <pose>0.0000 0.0000 0.3938 0 0 0</pose>
         <geometry><box><size>2.0000 0.9472 0.7875</size></box></geometry>
       </collision>
-      <visual name="visual">
+      <visual name="desk_desk">
         <pose>0 0 0 0 0 0</pose>
-        <geometry><mesh><uri>meshes/desk.glb</uri></mesh></geometry>
+        <geometry><mesh><uri>meshes/desk.glb</uri><submesh><name>desk_desk</name></submesh></mesh></geometry>
+        <material>
+          <ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>1 1 1 1</specular>
+          <pbr><metal><albedo_map>model://ros2_car_description/textures/desk_paint.jpg</albedo_map><environment_map>model://ros2_car_description/textures/boiler_room.dds</environment_map><roughness>0.06</roughness><metalness>0.4</metalness></metal></pbr>
+        </material>
       </visual>
     </link>
   </model>
