@@ -3,7 +3,8 @@
   "pump_room": 12 m (x) by 10 m (y), 4 m high: a floor, 4 walls with
   3 windows and a closed door, a steel ceiling with beams, an air duct and pipes,
   6 lamps, a row of 3 pumps with their pipes along the north wall, a pipe island with
-  a generator in the middle, and pipes along the other walls.
+  a generator in the middle, pipes along the other walls, and the noisy east side with
+  electrical panels, a desk with a screen, a console and a glossy cabinet.
   Outside: asphalt, a factory, a water tower, a sky photo and the sun.
   The world's zero is the robot's start, 2.2 m from the west wall and 2.0 m from the
   south wall. So the inside faces of the walls are at x = -2.2 and 9.8, y = -2.0 and 8.0.
@@ -191,8 +192,6 @@
       <link name="link">
         <xacro:rail name="north_1" x="3.8" y="7.985"/>
         <xacro:rail name="north_2" x="6.4" y="7.985"/>
-        <xacro:rail name="east_1" x="9.785" y="5.4" yaw="90"/>
-        <xacro:rail name="east_2" x="9.785" y="1.4" yaw="90"/>
         <xacro:rail name="south_1" x="6.6" y="-1.985"/>
         <xacro:rail name="south_2" x="3.8" y="-1.985"/>
         <xacro:rail name="south_3" x="1.0" y="-1.985"/>
@@ -422,6 +421,40 @@
     <xacro:picture name="flow_label_west" file="label_flow_right.png" size="0.42" x="-2.048" y="3.6" z="2.4" roll="90" yaw="90"/>
     <xacro:picture name="flow_label_south" file="label_flow_right.png" size="0.42" x="3.1" y="-1.848" z="2.4" roll="90" yaw="180"/>
     <xacro:picture name="flow_label_north" file="label_flow_left.png" size="0.42" x="0.1" y="7.843" z="1.9" roll="90"/>
+
+    <!-- The noisy east side: here healthy pictures differ too, because of glass, shine and the sun. Nothing moves.
+         Shapes and materials: scripts/panels.py. Between the windows a wall of electrical panels, as in
+         data/reference/A_modern/control_panel.jpg; its cable pipes go to the ceiling, in front of the pipes on the wall.
+         Can go missing: panel_switch_1 to 4, panel_lever_1 to 4, panel_main_lever, desk_screen, desk_keyboard. -->
+    <xacro:property name="panel_x" value="9.6"/>
+    <xacro:property name="panel_y" value="1.4"/>
+    <xacro:put model="panel_wall" name="panel_wall" x="${panel_x}" y="${panel_y}" z="0" yaw="-90"/>
+    <xacro:put model="panel_conduits" name="panel_conduits" x="${panel_x}" y="${panel_y}" z="0" yaw="-90"/>
+    <!-- side, row: middle of the column (m from the middle of the panels, to the south) and lower edge of the door. -->
+    <xacro:macro name="panel_set" params="n side row">
+      <xacro:put model="panel_switch" name="panel_switch_${n}" x="${panel_x - 0.22}" y="${panel_y - side + 0.12}" z="${row + 0.205}" yaw="-90"/>
+      <xacro:put model="panel_lever" name="panel_lever_${n}" x="${panel_x - 0.22}" y="${panel_y - side - 0.09}" z="${row + 0.205}" yaw="-90"/>
+    </xacro:macro>
+    <xacro:panel_set n="1" side="-0.5" row="0.1"/>
+    <xacro:panel_set n="2" side="-0.5" row="0.6"/>
+    <xacro:panel_set n="3" side="0" row="0.1"/>
+    <xacro:panel_set n="4" side="0" row="0.6"/>
+    <xacro:put model="panel_main_lever" name="panel_main_lever" x="${panel_x - 0.238}" y="${panel_y - 0.475}" z="0.6" yaw="-90"/>
+
+    <!-- The control corner in the north-east: desk with a glass top, screen and keyboard, steel boxes above it as in
+         data/reference/B_blue/electrical_box.jpg, a console and a glossy cabinet. -->
+    <xacro:put model="desk" name="desk" x="9.2" y="5.95" z="0" yaw="-90"/>
+    <model name="desk_glass"><static>true</static><pose>9.2 5.95 0.792 0 0 0</pose>
+      <link name="link"><visual name="visual"><cast_shadows>false</cast_shadows>
+        <geometry><box><size>0.92 1.97 0.008</size></box></geometry><xacro:glass_look/><transparency>0.5</transparency></visual></link>
+    </model>
+    <xacro:put model="desk_screen" name="desk_screen" x="9.3" y="6.15" z="0.796" yaw="-90"/>
+    <xacro:put model="desk_keyboard" name="desk_keyboard" x="8.95" y="6.15" z="0.796" yaw="-90"/>
+    <xacro:put model="electric_boxes" name="electric_boxes" x="9.8" y="5.9" z="1.32" yaw="-90"/>
+    <xacro:put model="electric_conduits" name="electric_conduits" x="9.8" y="5.9" z="0" yaw="-90"/>
+    <xacro:put model="console" name="console" x="8.75" y="7.605" z="0"/>
+    <xacro:put model="console_conduit" name="console_conduit" x="8.75" y="8.0" z="0"/>
+    <xacro:put model="glossy_cabinet" name="glossy_cabinet" x="7.45" y="7.76" z="0"/>
 
   </world>
 </sdf>

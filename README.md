@@ -2,7 +2,7 @@
 
 A robot that patrols a simulated room and finds unusual changes. Simulation only: there is no real robot. Work in progress.
 
-What runs today: the robot stands in a 12 x 10 m room and drives a scripted route, with a camera, a depth camera, a lidar and an IMU. The room is a closed hall: walls, floor, three windows with glass and a view, a closed door, and a steel ceiling with beams, an air duct, pipes and lamps. A row of 3 pumps with their pipes and valves stands along the north wall. In the middle stands a pipe island: a generator behind four thick pipes with valves. More pipes run along the other walls. The desk, the electrical panels, the tools and the tanks are still missing. It does not patrol by itself yet.
+What runs today: the robot stands in a 12 x 10 m room and drives a scripted route, with a camera, a depth camera, a lidar and an IMU. The room is a closed hall: walls, floor, three windows with glass and a view, a closed door, and a steel ceiling with beams, an air duct, pipes and lamps. A row of 3 pumps with their pipes and valves stands along the north wall. In the middle stands a pipe island: a generator behind four thick pipes with valves. More pipes run along the other walls. On the east side stand electrical panels, a desk with a screen, a console and a glossy cabinet; nothing on them moves. The tools and the tanks are still missing. It does not patrol by itself yet.
 
 ## Start it
 
@@ -81,7 +81,7 @@ docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy pyt
 
 The world file uses `look.xacro`, so `gz sim pump_room.sdf` alone does not work: start it with `sim.launch.py`.
 
-The models are already in the repository. To make them again from the downloads (needs Blender 5.3 and `data/candidates/`, which is not in the repository): `python3 scripts/get_2k_models.py`, then `blender -b --python-exit-code 1 -P scripts/prepare_models.py`.
+The models are already in the repository. To make them again from the downloads (needs Blender 5.3 and `data/candidates/`, which is not in the repository): `python3 scripts/get_2k_models.py`, then `blender -b --python-exit-code 1 -P scripts/prepare_models.py`. The electrical panels are built in `scripts/panels.py`; their labels are listed in `scripts/panel_labels.py`.
 
 ## What is where
 

@@ -4,16 +4,16 @@
     <static>true</static>
     <link name="link">
       <collision name="collision">
-        <pose>0.0000 0.0000 1.3125 0 0 0</pose>
-        <geometry><box><size>1.7880 1.0000 2.6250</size></box></geometry>
+        <pose>0.0000 0.0000 0.9844 0 0 0</pose>
+        <geometry><box><size>1.3410 0.7500 1.9688</size></box></geometry>
       </collision>
       <visual name="visual">
-        <pose>-0.0000 0.1570 -0.0000 0 0 0</pose>
-        <geometry><mesh><uri>meshes/console.dae</uri></mesh></geometry>
+        <pose>-0.0000 0.1177 -0.0000 0 0 0</pose>
+        <geometry><mesh><uri>meshes/console.dae</uri><scale>0.75 0.75 0.75</scale></mesh></geometry>
       </visual>
       <visual name="back">
-        <pose>-0.0000 0.4509 1.3011 0 0 0</pose>
-        <geometry><box><size>1.78 0.05 2.6022</size></box></geometry>
+        <pose>-0.0000 0.3382 0.9758 0 0 0</pose>
+        <geometry><box><size>1.335 0.037500000000000006 1.9516499999999999</size></box></geometry>
         <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material>
       </visual>
     </link>

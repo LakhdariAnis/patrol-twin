@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="panel_switch">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>0.0000 -0.0072 0.0000 0 0 0</pose>
+        <geometry><box><size>0.1564 0.1705 0.3080</size></box></geometry>
+      </collision>
+      <visual name="panel_switch_switch">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/panel_switch.glb</uri><submesh><name>panel_switch_switch</name></submesh></mesh></geometry>
+        <material>
+          <ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.3 0.3 0.3 1</specular>
+          <pbr><metal><albedo_map>model://ros2_car_description/textures/switch_box.jpg</albedo_map><roughness>0.45</roughness><metalness>0</metalness></metal></pbr>
+        </material>
+      </visual>
+      <visual name="panel_switch_white">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/panel_switch.glb</uri><submesh><name>panel_switch_white</name></submesh></mesh></geometry>
+        <material>
+          <ambient>0.62 0.62 0.60 1</ambient><diffuse>0.62 0.62 0.60 1</diffuse><specular>0.3 0.3 0.3 1</specular>
+          <pbr><metal><roughness>0.4</roughness><metalness>0</metalness></metal></pbr>
+        </material>
+      </visual>
+      <visual name="panel_switch_labels">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/panel_switch.glb</uri><submesh><name>panel_switch_labels</name></submesh></mesh></geometry>
+        <material>
+          <ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.3 0.3 0.3 1</specular>
+          <pbr><metal><albedo_map>model://ros2_car_description/textures/panel_labels.png</albedo_map><roughness>0.4</roughness><metalness>0</metalness></metal></pbr>
+        </material>
+      </visual>
+    </link>
+  </model>
+</sdf>

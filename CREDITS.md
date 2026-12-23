@@ -36,6 +36,8 @@ All in `ws/src/ros2_car_description/textures/`, made from 1k downloads. `wall_a_
 | `yard_sky.jpg`, the sky: the upper part of the 4k HDR, turned into a normal picture | https://polyhaven.com/a/abandoned_tank_farm_03 | CC0 1.0 |
 | `deck_color.jpg`, the steel sheet of the ceiling: stains of `white_plaster_02` in light grey | see above | CC0 1.0 |
 | `tag_*.png`, `label_flow_*.png`, `zinc_color.jpg` and `strut_color.png`: drawn by `scripts/make_look.py`, no third-party picture | - | - |
+| `panel_labels.png` and `screen_plant.png`: drawn by `scripts/make_look.py`, no third-party picture | - | - |
+| `panel_paint.jpg` and `brushed_steel.jpg`: stains of `white_plaster_02`, in grey | see above | CC0 1.0 |
 | `sign_rotating_parts.png`: "Sign016", its edge cut out | https://ambientcg.com/a/Sign016 | CC0 1.0 |
 | `boiler_room.dds` and `boiler_room_dim.dds`, the picture seen in the water and the oil: made with `scripts/make_reflection.py` from the 1k HDR | https://polyhaven.com/a/boiler_room | CC0 1.0 |
 | `oil_stain.png`: `Horror_Stain_04-512x512.png` from the "Horror Texture Pack" by Screaming Brain Studios, saved with 8 bits per colour | https://opengameart.org/content/horror-texture-pack | CC0 1.0 |
@@ -49,7 +51,7 @@ In `ws/src/ros2_car_description/models/`, made by `scripts/prepare_models.py`: m
 | `pump` | "Pump" by Ian Chen, Open Robotics, its colours made darker and duller: https://app.gazebosim.org/OpenRobotics/fuel/models/Pump | CC BY 4.0 |
 | `generator` | "Generator" by Cole Biesemeyer, Open Robotics, made smaller (0.24 of its size) and painted blue: https://app.gazebosim.org/OpenRobotics/fuel/models/Generator | CC BY 4.0 |
 | `valve` | "Valve", Open Robotics, made half as big: https://app.gazebosim.org/OpenRobotics/fuel/models/Valve | CC0 1.0 |
-| `console` | "Control Console" by Nate Koenig and Cole Biesemeyer, Open Robotics: https://app.gazebosim.org/OpenRobotics/fuel/models/Control%20Console | CC0 1.0 |
+| `console` | "Control Console" by Nate Koenig and Cole Biesemeyer, Open Robotics, made smaller (0.75 of its size): https://app.gazebosim.org/OpenRobotics/fuel/models/Control%20Console | CC0 1.0 |
 | `pipe_metal_*` and `pipe_pvc_*`, single pieces (`meshes/pipes_metal.glb`, `meshes/pipes_pvc.glb`) | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
 | `pump_row_outlet`, `pump_row_inlet`, `pump_row_big_pipe`, pieces of `blue_*` put together | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 1.0 |
 | `island_pipes`, `island_north`, `island_south`, pieces of `blue_*` put together | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 1.0 |
@@ -75,7 +77,11 @@ In `ws/src/ros2_car_description/models/`, made by `scripts/prepare_models.py`: m
 | `utility_box_blue` | https://polyhaven.com/a/utility_box_01 | CC0 1.0 |
 | `utility_box_green` | https://polyhaven.com/a/utility_box_02 | CC0 1.0 |
 | `power_box` and `power_box_closed`, the same with its door shut | https://polyhaven.com/a/power_box_01 | CC0 1.0 |
-| `desk` | https://polyhaven.com/a/metal_office_desk | CC0 1.0 |
+| `desk`, its paint cleaner and shiny (`desk_paint.jpg`) | https://polyhaven.com/a/metal_office_desk | CC0 1.0 |
+| `panel_switch`, `panel_lever`, `panel_main_lever`, and the same parts in the upper rows of `panel_wall`: parts of "Electrical Box", Open Robotics, in other sizes, painted black (`switch_box.jpg`), with our own labels and rings | https://app.gazebosim.org/OpenRobotics/fuel/models/Electrical%20Box | CC0 1.0 |
+| `panel_wall` (the cabinet itself), `panel_conduits`, `electric_boxes`, `electric_conduits`, `console_conduit`: built by `scripts/panels.py`, because we found no free model | - | - |
+| `desk_screen` and `desk_keyboard`: "MonitorAndKeyboard", Open Robotics, smaller and in black, with our own picture on the screen; the original is from https://opengameart.org/content/furniture-kit (CC0) | https://app.gazebosim.org/OpenRobotics/fuel/models/MonitorAndKeyboard | CC BY 4.0 |
+| `glossy_cabinet`: "MetalCabinet", Open Robotics, painted dark blue and shiny (`cabinet_paint.jpg`) | https://app.gazebosim.org/OpenRobotics/fuel/models/MetalCabinet | CC BY 4.0 |
 | `screen` | https://polyhaven.com/a/Television_01 | CC0 1.0 |
 | `rack` | https://polyhaven.com/a/worn_metal_rack | CC0 1.0 |
 | `tool_cart` | https://polyhaven.com/a/tool_cart | CC0 1.0 |

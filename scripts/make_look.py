@@ -15,6 +15,8 @@ import cv2
 import numpy as np
 import yaml
 
+from panel_labels import CELLS, LABELS, NAMES
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE = ROOT / 'data/candidates/textures'
 PACKAGE = ROOT / 'ws/src/ros2_car_description'
@@ -35,6 +37,9 @@ BEAMS_ALONG = (-1.0, 1.5, 4.5, 7.0)  # y of the small beams
 SUN = -11                  # degrees, 0 = east, 90 = north: the sky photo is turned until its sun stands there
 SKY = 0.5                   # brightness of the middle of the sky photo, 0 to 1
 YARD = 128                  # average brightness of the asphalt outside
+PANEL = (143, 146, 149)     # paint of the electrical panels, as in data/reference/A_modern/control_panel.jpg
+DESK = 96                   # average brightness of the shiny desk
+CABINET = (58, 70, 82)      # paint of the glossy cabinet
 BASE = 172                  # average brightness of the concrete of the pump bases
 SIZE = 2048                 # pixels, both sides
 
@@ -214,6 +219,122 @@ def tags():
         cv2.putText(picture, 'FLOW', (text, 283), cv2.FONT_HERSHEY_DUPLEX, 2.2, (225, 235, 225, 255), 6, cv2.LINE_AA)
         cv2.arrowedLine(picture, (tip + (70 if name == 'left' else -70), 256), (tip, 256), (90, 200, 60, 255), 12, cv2.LINE_AA, tipLength=0.45)
         cv2.imwrite(str(PACKAGE / f'textures/label_flow_{name}.png'), picture)
+
+
+def text(picture, words, middle, high, colour, thick=2):
+    """Words in capitals of this height in pixels, around this middle."""
+    size = high / 21
+    (wide, _), _ = cv2.getTextSize(words, cv2.FONT_HERSHEY_DUPLEX, size, thick)
+    cv2.putText(picture, words, (round(middle[0] - wide / 2), round(middle[1] + high / 2)), cv2.FONT_HERSHEY_DUPLEX, size, colour, thick, cv2.LINE_AA)
+
+
+def panel_labels():
+    """All labels of the electrical panels in one picture. Their places are in panel_labels.py."""
+    cell = SIZE // CELLS
+    picture = np.full((SIZE, SIZE, 3), 40, np.uint8)
+    white, dark, red, green, yellow = (228, 232, 232), (35, 35, 35), (40, 36, 196), (72, 128, 28), (20, 200, 245)
+
+    def place(name):
+        column, row, across, down = LABELS[name]
+        return picture[row * cell:(row + down) * cell, column * cell:(column + across) * cell]
+
+    for name in NAMES:
+        p = place(name)
+        p[:] = white
+        text(p, name, (256, 64), min(46, 500 // len(name)), dark, 4)
+        for x in (18, 494):
+            cv2.circle(p, (x, 64), 7, (120, 120, 120), -1, cv2.LINE_AA)
+    for name, colour, sign in (('on', red, 'I'), ('off', green, 'O')):
+        p = place(name)
+        p[:] = colour
+        text(p, name.upper(), (64, 80), 38, white, 4)
+        text(p, sign, (64, 180), 50, white, 5)
+    p = place('mode')
+    p[:] = (190, 186, 182)
+    for words, middle in (('OFF', (128, 26)), ('HAND', (50, 66)), ('AUTO', (206, 66))):
+        text(p, words, middle, 22, dark, 2)
+    p = place('counter')
+    p[:] = (30, 30, 30)
+    cv2.rectangle(p, (28, 26), (200, 102), (150, 168, 160), -1)
+    text(p, '8545.7', (114, 64), 32, (40, 44, 42), 3)
+    cv2.circle(p, (228, 64), 9, (70, 70, 70), -1, cv2.LINE_AA)
+    p = place('on_off')
+    p[:] = white
+    p[:, 372:396] = 30
+    text(p, 'ON', (186, 64), 60, dark, 5)
+    text(p, 'OFF', (582, 64), 60, dark, 5)
+    p = place('data')
+    p[:] = (96, 80, 70)
+    for k in range(6):
+        cv2.line(p, (20, 40 + 36 * k), (236, 40 + 36 * k), (190, 180, 172), 2)
+        text(p, ('TYPE', 'VOLT 400', 'AMP 32', 'HZ 50', 'NO 113', 'IP 54')[k], (90, 24 + 36 * k), 18, (225, 220, 215), 1)
+    p = place('warning')
+    p[:128], p[128:] = red, yellow
+    text(p, 'DANGER', (128, 64), 44, white, 5)
+    text(p, '400 V', (128, 192), 52, dark, 5)
+    p = place('touch')
+    p[:] = (206, 200, 196)
+    cv2.rectangle(p, (44, 36), (340, 220), (72, 66, 58), -1)
+    for k, colour in enumerate((green, (150, 140, 120), red, (150, 140, 120))):
+        cv2.rectangle(p, (58 + 70 * k, 164), (116 + 70 * k, 204), colour, -1)
+    text(p, 'PRESSURE 4.2 BAR', (192, 70), 20, (220, 230, 210), 2)
+    text(p, 'FLOW 118 M3/H', (178, 120), 20, (220, 230, 210), 2)
+    p = place('fan')
+    p[:] = (226, 230, 230)
+    for start, end, colour in ((180, 240, green), (240, 310, yellow), (310, 360, red)):
+        cv2.ellipse(p, (256, 470), (235, 235), 0, start, end, colour, -1, cv2.LINE_AA)
+    text(p, 'OFF', (110, 390), 36, white, 4)
+    text(p, 'TRIP', (268, 300), 36, dark, 4)
+    text(p, 'ON', (430, 420), 36, white, 4)
+    cv2.circle(p, (60, 70), 22, (130, 130, 130), -1, cv2.LINE_AA)
+    cv2.line(p, (44, 84), (76, 56), (50, 50, 50), 7)
+    write('panel_labels.png', picture)
+
+
+def panel_paints():
+    """Grey paint with faint stains and fine grain, brushed steel, and the downloaded switch box in black."""
+    stains = read('white_plaster_02', 'color', (1024, 1024), grey=True)
+    stains = blur(stains, 2) / stains.mean() - 1
+    grain = np.random.default_rng(113).normal(0, 1, (1024, 1024)).astype(np.float32)
+    write('panel_paint.jpg', (1 + 0.22 * stains + 0.012 * grain)[:, :, None] * np.array(PANEL[::-1]))
+    streaks = cv2.GaussianBlur(cv2.copyMakeBorder(grain, 0, 0, 200, 200, cv2.BORDER_WRAP), (0, 0), sigmaX=60, sigmaY=0.7)[:, 200:-200]
+    clouds = blur(cv2.GaussianBlur(cv2.copyMakeBorder(grain, 60, 60, 400, 400, cv2.BORDER_WRAP), (0, 0), sigmaX=130, sigmaY=16)[60:-60, 400:-400], 2)
+    write('brushed_steel.jpg', (176 + 2.5 * streaks / streaks.std() + 6 * clouds / clouds.std() + 30 * stains)[:, :, None] * np.array([1, 0.99, 0.98]))
+    box = cv2.imread(str(SOURCE.parent / 'fuel/Electrical_Box/materials/textures/Electrical Box.png')).astype(np.float32)
+    colourful = np.clip((box.max(axis=2) - box.min(axis=2) - 15) / 30, 0, 1)[:, :, None]
+    write('switch_box.jpg', box * 0.42 * (1 - colourful) + np.clip(box * 1.9, 0, 255) * colourful)
+    desk = cv2.imread(str(SOURCE.parent / 'polyhaven_2k/metal_office_desk/textures/metal_office_desk_diff_2k.jpg')).astype(np.float32)
+    write('desk_paint.jpg', np.clip(desk * 0.5 + desk.mean(axis=(0, 1)) * 0.5, 0, None) * DESK / desk.mean())  # freshly painted: less dirt
+    cabinet = cv2.imread(str(SOURCE.parent / 'fuel/MetalCabinet/meshes/MetalCabinet.png')).astype(np.float32)
+    write('cabinet_paint.jpg', cabinet / np.median(cabinet) * np.array(CABINET[::-1]))
+
+
+def screen_plant():
+    """The one fixed picture on the desk screen: a plan of our plant, drawn here."""
+    p = np.full((720, 1184, 3), (58, 44, 34), np.uint8)
+    line, water, words = (150, 140, 128), (190, 140, 40), (235, 232, 225)
+    cv2.rectangle(p, (0, 0), (1184, 64), (92, 66, 40), -1)
+    text(p, 'PUMP ROOM - OVERVIEW', (300, 32), 28, words, 2)
+    text(p, 'SIMULATION', (1050, 32), 24, (120, 220, 250), 2)
+    cv2.line(p, (60, 170), (1124, 170), water, 14)
+    cv2.line(p, (60, 440), (1124, 440), water, 14)
+    for k, name in enumerate(('P-101', 'P-102', 'P-103')):
+        x = 200 + 270 * k
+        cv2.line(p, (x, 170), (x, 440), water, 10)
+        cv2.circle(p, (x, 340), 46, (96, 190, 70) if k < 2 else line, -1, cv2.LINE_AA)
+        cv2.circle(p, (x, 340), 46, words, 4, cv2.LINE_AA)
+        cv2.fillPoly(p, [np.array([(x - 20, 362), (x + 20, 362), (x, 306)])], words, cv2.LINE_AA)
+        cv2.fillPoly(p, [np.array([(x - 26, 216), (x + 26, 256), (x + 26, 216), (x - 26, 256)])], (60, 60, 215), cv2.LINE_AA)
+        text(p, name, (x + 100, 340), 26, words, 2)
+    cv2.rectangle(p, (960, 240), (1100, 400), line, 4)
+    cv2.rectangle(p, (964, 300), (1096, 396), water, -1)
+    text(p, 'G-201', (1030, 268), 26, words, 2)
+    for k, (name, value) in enumerate((('PRESSURE', '4.2 BAR'), ('FLOW', '118 M3/H'), ('LEVEL', '64 %'), ('POWER', '32 KW'))):
+        x = 40 + 284 * k
+        cv2.rectangle(p, (x, 510), (x + 256, 680), (84, 66, 52), -1)
+        text(p, name, (x + 128, 546), 24, line, 2)
+        text(p, value, (x + 128, 612), 34, (130, 230, 170), 3)
+    write('screen_plant.png', p)
 
 
 def strut():
@@ -406,7 +527,7 @@ def room_shapes():
 
 
 if __name__ == '__main__':
-    wall(), floor(), base(), yard(), sky(), deck(), sign(), tags(), strut(), zinc(), edge(), room_shapes()
+    wall(), floor(), base(), yard(), sky(), deck(), sign(), tags(), strut(), zinc(), panel_labels(), panel_paints(), screen_plant(), edge(), room_shapes()
     block('pump_base.obj', 1.8, 0.75, 0.25)
     block('generator_base.obj', 2.76, 1.12, 0.15)
     block('pipe_foot.obj', 0.34, 0.34, 0.1637)

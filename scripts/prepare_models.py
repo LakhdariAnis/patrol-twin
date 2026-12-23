@@ -18,7 +18,11 @@ import bpy
 from mathutils import Euler, Matrix, Vector
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'scripts'))
+import panels  # noqa: E402  (Blender does not look in this folder by itself)
+
 SOURCE = ROOT / 'data/candidates'
+panels.FUEL = SOURCE / 'fuel'
 PACKAGE = ROOT / 'ws/src/ros2_car_description'
 MODELS = PACKAGE / 'models'
 
@@ -33,7 +37,6 @@ OBJECTS = {
     'utility_box_green': ('utility_box_02', 'box', None),
     'power_box': ('power_box_01', 'box', None),
     'power_box_closed': ('power_box_01', 'box', None),
-    'desk': ('metal_office_desk', 'box', None),
     'screen': ('Television_01', 'box', None),
     'rack': ('worn_metal_rack', 'box', None),
     'tool_cart': ('tool_cart', 'box', None),
@@ -51,12 +54,13 @@ OBJECTS = {
 }
 # Fuel: file, scale, box around it in the file's own metres (low corner, high corner), textures.
 # The generator is 11.2 m long in its file and the valve 3.1 m tall. At 0.24 the generator leaves room for the
-# pipes on the island; at 0.5 the valve's flange is as wide as the flanged pipes (0.21 m).
+# pipes on the island; at 0.5 the valve's flange is as wide as the flanged pipes (0.21 m). The console is 2.6 m tall:
+# at 0.75 its desk part is as high as a real one.
 FUEL = {
     'pump': ('Pump/meshes/pump.dae', 1, (-0.242, -0.745, 0), (0.242, 0.745, 0.682)),
     'valve': ('Valve/meshes/Valve.dae', 0.5, (-0.305, -0.706, 0), (0.305, 0.211, 3.112)),
     'generator': ('Generator/base_visual.glb', 0.24, None, None),
-    'console': ('Control_Console/meshes/console.dae', 1, (-0.894, -0.657, 0), (0.894, 0.343, 2.625)),
+    'console': ('Control_Console/meshes/console.dae', 0.75, (-0.894, -0.657, 0), (0.894, 0.343, 2.625)),
     'water_tower': ('Water_tower/meshes/water_tower.dae', 0.5, (-3.12, -3.12, -0.112), (3.12, 3.12, 23.22)),  # half: 11.6 m tall
 }
 STRAIGHT = ['20cm', '40cm', '60cm', '100cm', '200cm', 'thin_20cm', 'thin_60cm', 'thin_100cm', 'thin_200cm']
@@ -510,8 +514,8 @@ def fuel(name):
     if name == 'console':  # its back wall is a plain box in the download too
         visual += f'''
       <visual name="back">
-        <pose>{shift.x:.4f} {0.29388 + shift.y:.4f} 1.3011 0 0 0</pose>
-        <geometry><box><size>1.78 0.05 2.6022</size></box></geometry>
+        <pose>{shift.x:.4f} {0.29388 * scale + shift.y:.4f} {1.3011 * scale:.4f} 0 0 0</pose>
+        <geometry><box><size>{1.78 * scale} {0.05 * scale} {2.6022 * scale}</size></box></geometry>
         <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.1 0.1 0.1 1</diffuse></material>
       </visual>'''
     write_model(name, visual, lo + shift, hi + shift, 'box', f'Gazebo Fuel "{file.split("/")[0]}", scale {scale}.')
@@ -657,6 +661,23 @@ def assembly(name):
     write_model(name, mesh_visual(f'meshes/{name}.glb'), *bounds(o), 'box', f'Pieces of Poly Haven "{source}".')
 
 
+def built(name):
+    """Shapes made in panels.py: one for each look, and the look is written in the model file."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    shapes = []
+    for look, objects in panels.BUILT[name]().items():
+        for o in objects:
+            o.data.materials.clear()
+            o.data.materials.append(bpy.data.materials.get(look) or bpy.data.materials.new(look))
+        o = join(objects)
+        o.name = o.data.name = f'{name}_{look}'
+        shapes.append((look, o))
+    export(MODELS / name / 'meshes' / f'{name}.glb', [o for _, o in shapes])
+    lows, highs = zip(*(bounds(o) for _, o in shapes))
+    visual = '\n'.join(mesh_visual(f'meshes/{name}.glb', submesh=o.name, name=o.name, extra=panels.LOOKS[look]) for look, o in shapes)
+    write_model(name, visual, Vector(map(min, zip(*lows))), Vector(map(max, zip(*highs))), 'box', 'Made by scripts/panels.py.')
+
+
 def split_valve(o, wheel):
     """Keep only the wheel of a valve, or everything but the wheel."""
     mesh = bmesh.new()
@@ -737,7 +758,7 @@ def pipes(file, wanted):
     export(PACKAGE / 'meshes' / file, chosen)
 
 
-everything = [*OBJECTS, *FUEL, *ASSEMBLIES, *JOINED, *(m for _, pieces in PIPES.values() for m in pieces)]
+everything = [*OBJECTS, *FUEL, *panels.BUILT, *ASSEMBLIES, *JOINED, *(m for _, pieces in PIPES.values() for m in pieces)]
 names = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else everything
 if unknown := set(names) - set(everything):
     sys.exit(f'Unknown: {sorted(unknown)}')
@@ -748,6 +769,8 @@ for name in names:
         fuel(name)
     elif name in ASSEMBLIES:
         assembly(name)
+    elif name in panels.BUILT:
+        built(name)
 for file, (_, pieces) in PIPES.items():
     if (set(pieces) | {m for m, (its_file, _) in JOINED.items() if its_file == file}) & set(names):
         pipes(file, names)

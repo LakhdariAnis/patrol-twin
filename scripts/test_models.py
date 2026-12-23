@@ -76,7 +76,8 @@ def check(folder, credited):
         assert path.is_file(), f'{uri} is missing'
         for used in visual.iter():
             if used.tag.endswith('_map'):
-                assert (folder / used.text).is_file(), f'{used.text} is missing'
+                picture = PACKAGE.parent / used.text[8:] if used.text.startswith('model://') else folder / used.text
+                assert picture.is_file(), f'{used.text} is missing'
         scale = [float(x) for x in mesh.findtext('scale', '1 1 1').split()]
         move = [float(x) for x in visual.findtext('pose', '0 0 0 0 0 0').split()]
         assert not any(move[3:]), 'the mesh is turned in the model file'
