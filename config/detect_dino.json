@@ -1,0 +1,13 @@
+{
+ "half_precision": false,
+ "scales": {
+  "dino": 0.449,
+  "depth_m": 0.15,
+  "delta_e": 25.0
+ },
+ "threshold": 0.72,
+ "min_blob_px": 400,
+ "min_frames": 5,
+ "set_on": "37 held-out pictures of the mapping run (heldout.txt), nothing changed there",
+ "rule": "smallest threshold with a changed blob in at most 1 of them; DINO scale = 0.99 quantile"
+}

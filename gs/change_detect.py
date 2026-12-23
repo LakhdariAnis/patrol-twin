@@ -300,7 +300,8 @@ def describe(cells, kind, shape, res, ox, oy, pts, frames_hit, per_frame):
 
 # ---------- run ----------
 
-def detect(ply, align, run, out, synth_box=None, every=1, refine=True, colour='add'):
+def detect(ply, align, run, out, synth_box=None, every=1, refine=True, colour='add', compare=None, thresholds=None):
+    """compare(rgb, depth, rgb_e, depth_e) -> (mask, appeared) replaces changed_pixels; thresholds describes it."""
     import torch
     import yaml
     from PIL import Image
@@ -336,7 +337,8 @@ def detect(ply, align, run, out, synth_box=None, every=1, refine=True, colour='a
             if not np.allclose(fix, np.eye(4)):
                 c2w = c2w @ fix
                 rgb_e, depth_e = view(c2w)
-        mask, appeared = changed_pixels(t(rgb), t(depth), t(rgb_e), t(depth_e), colour=colour)
+        real_and_expected = t(rgb), t(depth), t(rgb_e), t(depth_e)
+        mask, appeared = compare(*real_and_expected) if compare else changed_pixels(*real_and_expected, colour=colour)
         mask, appeared = mask.cpu().numpy(), appeared.cpu().numpy()
         v, u = np.nonzero(mask)
         kind = appeared[v, u].astype(int)
@@ -396,7 +398,7 @@ def detect(ply, align, run, out, synth_box=None, every=1, refine=True, colour='a
     topdown(grid, res, ox, oy, frames, changes, synth_box).save(out / 'topdown.png')
     summary = {'simulation': 'Gazebo + ROS 2 recording, 3D map from gs/train.py',
                'run': str(run), 'map': str(ply), 'frames': len(frames),
-               'thresholds': {'depth_m': DEPTH_DIFF, 'delta_e': DELTA_E, 'min_frames': MIN_FRAMES,
+               'thresholds': thresholds or {'depth_m': DEPTH_DIFF, 'delta_e': DELTA_E, 'min_frames': MIN_FRAMES,
                               'min_blob_px': MIN_BLOB, 'colour_vote': colour, 'max_depth_m': MAX_DEPTH, 'grid_m': res},
                'synth_box': synth_box and {'centre_m': [synth_box[0], synth_box[1], FLOOR_Z + synth_box[4] / 2],
                                            'size_m': [synth_box[2], synth_box[3], synth_box[4]]},

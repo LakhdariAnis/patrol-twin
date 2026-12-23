@@ -1,0 +1,4 @@
+# The Gaussian splatting image (gs/Dockerfile) plus timm, the library that runs DINOv2. Built by gs/get_dino.sh.
+FROM ros2_car_gs
+RUN pip3 install --no-cache-dir --no-deps torchvision==0.20.1 timm==1.0.12 safetensors==0.4.5 \
+    && python3 -c "import timm, torch, torchvision; print('timm', timm.__version__, 'torch', torch.__version__)"
