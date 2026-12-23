@@ -28,6 +28,7 @@ WALL_PATCH = 4.8            # m, one wall picture covers this much, then the oth
 WALL_BLOCKS = (3, 4)        # the block picture (4 x 6 blocks) goes this often into one wall picture
 FLOOR = 150                 # average brightness of the floor picture, 0 to 255
 FLOOR_PATCH = 4.0           # m, one floor picture; there is a saw cut in the floor at its edge
+TANK = (232, 227, 205)      # cream plastic of the water tanks
 SKIRTING = (0.12, 0.02)     # m, height and thickness
 WALL_THICK = 0.2            # m
 EDGE = (0.5, 0.4)           # m wide, and how dark (0 to 1): soft shade where walls, floor and ceiling meet
@@ -205,7 +206,7 @@ def sign():
 
 def tags():
     """White plates with the machines' names. Square pictures, clear above and below the plate."""
-    for name, text in {'pump_1': 'P-101', 'pump_2': 'P-102', 'pump_3': 'P-103', 'generator': 'G-201'}.items():
+    for name, text in {'pump_1': 'P-101', 'pump_2': 'P-102', 'pump_3': 'P-103', 'generator': 'G-201', 'tank_1': 'T-301', 'tank_2': 'T-302'}.items():
         picture = np.zeros((512, 512, 4), np.uint8)
         picture[156:356, 6:506] = (40, 40, 40, 255)
         picture[166:346, 16:496] = (222, 230, 232, 255)
@@ -219,6 +220,31 @@ def tags():
         cv2.putText(picture, 'FLOW', (text, 283), cv2.FONT_HERSHEY_DUPLEX, 2.2, (225, 235, 225, 255), 6, cv2.LINE_AA)
         cv2.arrowedLine(picture, (tip + (70 if name == 'left' else -70), 256), (tip, 256), (90, 200, 60, 255), 12, cv2.LINE_AA, tipLength=0.45)
         cv2.imwrite(str(PACKAGE / f'textures/label_flow_{name}.png'), picture)
+
+
+def tank():
+    """Cream plastic that lets a little light through: darker up to the water level. One picture is as high as the tank."""
+    stains = read('white_plaster_02', 'color', (1024, 1024), grey=True)
+    stains = blur(stains, 8) / stains.mean() - 1
+    height = (1023 - np.mgrid[0:1024, 0:1024][0]) / 1024 * 2.15  # m
+    water = 1 / (1 + np.exp((height - 1.25) / 0.02))
+    shade = (1 + 0.16 * stains) * (1 - 0.03 * water) * (1 - 0.18 * np.exp(-height / 0.05))
+    write('tank_plastic.jpg', shade[:, :, None] * np.array(TANK[::-1]) * (1 - water[:, :, None] * np.array([0.02, 0, 0.005])))
+    picture = np.zeros((256, 1024, 4), np.uint8)
+    picture[:] = (28, 28, 28, 0)
+    cv2.putText(picture, 'W A T E R', (50, 180), cv2.FONT_HERSHEY_DUPLEX, 5.6, (28, 28, 28, 255), 34, cv2.LINE_AA)
+    cv2.imwrite(str(PACKAGE / 'textures/tank_label.png'), picture)
+
+
+def dirt():
+    """Fine grains on the floor, densest in the middle. Gazebo shows a point fully or not at all, so there are only grains."""
+    rng = np.random.default_rng(114)
+    y, x = np.mgrid[-1:1:1024j, -1:1:1024j]
+    clouds, grain = (cv2.GaussianBlur(rng.normal(0, 1, (1024, 1024)), (0, 0), s) * s * 3.5 for s in (50, 0.9))
+    dense = np.clip(1 - np.hypot(x, y) ** 2, 0, 1) * np.clip(0.6 + 0.6 * clouds, 0, 1.2)
+    shade = 92 + 14 * rng.normal(0, 1, (1024, 1024))
+    picture = np.dstack([np.clip(shade * c, 0, 255) for c in (0.86, 0.94, 1)] + [255.0 * (grain > 3.2 - 1.9 * dense)])
+    cv2.imwrite(str(PACKAGE / 'textures/floor_dirt.png'), picture.astype(np.uint8))
 
 
 def text(picture, words, middle, high, colour, thick=2):
@@ -263,6 +289,13 @@ def panel_labels():
     p[:, 372:396] = 30
     text(p, 'ON', (186, 64), 60, dark, 5)
     text(p, 'OFF', (582, 64), 60, dark, 5)
+    p = place('on_off_strip')
+    p[:256], p[256:] = 28, white
+    for words, y, colour in (('ON', 90, white), ('I', 190, white), ('O', 320, dark), ('OFF', 430, dark)):
+        text(p, words, (64, y), 44, colour, 5)
+    p = place('orange_tag')
+    p[:] = (30, 110, 240)
+    text(p, 'T-301/302', (192, 64), 36, dark, 5)
     p = place('data')
     p[:] = (96, 80, 70)
     for k in range(6):
@@ -527,7 +560,8 @@ def room_shapes():
 
 
 if __name__ == '__main__':
-    wall(), floor(), base(), yard(), sky(), deck(), sign(), tags(), strut(), zinc(), panel_labels(), panel_paints(), screen_plant(), edge(), room_shapes()
+    wall(), floor(), base(), yard(), sky(), deck(), sign(), tags(), tank(), dirt(), strut(), zinc(), panel_labels(), panel_paints(), screen_plant(), edge(), room_shapes()
     block('pump_base.obj', 1.8, 0.75, 0.25)
     block('generator_base.obj', 2.76, 1.12, 0.15)
+    block('tank_base.obj', 4.3, 1.24, 0.10)
     block('pipe_foot.obj', 0.34, 0.34, 0.1637)

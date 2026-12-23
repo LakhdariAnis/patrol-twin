@@ -1,0 +1,44 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="tank_platform">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>0.0000 -0.0175 1.5300 0 0 0</pose>
+        <geometry><box><size>1.8600 1.0350 3.0600</size></box></geometry>
+      </collision>
+      <visual name="tank_platform_dark">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/tank_platform.glb</uri><submesh><name>tank_platform_dark</name></submesh></mesh></geometry>
+        <material>
+          <ambient>0.075 0.08 0.085 1</ambient><diffuse>0.075 0.08 0.085 1</diffuse><specular>0.3 0.3 0.3 1</specular>
+          <pbr><metal><roughness>0.5</roughness><metalness>0</metalness></metal></pbr>
+        </material>
+      </visual>
+      <visual name="tank_platform_grating">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/tank_platform.glb</uri><submesh><name>tank_platform_grating</name></submesh></mesh></geometry>
+        <material>
+          <ambient>0.10 0.30 0.20 1</ambient><diffuse>0.10 0.30 0.20 1</diffuse><specular>0.3 0.3 0.3 1</specular>
+          <pbr><metal><roughness>0.7</roughness><metalness>0</metalness></metal></pbr>
+        </material>
+      </visual>
+      <visual name="tank_platform_yellow">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/tank_platform.glb</uri><submesh><name>tank_platform_yellow</name></submesh></mesh></geometry>
+        <material>
+          <ambient>0.80 0.55 0.02 1</ambient><diffuse>0.80 0.55 0.02 1</diffuse><specular>0.3 0.3 0.3 1</specular>
+          <pbr><metal><roughness>0.4</roughness><metalness>0</metalness></metal></pbr>
+        </material>
+      </visual>
+      <visual name="tank_platform_zinc">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/tank_platform.glb</uri><submesh><name>tank_platform_zinc</name></submesh></mesh></geometry>
+        <material>
+          <ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.3 0.3 0.3 1</specular>
+          <pbr><metal><albedo_map>model://ros2_car_description/textures/zinc_color.jpg</albedo_map><roughness>0.45</roughness><metalness>0.3</metalness></metal></pbr>
+        </material>
+      </visual>
+    </link>
+  </model>
+</sdf>

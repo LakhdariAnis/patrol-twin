@@ -16,6 +16,14 @@ windows:
 # The closed door: an opening from the floor to top. The steel door is 1.6 x 2.2 m.
 door: {wall: south, from: 7.3, to: 8.9, top: 2.2}
 
+# The room in parts, as rectangles that cover it without overlap. noisy: healthy pictures differ here too, because of
+# windows, sun, glass and shine. quiet: little changes here.
+zones:
+  - {name: west and middle, kind: quiet, x_min: -2.2, x_max: 6.6, y_min: 1.0, y_max: 8.0}
+  - {name: south, kind: quiet, x_min: 0.7, x_max: 6.6, y_min: -2.0, y_max: 1.0}
+  - {name: west window, kind: noisy, x_min: -2.2, x_max: 0.7, y_min: -2.0, y_max: 1.0}
+  - {name: east side, kind: noisy, x_min: 6.6, x_max: 9.8, y_min: -2.0, y_max: 8.0}
+
 # The patrol: around the middle of the room, with one slow full turn near each corner,
 # because the camera only looks forward.
 loop_route:

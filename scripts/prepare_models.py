@@ -20,9 +20,11 @@ from mathutils import Euler, Matrix, Vector
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts'))
 import panels  # noqa: E402  (Blender does not look in this folder by itself)
+import tanks  # noqa: E402
 
 SOURCE = ROOT / 'data/candidates'
 panels.FUEL = SOURCE / 'fuel'
+BUILT, LOOKS = {**panels.BUILT, **tanks.BUILT}, {**panels.LOOKS, **tanks.LOOKS}
 PACKAGE = ROOT / 'ws/src/ros2_car_description'
 MODELS = PACKAGE / 'models'
 
@@ -50,6 +52,8 @@ OBJECTS = {
     'jerrycan_metal': ('metal_jerrycan', 'box', None),
     'jerrycan_plastic': ('plastic_jerrycan', 'box', None),
     'fire_extinguisher': ('korean_fire_extinguisher_01', 'box', None),
+    'broom': ('plastic_broom', 'box', None),
+    'hose': ('garden_hose_wall_mounted_01', 'box', None),
     'wet_floor_sign': ('WetFloorSign_01', 'box', None),
 }
 # Fuel: file, scale, box around it in the file's own metres (low corner, high corner), textures.
@@ -662,10 +666,10 @@ def assembly(name):
 
 
 def built(name):
-    """Shapes made in panels.py: one for each look, and the look is written in the model file."""
+    """Shapes made in panels.py and tanks.py: one for each look, and the look is written in the model file."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     shapes = []
-    for look, objects in panels.BUILT[name]().items():
+    for look, objects in BUILT[name]().items():
         for o in objects:
             o.data.materials.clear()
             o.data.materials.append(bpy.data.materials.get(look) or bpy.data.materials.new(look))
@@ -674,8 +678,9 @@ def built(name):
         shapes.append((look, o))
     export(MODELS / name / 'meshes' / f'{name}.glb', [o for _, o in shapes])
     lows, highs = zip(*(bounds(o) for _, o in shapes))
-    visual = '\n'.join(mesh_visual(f'meshes/{name}.glb', submesh=o.name, name=o.name, extra=panels.LOOKS[look]) for look, o in shapes)
-    write_model(name, visual, Vector(map(min, zip(*lows))), Vector(map(max, zip(*highs))), 'box', 'Made by scripts/panels.py.')
+    visual = '\n'.join(mesh_visual(f'meshes/{name}.glb', submesh=o.name, name=o.name, extra=LOOKS[look]) for look, o in shapes)
+    write_model(name, visual, Vector(map(min, zip(*lows))), Vector(map(max, zip(*highs))),
+                'cylinder' if name in tanks.ROUND else 'box', f'Made by scripts/{"tanks" if name in tanks.BUILT else "panels"}.py.')
 
 
 def split_valve(o, wheel):
@@ -758,7 +763,7 @@ def pipes(file, wanted):
     export(PACKAGE / 'meshes' / file, chosen)
 
 
-everything = [*OBJECTS, *FUEL, *panels.BUILT, *ASSEMBLIES, *JOINED, *(m for _, pieces in PIPES.values() for m in pieces)]
+everything = [*OBJECTS, *FUEL, *BUILT, *ASSEMBLIES, *JOINED, *(m for _, pieces in PIPES.values() for m in pieces)]
 names = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else everything
 if unknown := set(names) - set(everything):
     sys.exit(f'Unknown: {sorted(unknown)}')
@@ -769,7 +774,7 @@ for name in names:
         fuel(name)
     elif name in ASSEMBLIES:
         assembly(name)
-    elif name in panels.BUILT:
+    elif name in BUILT:
         built(name)
 for file, (_, pieces) in PIPES.items():
     if (set(pieces) | {m for m, (its_file, _) in JOINED.items() if its_file == file}) & set(names):
