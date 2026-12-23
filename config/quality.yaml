@@ -1,0 +1,14 @@
+# All settings of the two quality modes. Pick one with quality:=low or quality:=high on
+# sim.launch.py. The 3D map and all patrols must use the same mode, because a difference
+# in quality would look like a change in the room.
+# There is no edge smoothing here: Gazebo's combined colour and depth camera ignores it.
+low:                  # fast, only to check that things work
+  width: 640          # camera picture, pixels
+  height: 480
+  fps: 15             # pictures per simulated second, colour and depth
+  shadows: false      # false = no lamp makes shadows
+high:                 # slower than real life, for everything we record or show
+  width: 1280
+  height: 960
+  fps: 30
+  shadows: true       # true = as each lamp says in the world file

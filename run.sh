@@ -39,4 +39,5 @@ exec docker run --rm "${tty_flag[@]}" "${gpu[@]}" \
   -e GZ_PARTITION=patrol \
   -v /tmp/.X11-unix:/tmp/.X11-unix \
   -v "$PWD/ws:/home/dev/ws" \
+  -v "$PWD/config:/home/dev/config:ro" \
   ros2_car:jazzy "${@:-bash}"

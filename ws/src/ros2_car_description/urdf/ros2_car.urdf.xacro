@@ -20,6 +20,12 @@
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="ros2_car">
 
+  <!-- low or high: the camera settings of that mode in config/quality.yaml. -->
+  <xacro:arg name="quality" default="low"/>
+  <xacro:property name="quality" value="$(arg quality)"/>
+  <xacro:property name="quality_file" value="$(env HOME)/config/quality.yaml"/>
+  <xacro:property name="picture" value="${xacro.load_yaml(quality_file)[quality]}"/>
+
   <!-- One place for every size, in metres and kg. The sizes are measured
        from the mesh (build_car_mesh.py prints them). -->
   <xacro:property name="ground_clearance" value="0.059"/>
@@ -394,8 +400,8 @@
     <child link="camera_link"/>
     <origin xyz="0.24 0 ${0.48 - ground_clearance}"/>
   </joint>
-  <!-- The camera: 640 x 480 pictures, 15 a second, 80 degree view.
-       Kept small so the graphics card keeps up with the lidar at the same time.
+  <!-- The camera: 80 degree view. Picture size and pictures per second depend on
+       the quality mode (config/quality.yaml).
        Step 302: an RGB-D camera, so each picture also comes with a depth
        picture (distance in metres per pixel, 0.1 to 10 m). Gazebo names its
        topics /camera/image, /camera/depth_image and /camera/camera_info;
@@ -404,11 +410,11 @@
     <sensor name="camera" type="rgbd_camera">
       <topic>/camera</topic>
       <gz_frame_id>camera_link</gz_frame_id>
-      <update_rate>15</update_rate>
+      <update_rate>${picture['fps']}</update_rate>
       <always_on>true</always_on>
       <camera>
         <horizontal_fov>1.396</horizontal_fov>
-        <image><width>640</width><height>480</height><format>R8G8B8</format></image>
+        <image><width>${picture['width']}</width><height>${picture['height']}</height><format>R8G8B8</format></image>
         <clip><near>0.05</near><far>20</far></clip>
         <depth_camera><clip><near>0.1</near><far>10</far></clip></depth_camera>
       </camera>

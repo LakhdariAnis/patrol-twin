@@ -9,6 +9,7 @@ only when the camera has moved 5 cm or turned 3 degrees since the last kept fram
   <out>/rgb.txt, depth.txt, associations.txt
   <out>/slam_poses.txt       camera optical frame in `map`, from TF (AMCL): t x y z qx qy qz qw
   <out>/groundtruth.txt      the same camera pose from Gazebo's /ground_truth (only to score)
+  <out>/quality.yaml         the quality mode of the simulation and its settings
   <out>/camera.yaml          fx fy cx cy width height depth_scale, from /camera/camera_info
 
 Gazebo's world frame is the map frame: the car spawns at the world origin and the map was made
@@ -105,6 +106,8 @@ def main():
     from sensor_msgs.msg import CameraInfo, Image
     from tf2_ros import Buffer, TransformListener
 
+    from record_drive import save_quality
+
     def stamp(msg):
         return msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
 
@@ -123,6 +126,7 @@ def main():
             self.tol = 0.02  # s, RGB-depth pairing and ground-truth matching
             for d in ('rgb', 'depth'):
                 os.makedirs(os.path.join(self.out, d), exist_ok=True)
+            save_quality(self, self.out)
             self.files = {}
             for name, head in (('rgb', '# color images\n# timestamp filename\n'),
                                ('depth', '# depth maps, 16-bit png, millimetres\n# timestamp filename\n'),
