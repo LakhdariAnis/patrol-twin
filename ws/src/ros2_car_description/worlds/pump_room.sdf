@@ -1,11 +1,12 @@
 <?xml version="1.0"?>
 <!--
-  "pump_room": 12 m (x) by 10 m (y), 4 m high: a floor, 4 walls, a plain ceiling, 6 lamps, and pump 1
+  "pump_room": 12 m (x) by 10 m (y), 4 m high: a floor, 4 walls with
+  openings for 3 windows, a plain ceiling, 6 lamps, and pump 1
   with its pipes in the north-west corner.
   The world's zero is the robot's start, 2.2 m from the west wall and 2.0 m from the
   south wall. So the inside faces of the walls are at x = -2.2 and 9.8, y = -2.0 and 8.0.
   Paint, floor and lamps come from look.xacro; sim.launch.py puts the two files together.
-  The patrol route is in pump_room.yaml.
+  The room size, the windows, the robot start and the patrol route are in pump_room.yaml.
 -->
 <sdf version="1.9" xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:include filename="look.xacro"/>
@@ -57,70 +58,56 @@
       </link>
     </model>
 
-    <!-- Walls: 0.2 m thick, outside the 12 x 10 m. The north and south ones cover the corners. -->
-    <model name="wall_west">
+    <!-- Walls: 0.2 m thick, outside the 12 x 10 m, with openings for 3 windows. The shapes are made by
+         scripts/make_look.py from the sizes in pump_room.yaml. The collision boxes stay whole: the
+         openings will get glass, and they are above the lidar. -->
+    <xacro:macro name="wall_box" params="name x y size_x size_y">
+      <collision name="${name}"><pose>${x} ${y} 2 0 0 0</pose><geometry><box><size>${size_x} ${size_y} 4</size></box></geometry></collision>
+    </xacro:macro>
+    <xacro:macro name="room_shape" params="name shadow:=false z:=0 **look">
+      <visual name="${name}"><cast_shadows>${shadow}</cast_shadows><pose>0 0 ${z} 0 0 0</pose>
+        <geometry><mesh><uri>${files}/meshes/room_${name}.obj</uri></mesh></geometry><xacro:insert_block name="look"/></visual>
+    </xacro:macro>
+    <model name="walls">
       <static>true</static>
-      <pose>-2.3 3 2 0 0 0</pose>
       <link name="link">
-        <collision name="collision"><geometry><box><size>0.2 10 4</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>0.2 10 4</size></box></geometry>
-          <xacro:wall_plain/>
-        </visual>
+        <xacro:wall_box name="north" x="3.8" y="8.1" size_x="12.4" size_y="0.2"/>
+        <xacro:wall_box name="south" x="3.8" y="-2.1" size_x="12.4" size_y="0.2"/>
+        <xacro:wall_box name="west" x="-2.3" y="3" size_x="0.2" size_y="10"/>
+        <xacro:wall_box name="east" x="9.9" y="3" size_x="0.2" size_y="10"/>
+        <xacro:room_shape name="shell" shadow="true"><look><xacro:wall_plain/></look></xacro:room_shape>
+        <xacro:room_shape name="walls_a"><look><xacro:wall_look version="a"/></look></xacro:room_shape>
+        <xacro:room_shape name="walls_b"><look><xacro:wall_look version="b"/></look></xacro:room_shape>
+        <xacro:room_shape name="skirting"><look><xacro:skirting_look/></look></xacro:room_shape>
+        <xacro:room_shape name="edges"><look><xacro:edge_look/></look></xacro:room_shape>
       </link>
     </model>
-    <model name="wall_east">
+    <model name="floor_finish">
       <static>true</static>
-      <pose>9.9 3 2 0 0 0</pose>
       <link name="link">
-        <collision name="collision"><geometry><box><size>0.2 10 4</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>0.2 10 4</size></box></geometry>
-          <xacro:wall_plain/>
-        </visual>
-      </link>
-    </model>
-    <model name="wall_south">
-      <static>true</static>
-      <pose>3.8 -2.1 2 0 0 0</pose>
-      <link name="link">
-        <collision name="collision"><geometry><box><size>12.4 0.2 4</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>12.4 0.2 4</size></box></geometry>
-          <xacro:wall_plain/>
-        </visual>
-      </link>
-    </model>
-    <model name="wall_north">
-      <static>true</static>
-      <pose>3.8 8.1 2 0 0 0</pose>
-      <link name="link">
-        <collision name="collision"><geometry><box><size>12.4 0.2 4</size></box></geometry></collision>
-        <visual name="visual">
-          <geometry><box><size>12.4 0.2 4</size></box></geometry>
-          <xacro:wall_plain/>
-        </visual>
+        <xacro:room_shape name="floor_a" z="0.002"><look><xacro:floor_look version="a"/></look></xacro:room_shape>
+        <xacro:room_shape name="floor_b" z="0.002"><look><xacro:floor_look version="b"/></look></xacro:room_shape>
       </link>
     </model>
 
-    <!-- What you see of the floor and the two walls of the corner: flat pictures just in front of them. -->
-    <model name="floor_finish">
+    <!-- Steel rails on the walls, as in photo A: later pipes can hang on them. Flat: 2 cm, no collision. -->
+    <xacro:macro name="rail" params="name x y yaw:=0">
+      <visual name="${name}"><pose degrees="true">${x} ${y} 1.6 0 0 ${yaw}</pose>
+        <geometry><box><size>0.041 0.021 2.9</size></box></geometry><xacro:steel_look/></visual>
+    </xacro:macro>
+    <model name="wall_rails">
       <static>true</static>
-      <pose>3.8 3 0.002 0 0 0</pose>
-      <link name="link"><visual name="visual"><cast_shadows>false</cast_shadows>
-        <geometry><mesh><uri>${files}/meshes/floor_paint_12x10.obj</uri></mesh></geometry><xacro:floor_look/></visual></link>
-    </model>
-    <model name="wall_north_finish">
-      <static>true</static>
-      <pose>3.8 7.995 0 0 0 0</pose>
-      <link name="link"><visual name="visual"><cast_shadows>false</cast_shadows>
-        <geometry><mesh><uri>${files}/meshes/wall_12x4.obj</uri></mesh></geometry><xacro:wall_look/></visual></link>
-    </model>
-    <model name="wall_west_finish">
-      <static>true</static>
-      <pose>-2.195 3 0 0 0 1.570796</pose>
-      <link name="link"><visual name="visual"><cast_shadows>false</cast_shadows>
-        <geometry><mesh><uri>${files}/meshes/wall_10x4.obj</uri></mesh></geometry><xacro:wall_look/></visual></link>
+      <link name="link">
+        <xacro:rail name="north_1" x="3.8" y="7.985"/>
+        <xacro:rail name="north_2" x="6.4" y="7.985"/>
+        <xacro:rail name="east_1" x="9.785" y="5.4" yaw="90"/>
+        <xacro:rail name="east_2" x="9.785" y="1.4" yaw="90"/>
+        <xacro:rail name="south_1" x="6.6" y="-1.985"/>
+        <xacro:rail name="south_2" x="3.8" y="-1.985"/>
+        <xacro:rail name="south_3" x="1.0" y="-1.985"/>
+        <xacro:rail name="west_1" x="-2.185" y="2.2" yaw="90"/>
+        <xacro:rail name="west_2" x="-2.185" y="5.0" yaw="90"/>
+      </link>
     </model>
 
     <!-- Pump 1. Its motor looks east, so the robot sees it first when it drives west. The base is

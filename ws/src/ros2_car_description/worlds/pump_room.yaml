@@ -1,5 +1,17 @@
 # Facts about pump_room.sdf that scripts need. x and y in metres, in the world frame.
-# The robot starts at the world origin, facing +x.
+
+# Inside faces of the walls. scripts/make_look.py makes the wall and floor shapes from this.
+room: {x_min: -2.2, x_max: 9.8, y_min: -2.0, y_max: 8.0, height: 4.0}
+
+# The robot starts at the world origin, facing east (yaw in radians).
+robot_start: {x: 0.0, y: 0.0, yaw: 0.0}
+
+# Openings in the walls. from and to: along the wall, y for the east and west wall, x for the others.
+# bottom and top: height above the floor.
+windows:
+  - {wall: east, from: 2.2, to: 4.2, bottom: 1.0, top: 2.8}
+  - {wall: east, from: -1.2, to: 0.6, bottom: 1.0, top: 2.8}
+  - {wall: west, from: -1.4, to: 0.4, bottom: 1.0, top: 2.8}
 
 # The patrol: around the middle of the room, with one slow full turn near each corner,
 # because the camera only looks forward.
@@ -20,3 +32,7 @@ short_route:
 corner_route:
   - {x: 3.6, y: 5.0}
   - {x: 1.6, y: 5.7}
+
+# One full turn near the start, to see all four walls.
+look_around:
+  - {x: 0.5, y: 0.0, spin: true}

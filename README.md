@@ -2,7 +2,7 @@
 
 A robot that patrols a simulated room and finds unusual changes. Simulation only: there is no real robot. Work in progress.
 
-What runs today: the robot stands in a 12 x 10 m room and drives a scripted route, with a camera, a depth camera, a lidar and an IMU. One corner of the room is finished, with a pump and its pipes; the rest is still empty. It does not patrol by itself yet.
+What runs today: the robot stands in a 12 x 10 m room and drives a scripted route, with a camera, a depth camera, a lidar and an IMU. The room has its walls, with openings for three windows, and its floor. One corner is finished, with a pump and its pipes; the rest is still empty. It does not patrol by itself yet.
 
 ## Start it
 
@@ -67,7 +67,7 @@ Take pictures of the pump room at any spot, with the robot's camera in high qual
 ./scripts/room_shots.sh corner photo:2.9,5.4,142
 ```
 
-The look of the whole room is in `ws/src/ros2_car_description/worlds/look.xacro` (lamps, light, materials) and at the top of `scripts/make_look.py` (colours, block size). After a change in the second one, make the pictures again (needs `data/candidates/`) and build:
+The look of the whole room is in `ws/src/ros2_car_description/worlds/look.xacro` (lamps, light, materials) and at the top of `scripts/make_look.py` (colours, block size). The room size and the window openings are in `worlds/pump_room.yaml`; the collision boxes, the ceiling and the lamps in `pump_room.sdf` do not follow them. After a change in `make_look.py` or the yaml, make the pictures again (needs `data/candidates/`) and build:
 
 ```
 docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/make_look.py
@@ -79,7 +79,7 @@ The models are already in the repository. To make them again from the downloads 
 
 ## What is where
 
-- `ws/src/ros2_car_description`: the robot and the room (`worlds/pump_room.sdf`, its look in `worlds/look.xacro`, its route in `pump_room.yaml`)
+- `ws/src/ros2_car_description`: the robot and the room (`worlds/pump_room.sdf`, its look in `worlds/look.xacro`, its size, windows, robot start and routes in `pump_room.yaml`)
 - `ws/src/ros2_car_description/models`: the machines, pipe pieces, furniture and tools
 - `ws/src/ros2_car_bringup`: launch files, settings and scripts
 - `config/`: the quality modes and the detector's settings
