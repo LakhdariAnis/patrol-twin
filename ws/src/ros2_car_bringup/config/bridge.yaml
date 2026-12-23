@@ -28,11 +28,14 @@
 
 # Camera pictures and the lens settings that go with them. The RGB-D camera
 # (step 302) publishes /camera/image in Gazebo; ROS keeps the old name.
+# Both picture topics have a long queue: with the normal 10, about 1 picture in 1000 was lost.
 - ros_topic_name: /camera/image_raw
   gz_topic_name: /camera/image
   ros_type_name: sensor_msgs/msg/Image
   gz_type_name: gz.msgs.Image
   direction: GZ_TO_ROS
+  subscriber_queue: 100
+  publisher_queue: 100
 # Depth picture from the same camera: one float per pixel, distance in metres (32FC1).
 # The point cloud (/camera/points) stays in Gazebo.
 - ros_topic_name: /camera/depth/image_raw
@@ -40,6 +43,8 @@
   ros_type_name: sensor_msgs/msg/Image
   gz_type_name: gz.msgs.Image
   direction: GZ_TO_ROS
+  subscriber_queue: 100
+  publisher_queue: 100
 - topic_name: /camera/camera_info
   ros_type_name: sensor_msgs/msg/CameraInfo
   gz_type_name: gz.msgs.CameraInfo
