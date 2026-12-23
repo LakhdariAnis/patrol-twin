@@ -22,7 +22,7 @@ Copied from the project ros2_car, with its credits.
 
 ## Room
 
-All in `ws/src/ros2_car_description/textures/`, made from 1k downloads. `wall_a_*`, `wall_b_*`, `wall_normal`, `floor_a_*`, `floor_b_*`, `base_concrete_*`, `edge_shade` (computed, no source) and the sign are made by `scripts/make_look.py`.
+All in `ws/src/ros2_car_description/textures/`, made from 1k downloads. `wall_a_*`, `wall_b_*`, `wall_normal`, `floor_a_*`, `floor_b_*`, `base_concrete_*`, `yard_*`, `deck_color`, `edge_shade` (computed, no source) and the sign are made by `scripts/make_look.py`.
 
 | What | Source | Licence |
 |---|---|---|
@@ -32,6 +32,9 @@ All in `ws/src/ros2_car_description/textures/`, made from 1k downloads. `wall_a_
 | `wall_a_*.jpg`, `wall_b_*.jpg` and `wall_normal.jpg`: the blocks of "Tiles010", repainted, with stains and marks from `white_plaster_02` and `painted_worn_brick` | https://ambientcg.com/a/Tiles010 | CC0 1.0 |
 | `floor_a_*.jpg` and `floor_b_*.jpg`: `concrete_floor_worn_001`, lighter and smoother, with stains from `white_plaster_02` and saw cuts | see above | CC0 1.0 |
 | `base_concrete_color.jpg`: `white_plaster_02`, greyer | see above | CC0 1.0 |
+| `yard_color.jpg`, `yard_normal.jpg`, `yard_rough.jpg`, the asphalt outside, brightness changed | https://polyhaven.com/a/asphalt_02 | CC0 1.0 |
+| `yard_sky.jpg`, the sky: the upper part of the 4k HDR, turned into a normal picture | https://polyhaven.com/a/abandoned_tank_farm_03 | CC0 1.0 |
+| `deck_color.jpg`, the steel sheet of the ceiling: stains of `white_plaster_02` in light grey | see above | CC0 1.0 |
 | `sign_rotating_parts.png`: "Sign016", its edge cut out | https://ambientcg.com/a/Sign016 | CC0 1.0 |
 | `boiler_room.dds` and `boiler_room_dim.dds`, the picture seen in the water and the oil: made with `scripts/make_reflection.py` from the 1k HDR | https://polyhaven.com/a/boiler_room | CC0 1.0 |
 | `oil_stain.png`: `Horror_Stain_04-512x512.png` from the "Horror Texture Pack" by Screaming Brain Studios, saved with 8 bits per colour | https://opengameart.org/content/horror-texture-pack | CC0 1.0 |
@@ -50,6 +53,11 @@ In `ws/src/ros2_car_description/models/`, made by `scripts/prepare_models.py`: m
 | `pipe_hanger`, a larger `pipe_metal_support` | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
 | `blue_*`, the flanged pieces painted blue, some in another size (`meshes/pipes_blue.glb`) | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 1.0 |
 | `cable_*`, single pieces, 1.6 times as large (`meshes/cables.glb`) | https://polyhaven.com/a/modular_electric_cables | CC0 1.0 |
+| `ceiling_pipes`, pieces put together | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
+| `duct`, pieces put together, wider and flatter, painted light grey | https://polyhaven.com/a/modular_airduct_rectangular_01 | CC0 1.0 |
+| `duct_outlets`, painted light grey | https://polyhaven.com/a/modular_airduct_circular_01 | CC0 1.0 |
+| `factory`, pieces put together; `window_steel` and `door_steel`, single pieces without their stone beams | https://polyhaven.com/a/modular_factory_facade | CC0 1.0 |
+| `water_tower`: "Water tower" by Nate Koenig, Open Robotics, made half as big | https://app.gazebosim.org/OpenRobotics/fuel/models/Water%20tower | CC0 1.0 |
 | `lamp`, made longer and wider (`meshes/lamp.glb`) | https://polyhaven.com/a/mounted_fluorescent_lights | CC0 1.0 |
 | `flanged_*`, single pieces (`meshes/pipes_flanged.glb`) | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 1.0 |
 | `compressor` | https://polyhaven.com/a/old_military_compressor | CC0 1.0 |

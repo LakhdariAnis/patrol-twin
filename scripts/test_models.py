@@ -2,7 +2,7 @@
 """Checks every Gazebo model in the repository: python3 scripts/test_models.py
 
 Each needs a config, one box or cylinder as collision shape that fits around the visible mesh, a
-longest side between 0.05 m and 4 m, and a line in CREDITS.md. The size is measured in the mesh file.
+longest side between 0.05 m and 4 m (20 m for parts of the building), and a line in CREDITS.md. The size is measured in the mesh file.
 """
 import fnmatch
 import json
@@ -16,6 +16,7 @@ from collections import defaultdict
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / 'ws/src/ros2_car_description'
 SMALLEST, LARGEST = 0.05, 4.0  # m, longest side
+BUILDING = {'ceiling_pipes', 'duct', 'duct_outlets', 'factory', 'water_tower'}
 SLACK = 0.02  # m, how far the collision shape may differ from the mesh
 
 
@@ -48,11 +49,12 @@ def dae_corners(path):
             continue
         matrix = node.find(f'{q}matrix')
         move = [float(x) for x in matrix.text.split()][3::4] if matrix is not None else [0, 0, 0]
+        grow = [float(x) for x in node.findtext(f'{q}scale', '1 1 1').split()]
         mesh = root.find(f".//{q}geometry[@id='{used.get('url')[1:]}']/{q}mesh")
         source = mesh.find(f"{q}vertices/{q}input[@semantic='POSITION']").get('source')[1:]
         values = [float(x) for x in mesh.find(f"{q}source[@id='{source}']/{q}float_array").text.split()]
-        yield [(min(values[i::3]) + move[i]) * unit for i in range(3)]
-        yield [(max(values[i::3]) + move[i]) * unit for i in range(3)]
+        yield [(min(values[i::3]) * grow[i] + move[i]) * unit for i in range(3)]
+        yield [(max(values[i::3]) * grow[i] + move[i]) * unit for i in range(3)]
 
 
 def check(folder, credited):
@@ -81,7 +83,7 @@ def check(folder, credited):
     assert corners, 'no visible mesh'
     low, high = ([f(c[i] for c in corners) for i in range(3)] for f in (min, max))
     size = [h - l for l, h in zip(low, high)]
-    assert SMALLEST <= max(size) <= LARGEST, f'longest side is {max(size):.3f} m'
+    assert SMALLEST <= max(size) <= (20 if folder.name in BUILDING else LARGEST), f'longest side is {max(size):.3f} m'
 
     shapes = [c.find('geometry')[0] for c in model.iter('collision')]
     assert len(shapes) == 1 and shapes[0].tag in ('box', 'cylinder'), 'needs one box or cylinder to bump into'

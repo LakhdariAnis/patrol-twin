@@ -13,6 +13,7 @@
   <xacro:property name="lamp_colour" value="1 0.98 0.92 1"/>
   <xacro:property name="lamp_z" value="3.3"/>             <!-- m, height of the lights -->
   <xacro:property name="ceiling_z" value="4.0"/>
+  <xacro:property name="sun_intensity" value="3"/>
 
   <xacro:macro name="textured" params="name normal shine:=0.2">
     <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>${shine} ${shine} ${shine} 1</specular>
@@ -48,15 +49,39 @@
   <xacro:macro name="wall_plain"><xacro:plain colour="0.54 0.54 0.50"/></xacro:macro>
   <xacro:macro name="steel_look"><xacro:plain colour="0.35 0.36 0.37" rough="0.45" metal="0.8"/></xacro:macro>
 
+  <!-- Gazebo has no light that bounces off the floor. The small own glow ("emissive") stands for it. -->
+  <xacro:macro name="beam_look">
+    <material><ambient>0.55 0.56 0.57 1</ambient><diffuse>0.55 0.56 0.57 1</diffuse><specular>0.2 0.2 0.2 1</specular><emissive>0.1 0.1 0.1 1</emissive>
+      <pbr><metal><roughness>0.6</roughness><metalness>0</metalness></metal></pbr></material>
+  </xacro:macro>
+  <xacro:macro name="deck_look">
+    <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.1 0.1 0.1 1</specular>
+      <pbr><metal><albedo_map>${files}/textures/deck_color.jpg</albedo_map><roughness>0.7</roughness><metalness>0</metalness></metal></pbr></material>
+  </xacro:macro>
+  <xacro:macro name="yard_look"><xacro:textured name="yard" normal="yard" shine="0.1"/></xacro:macro>
+  <!-- The sky shines by itself: no lamp or sun changes it. -->
+  <xacro:macro name="sky_look">
+    <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse><specular>0 0 0 1</specular><emissive>1 1 1 1</emissive>
+      <pbr><metal><emissive_map>${files}/textures/yard_sky.jpg</emissive_map><roughness>1</roughness><metalness>0</metalness></metal></pbr></material>
+  </xacro:macro>
+  <!-- Glass shows a faint fixed picture of a room, like all reflections in Gazebo. -->
+  <xacro:macro name="glass_look">
+    <material><ambient>0.5 0.55 0.55 1</ambient><diffuse>0.5 0.55 0.55 1</diffuse><specular>1 1 1 1</specular>
+      <pbr><metal><roughness>0.05</roughness><metalness>0</metalness>
+        <environment_map>${files}/textures/boiler_room.dds</environment_map></metal></pbr></material>
+  </xacro:macro>
+
   <!-- A long lamp on two rods. Its body makes no shadow, or it would block its own light. -->
   <xacro:macro name="lamp" params="name x y">
     <model name="${name}"><static>true</static><pose>${x} ${y} 0 0 0 0</pose>
       <link name="link">
         <visual name="body"><cast_shadows>false</cast_shadows><pose>0 0 ${lamp_z + 0.08} 0 0 0</pose>
-          <geometry><mesh><uri>${files}/meshes/lamp.glb</uri></mesh></geometry></visual>
+          <geometry><mesh><uri>${files}/meshes/lamp.glb</uri><scale>1 1.4 1</scale></mesh></geometry>
+          <material><ambient>0.7 0.7 0.68 1</ambient><diffuse>0.7 0.7 0.68 1</diffuse><specular>0.2 0.2 0.2 1</specular><emissive>0.08 0.08 0.08 1</emissive>
+            <pbr><metal><roughness>0.5</roughness><metalness>0</metalness></metal></pbr></material></visual>
         <visual name="glass"><cast_shadows>false</cast_shadows><pose>0 0 ${lamp_z} 0 0 0</pose>
-          <geometry><box><size>1.14 0.09 0.02</size></box></geometry>
-          <material><diffuse>1 1 1 1</diffuse><emissive>${lamp_colour}</emissive></material></visual>
+          <geometry><box><size>1.14 0.13 0.03</size></box></geometry>
+          <material><diffuse>1 0.93 0.76 1</diffuse><emissive>1 0.93 0.76 1</emissive></material></visual>
         <xacro:rod name="rod_1" x="-0.45" y="0" low="${lamp_z + 0.08}" high="${ceiling_z}"/>
         <xacro:rod name="rod_2" x="0.45" y="0" low="${lamp_z + 0.08}" high="${ceiling_z}"/>
       </link>

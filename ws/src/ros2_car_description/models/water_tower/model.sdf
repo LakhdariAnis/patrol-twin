@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="water_tower">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>0.0000 0.0000 5.8330 0 0 0</pose>
+        <geometry><box><size>3.1200 3.1200 11.6660</size></box></geometry>
+      </collision>
+      <visual name="visual">
+        <pose>-0.0000 -0.0000 0.0560 0 0 0</pose>
+        <geometry><mesh><uri>meshes/water_tower.dae</uri><scale>0.5 0.5 0.5</scale></mesh></geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

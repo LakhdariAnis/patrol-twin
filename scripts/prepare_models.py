@@ -13,8 +13,9 @@ import subprocess
 import sys
 import tempfile
 
+import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Euler, Matrix, Vector
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE = ROOT / 'data/candidates'
@@ -55,6 +56,7 @@ FUEL = {
     'valve': ('Valve/meshes/Valve.dae', 0.5, (-0.305, -0.706, 0), (0.305, 0.211, 3.112)),
     'generator': ('Generator/base_visual.glb', 0.32, None, None),
     'console': ('Control_Console/meshes/console.dae', 1, (-0.894, -0.657, 0), (0.894, 0.343, 2.625)),
+    'water_tower': ('Water_tower/meshes/water_tower.dae', 0.5, (-3.12, -3.12, -0.112), (3.12, 3.12, 23.22)),  # half: 11.6 m tall
 }
 STRAIGHT = ['20cm', '40cm', '60cm', '100cm', '200cm', 'thin_20cm', 'thin_60cm', 'thin_100cm', 'thin_200cm']
 SHAPED = ['turn_short', 'turn_long', 'junction_t', 'junction_x', 's_curve_2', 'to_thin', 'valve_large',
@@ -83,14 +85,61 @@ PIPES['pipes_metal.glb'][1]['pipe_hanger'] = 'pipe_support_metal'
 SCALES = {**{m: s for m, (_, s) in BLUE.items()}, 'pipe_hanger': 1.45,  # fits around a flanged_* or blue_* pipe
           **{m: 1.6 for m in PIPES['cables.glb'][1]},  # 19 mm thick, like the cable pipes in the photos
           'lamp': (1.32, 3, 2.2)}  # 1.2 m long and wider, like the lamps in data/reference/A_modern
+# Things put together from many pieces of one download, saved as one shape:
+# model: (Poly Haven name, colour to paint it or None, [(piece, x, y, z, turn x, turn y, turn z in degrees)]).
+FACTORY = 'modular_factory_facade'
+
+
+def factory():
+    """The building outside: front 18 m long, 3 floors, looks to -y; sides 6 m deep. Zero: front corner on the ground."""
+    parts = [('wall_door_garage_centered_01', 6, 0, 0), ('door_garage_centered_01', 6, 0, 0)]
+    for floor in range(3):
+        for bay in range(2 if floor == 0 else 0, 6):
+            parts += [(f'{part}_centered_large_01', 3 * bay + 3, 0, 3 * floor) for part in ('wall_window', 'window')]
+        for k in range(2):
+            parts += [('wall_standard_standard_01', 0, 3 * k, 3 * floor, 0, 0, -90),
+                      ('wall_standard_standard_01', 18, 3 * k + 3, 3 * floor, 0, 0, 90)]
+    for bay in range(6):
+        parts += [('cornice01_standard_standard_01', 3 * bay + 3, 0, 3), ('crown_standard_standard_01', 3 * bay + 3, 0, 9)]
+    for k in range(2):
+        parts += [('crown_standard_standard_01', 0, 3 * k, 9, 0, 0, -90), ('crown_standard_standard_01', 18, 3 * k + 3, 9, 0, 0, 90)]
+    return parts
+
+
+def duct():
+    """12 m of air duct along x, zero at its west end on the middle line, with 4 round outlets below."""
+    d, c = 'modular_airduct_rectangular_01_', 'modular_airduct_circular_'
+    parts = [(d + 'tripple_01', 1.8 * k, 0, 0, 0, 0, 90) for k in range(6)] + [(d + 'double_01', 10.8, 0, 0, 0, 0, 90)]
+    return parts, [(c + 'fan', 1.5 + 3 * k, 0, -0.33, 90, 0, 0) for k in range(4)]
+
+
+def ceiling_pipes():
+    """All pipes under the ceiling as one shape, which draws much faster than 34 models. In world coordinates."""
+    parts = []
+    for k in range(6):  # from the west wall to the east wall
+        x = -2.2 + 2 * k
+        parts += [('pipe_200cm_metal', x, 7.72, 3.62, 0, 90, 0), ('pipe_200cm_pvc', x, 2.2, 3.58, 0, 90, 0),
+                  ('pipe_thin_200cm_metal', x, 2.02, 3.56), ('pipe_thin_200cm_pvc', x, 1.88, 3.56)]
+    return parts + [('pipe_thin_200cm_metal', x, -2 + 2 * k, 3.775, 0, 0, 90) for x in (3.1, 7.1) for k in range(5)]
+
+
+ASSEMBLIES = {
+    'ceiling_pipes': ('modular_pipes', None, ceiling_pipes()),
+    'factory': (FACTORY, None, factory()),
+    'window_steel': (FACTORY, None, [('window_centered_large_01', 0, 0, 0)]),
+    'door_steel': (FACTORY, None, [('door_centered_large_01', 0, 0, 0)]),
+    'duct': ('modular_airduct_rectangular_01', (0.74, 0.74, 0.72), duct()[0]),
+    'duct_outlets': ('modular_airduct_circular_01', (0.80, 0.80, 0.78), duct()[1]),
+}
+GLOW = {'factory': 0.35, 'duct': 0.3, 'duct_outlets': 0.2}  # sky light on the shaded front; light bounced off the floor
 PAINT = (0.05, 0.40, 0.62)  # the blue of the pump, as a screen colour (0 to 1)
 
 
-def load(name):
-    """Import a Poly Haven model into an empty scene."""
+def load(name, sharp=True):
+    """Import a Poly Haven model into an empty scene. sharp: with 2K textures when they are downloaded."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     folder = SOURCE / 'polyhaven_2k' / name
-    if not folder.is_dir():
+    if not sharp or not folder.is_dir():
         folder = SOURCE / 'polyhaven' / name
     bpy.ops.import_scene.gltf(filepath=str(folder / f'{name}.gltf'))
     return [o for o in bpy.data.objects if o.type == 'MESH']
@@ -237,10 +286,41 @@ def fuel(name):
     write_model(name, visual, lo + shift, hi + shift, 'box', f'Gazebo Fuel "{file.split("/")[0]}", scale {scale}.')
 
 
+def repaint(image, name, pixels):
+    """Use these pixels, saved as a new picture, wherever the loaded model uses this image."""
+    new = bpy.data.images.new(name, *image.size)
+    new.colorspace_settings.name = image.colorspace_settings.name
+    new.pixels.foreach_set(pixels.ravel())
+    new.filepath_raw, new.file_format = f'{tempfile.mkdtemp()}/{name}.jpg', 'JPEG'
+    new.save()
+    for material in bpy.data.materials:
+        for node in material.node_tree.nodes if material.node_tree else ():
+            if node.type == 'TEX_IMAGE' and node.image == image:
+                node.image = bpy.data.images.load(new.filepath_raw, check_existing=True)
+                node.image.colorspace_settings.name = image.colorspace_settings.name
+
+
+def paint_plain(name, colour):
+    """Paint over bare metal. A little of the dirt stays visible."""
+    import numpy as np
+    for image in list(bpy.data.images):
+        kind = 'diff' if '_diff' in image.name else 'arm' if '_arm' in image.name or '_rough' in image.name else None
+        if kind is None or not image.size[0]:
+            continue
+        pixels = np.empty(len(image.pixels), np.float32)
+        image.pixels.foreach_get(pixels)
+        pixels = pixels.reshape(-1, 4)
+        if kind == 'diff':
+            light = pixels[:, :3].mean(axis=1, keepdims=True)
+            pixels[:, :3] = np.clip(np.array(colour) * np.clip(light / np.median(light), 0.3, 1.6) ** 0.3, 0, 1)
+        else:
+            pixels[:, 1], pixels[:, 2] = 0.55, 0
+        repaint(image, f'{name}_{image.name.split(".")[0]}', pixels)
+
+
 def paint_blue():
     """Give the loaded flanged pipes the blue of the pump. Light, dark and rust spots stay visible."""
     import numpy as np
-    folder = tempfile.mkdtemp()
     for image in list(bpy.data.images):
         kind = 'diff' if '_diff' in image.name else 'arm' if '_rough' in image.name else None
         if kind is None or not image.size[0]:
@@ -258,16 +338,77 @@ def paint_blue():
         else:  # paint is no bare metal, and it shines a little
             pixels[:, 1] = np.clip(0.32 + (green - np.median(green)) * 0.6, 0.2, 0.9)
             pixels[:, 2] = 0
-        new = bpy.data.images.new(f"pipes_blue_{image.name.split('_group')[1][:2]}_{kind}", *image.size)
-        new.colorspace_settings.name = image.colorspace_settings.name
-        new.pixels.foreach_set(pixels.ravel())
-        new.filepath_raw, new.file_format = f'{folder}/{new.name}.jpg', 'JPEG'
-        new.save()
-        for material in bpy.data.materials:
-            for node in material.node_tree.nodes:
-                if node.type == 'TEX_IMAGE' and node.image == image:
-                    node.image = bpy.data.images.load(new.filepath_raw, check_existing=True)
-                    node.image.colorspace_settings.name = image.colorspace_settings.name
+        repaint(image, f"pipes_blue_{image.name.split('_group')[1][:2]}_{kind}", pixels)
+
+
+def glow(strength):
+    """Let the loaded model shine a little in its own colours: for light that Gazebo does not compute."""
+    for material in bpy.data.materials:
+        shader = next((n for n in material.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None) if material.node_tree else None
+        if shader and shader.inputs['Base Color'].links:
+            material.node_tree.links.new(shader.inputs['Base Color'].links[0].from_socket, shader.inputs['Emission Color'])
+            shader.inputs['Emission Strength'].default_value = strength
+
+
+def loose_parts(mesh):
+    """The points of each piece that hangs together. Points in the same place count as one."""
+    bmesh.ops.remove_doubles(mesh, verts=mesh.verts, dist=1e-5)
+    left, parts = set(mesh.verts), []
+    while left:
+        part, todo = [], [left.pop()]
+        while todo:
+            v = todo.pop()
+            part.append(v)
+            near = {e.other_vert(v) for e in v.link_edges} & left
+            left -= near
+            todo += near
+        parts.append(part)
+    return parts
+
+
+def assembly(name):
+    source, colour, parts = ASSEMBLIES[name]
+    load(source, sharp=False)  # seen from 2.5 m or more: 1K is enough
+    if colour:
+        paint_plain(name, colour)
+    if name in GLOW:
+        glow(GLOW[name])
+    copies = []
+    for piece, x, y, z, *turn in parts:
+        o = bpy.data.objects[piece].copy()
+        bpy.context.collection.objects.link(o)
+        rx, ry, rz = (math.radians(a) for a in turn or (0, 0, 0))
+        bake(o, Matrix.Translation((x, y, z)) @ Euler((rx, ry, rz)).to_matrix().to_4x4())
+        copies.append(o)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in copies:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = copies[0]
+    if len(copies) > 1:
+        bpy.ops.object.join()
+    o = bpy.context.view_layer.objects.active
+    if source == FACTORY:
+        glass = [i for i, m in enumerate(o.data.materials) if m.name.endswith('_glass')]
+        frame = next((i for i, m in enumerate(o.data.materials) if m.name.endswith('_windows')), 0)
+        mesh = bmesh.new()
+        mesh.from_mesh(o.data)
+        if name == 'factory':  # nobody looks inside it: dark glass that is not see-through
+            for face in mesh.faces:
+                face.material_index = frame if face.material_index in glass else face.material_index
+        else:
+            bmesh.ops.delete(mesh, geom=[f for f in mesh.faces if f.material_index in glass], context='FACES')
+            for part in loose_parts(mesh):  # the stone beams above and below stick out of our thinner wall
+                if min(v.co.y for v in part) < 0.1 if name == 'window_steel' else max(v.co.z for v in part) > 2.21:
+                    bmesh.ops.delete(mesh, geom=part, context='VERTS')
+        mesh.to_mesh(o.data)
+        if name != 'factory':  # zero in the middle of the lower edge, front at y = 0
+            lo, hi = bounds(o)
+            bake(o, Matrix.Translation((-(lo.x + hi.x) / 2, -lo.y, -lo.z)))
+    if name == 'duct':  # wider and flatter, as in photo A
+        bake(o, Matrix.Diagonal((1, 1.3, 0.75, 1)))
+    o.name = o.data.name = name
+    export(MODELS / name / 'meshes' / f'{name}.glb', [o])
+    write_model(name, mesh_visual(f'meshes/{name}.glb'), *bounds(o), 'box', f'Pieces of Poly Haven "{source}".')
 
 
 def pipes(file, wanted):
@@ -294,7 +435,7 @@ def pipes(file, wanted):
     export(PACKAGE / 'meshes' / file, chosen)
 
 
-everything = [*OBJECTS, *FUEL, *(m for _, pieces in PIPES.values() for m in pieces)]
+everything = [*OBJECTS, *FUEL, *ASSEMBLIES, *(m for _, pieces in PIPES.values() for m in pieces)]
 names = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else everything
 if unknown := set(names) - set(everything):
     sys.exit(f'Unknown: {sorted(unknown)}')
@@ -303,6 +444,8 @@ for name in names:
         poly_haven(name)
     elif name in FUEL:
         fuel(name)
+    elif name in ASSEMBLIES:
+        assembly(name)
 for file, (_, pieces) in PIPES.items():
     if set(pieces) & set(names):
         pipes(file, names)
