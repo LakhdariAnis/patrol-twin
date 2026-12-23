@@ -2,7 +2,7 @@
 
 A robot that patrols a simulated room and finds unusual changes. Simulation only: there is no real robot. Work in progress.
 
-What runs today: the robot stands in an empty 12 x 10 m room and drives a scripted route, with a camera, a depth camera, a lidar and an IMU. It does not patrol by itself yet.
+What runs today: the robot stands in a 12 x 10 m room and drives a scripted route, with a camera, a depth camera, a lidar and an IMU. One corner of the room is finished, with a pump and its pipes; the rest is still empty. It does not patrol by itself yet.
 
 ## Start it
 
@@ -61,12 +61,26 @@ python3 scripts/test_models.py         # checks size, collision shape and credit
 ./scripts/show_models.sh               # about 1 minute; add `shots` for only the pictures
 ```
 
+Take pictures of the pump room at any spot, with the robot's camera in high quality (x, y in metres, heading in degrees). They land in `ws/data/room/<name>/`:
+
+```
+./scripts/room_shots.sh corner photo:2.9,5.4,142
+```
+
+The look of the whole room is in `ws/src/ros2_car_description/worlds/look.xacro` (lamps, light, materials) and at the top of `scripts/make_look.py` (colours, block size). After a change in the second one, make the pictures again (needs `data/candidates/`) and build:
+
+```
+docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/make_look.py
+```
+
+The world file uses `look.xacro`, so `gz sim pump_room.sdf` alone does not work: start it with `sim.launch.py`.
+
 The models are already in the repository. To make them again from the downloads (needs Blender 5.3 and `data/candidates/`, which is not in the repository): `python3 scripts/get_2k_models.py`, then `blender -b --python-exit-code 1 -P scripts/prepare_models.py`.
 
 ## What is where
 
-- `ws/src/ros2_car_description`: the robot and the room (`worlds/pump_room.sdf`, its route in `pump_room.yaml`)
-- `ws/src/ros2_car_description/models`: the machines, pipe pieces, furniture and tools, not placed in the room yet
+- `ws/src/ros2_car_description`: the robot and the room (`worlds/pump_room.sdf`, its look in `worlds/look.xacro`, its route in `pump_room.yaml`)
+- `ws/src/ros2_car_description/models`: the machines, pipe pieces, furniture and tools
 - `ws/src/ros2_car_bringup`: launch files, settings and scripts
 - `config/`: the quality modes and the detector's settings
 - `gs/`: the 3D map and the change detectors, tried on older recordings

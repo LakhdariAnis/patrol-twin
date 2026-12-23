@@ -11,6 +11,7 @@ import pathlib
 import shutil
 import subprocess
 import sys
+import tempfile
 
 import bpy
 from mathutils import Matrix, Vector
@@ -67,6 +68,22 @@ PIPES = {f'pipes_{kind}.glb': ('modular_pipes', {f'pipe_{kind}_{p}': f'pipe_{p}_
          for kind in ('metal', 'pvc')}
 PIPES['pipes_flanged.glb'] = ('modular_industrial_pipes_01',
                               {m: f'modular_industrial_pipes_01_pipe{n}' for m, n in FLANGED.items()})
+# The same flanged pieces in blue paint, as in data/reference/B_blue. `blue_big_*` are 1.25 times as large:
+# their flange (0.26 m) fits the pump's inlet. 181cm and 149cm are the 195 cm piece at another length.
+BLUE = {**{m.replace('flanged', 'blue'): (n, 1) for m, n in FLANGED.items()},
+        'blue_straight_181cm': ('02', (1, 1, 1.806 / 1.954)),
+        'blue_big_straight_149cm': ('02', (1.25, 1.25, 1.489 / 1.954)),
+        'blue_big_valve': ('08', 1.25), 'blue_big_elbow': ('04', 1.25)}
+PIPES['pipes_blue.glb'] = ('modular_industrial_pipes_01',
+                           {m: f'modular_industrial_pipes_01_pipe{n}' for m, (n, _) in BLUE.items()})
+PIPES['cables.glb'] = ('modular_electric_cables', {m: m for m in (
+    'cable_10cm', 'cable_straight_medium', 'cable_straight_long', 'cable_turn_short', 'cable_corner_towards')})
+PIPES['lamp.glb'] = ('mounted_fluorescent_lights', {'lamp': 'mounted_fluorescent_lights_a'})
+PIPES['pipes_metal.glb'][1]['pipe_hanger'] = 'pipe_support_metal'
+SCALES = {**{m: s for m, (_, s) in BLUE.items()}, 'pipe_hanger': 1.45,  # fits around a flanged_* or blue_* pipe
+          **{m: 1.6 for m in PIPES['cables.glb'][1]},  # 19 mm thick, like the cable pipes in the photos
+          'lamp': (1.32, 3, 2.2)}  # 1.2 m long and wider, like the lamps in data/reference/A_modern
+PAINT = (0.05, 0.40, 0.62)  # the blue of the pump, as a screen colour (0 to 1)
 
 
 def load(name):
@@ -220,13 +237,54 @@ def fuel(name):
     write_model(name, visual, lo + shift, hi + shift, 'box', f'Gazebo Fuel "{file.split("/")[0]}", scale {scale}.')
 
 
+def paint_blue():
+    """Give the loaded flanged pipes the blue of the pump. Light, dark and rust spots stay visible."""
+    import numpy as np
+    folder = tempfile.mkdtemp()
+    for image in list(bpy.data.images):
+        kind = 'diff' if '_diff' in image.name else 'arm' if '_rough' in image.name else None
+        if kind is None or not image.size[0]:
+            continue
+        pixels = np.empty(len(image.pixels), np.float32)
+        image.pixels.foreach_get(pixels)
+        pixels = pixels.reshape(-1, 4)
+        red, green, blue = pixels[:, 0].copy(), pixels[:, 1].copy(), pixels[:, 2].copy()
+        if kind == 'diff':
+            light = (red + green + blue) / 3
+            shade = np.clip(light / np.median(light), 0.4, 1.7)[:, None] ** 0.45
+            rust = np.clip((red - blue - 0.06) / 0.12, 0, 1)[:, None] * 0.6
+            rust[red - blue > 0.3] = 1  # the wheels of the valves stay red
+            pixels[:, :3] = np.clip(np.array(PAINT) * shade, 0, 1) * (1 - rust) + pixels[:, :3] * rust
+        else:  # paint is no bare metal, and it shines a little
+            pixels[:, 1] = np.clip(0.32 + (green - np.median(green)) * 0.6, 0.2, 0.9)
+            pixels[:, 2] = 0
+        new = bpy.data.images.new(f"pipes_blue_{image.name.split('_group')[1][:2]}_{kind}", *image.size)
+        new.colorspace_settings.name = image.colorspace_settings.name
+        new.pixels.foreach_set(pixels.ravel())
+        new.filepath_raw, new.file_format = f'{folder}/{new.name}.jpg', 'JPEG'
+        new.save()
+        for material in bpy.data.materials:
+            for node in material.node_tree.nodes:
+                if node.type == 'TEX_IMAGE' and node.image == image:
+                    node.image = bpy.data.images.load(new.filepath_raw, check_existing=True)
+                    node.image.colorspace_settings.name = image.colorspace_settings.name
+
+
 def pipes(file, wanted):
     source, pieces = PIPES[file]
     load(source)
+    if file == 'pipes_blue.glb':
+        paint_blue()
     chosen = []
+    originals = {piece: bpy.data.objects[piece] for piece in pieces.values()}
+    for piece, o in originals.items():  # keeps the names free for the copies
+        o.name = o.data.name = f'original_{piece}'
     for model, piece in pieces.items():
-        o = bpy.data.objects[piece]
-        bake(o, Matrix())  # keeps the points around the piece's own zero
+        o = originals[piece].copy()  # one piece can be used in several sizes
+        bpy.context.collection.objects.link(o)
+        scale = SCALES.get(model, 1)
+        # Without a scale this keeps the points around the piece's own zero.
+        bake(o, Matrix.Diagonal((*(scale if isinstance(scale, tuple) else (scale,) * 3), 1)))
         o.name = o.data.name = model
         chosen.append(o)
         if model in wanted:

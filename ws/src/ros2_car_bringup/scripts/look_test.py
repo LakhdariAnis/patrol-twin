@@ -2,7 +2,8 @@
 """Lamps and pictures for the test world test_look.sdf. Started by scripts/test_look.sh.
 
   look_test.py world <setting> <in.sdf> <out.sdf>   write the world with these lamps
-  look_test.py shots <world name> <folder>          move the robot to each spot, save colour and depth
+  look_test.py shots <world name> <folder> [<name>:<x>,<y>,<yaw> ...]
+                                                    move the robot to each spot, save colour and depth
   look_test.py turn                                 turn on the spot, to measure a recording
 """
 import math
@@ -61,7 +62,7 @@ def write_world(setting, source, target):
     tree.write(target)
 
 
-def shots(world, folder):
+def shots(world, folder, *spots):
     import cv2
     import numpy as np
     import rclpy
@@ -89,7 +90,8 @@ def shots(world, folder):
     if not wait(2):
         print('FAIL  no pictures from the robot')
         return 1
-    for name, (x, y, yaw) in SPOTS.items():
+    wanted = {name: [float(v) for v in place.split(',')] for name, place in (s.split(':') for s in spots)} or SPOTS
+    for name, (x, y, yaw) in wanted.items():
         half = math.radians(yaw) / 2
         request = (f'name: "ros2_car", position: {{x: {x}, y: {y}, z: 0.065}}, '
                    f'orientation: {{z: {math.sin(half)}, w: {math.cos(half)}}}')

@@ -12,7 +12,8 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 NAMES = ['modular_pipes', 'modular_industrial_pipes_01', 'old_military_compressor', 'metal_office_desk',
-         'worn_metal_rack', 'utility_box_01', 'utility_box_02', 'tool_cart', 'Barrel_01', 'Barrel_02', 'barrel_03']
+         'worn_metal_rack', 'utility_box_01', 'utility_box_02', 'tool_cart', 'Barrel_01', 'Barrel_02', 'barrel_03',
+         'modular_electric_cables']
 TARGET = pathlib.Path(__file__).resolve().parent.parent / 'data/candidates/polyhaven_2k'
 
 
