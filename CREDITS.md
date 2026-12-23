@@ -22,15 +22,15 @@ Copied from the project ros2_car, with its credits.
 
 ## Room
 
-All in `ws/src/ros2_car_description/textures/`, made from 1k downloads. `wall_block_*`, `floor_paint_*`, `base_concrete_*` and the sign are made by `scripts/make_look.py`.
+All in `ws/src/ros2_car_description/textures/`, made from 1k downloads. `wall_a_*`, `wall_b_*`, `wall_normal`, `floor_a_*`, `floor_b_*`, `base_concrete_*`, `edge_shade` (computed, no source) and the sign are made by `scripts/make_look.py`.
 
 | What | Source | Licence |
 |---|---|---|
 | `concrete_floor_worn_001_*.jpg` | https://polyhaven.com/a/concrete_floor_worn_001 | CC0 1.0 |
 | `white_plaster_02_*.jpg` | https://polyhaven.com/a/white_plaster_02 | CC0 1.0 |
 | `painted_worn_brick_*.jpg`, the colour picture made paler | https://polyhaven.com/a/painted_worn_brick | CC0 1.0 |
-| `wall_block_*.jpg`: the blocks of "Tiles010", repainted, with stains and marks from `white_plaster_02` and `painted_worn_brick` | https://ambientcg.com/a/Tiles010 | CC0 1.0 |
-| `floor_paint_*.jpg`: `concrete_floor_worn_001`, lighter and smoother, with stains from `white_plaster_02` and saw cuts | see above | CC0 1.0 |
+| `wall_a_*.jpg`, `wall_b_*.jpg` and `wall_normal.jpg`: the blocks of "Tiles010", repainted, with stains and marks from `white_plaster_02` and `painted_worn_brick` | https://ambientcg.com/a/Tiles010 | CC0 1.0 |
+| `floor_a_*.jpg` and `floor_b_*.jpg`: `concrete_floor_worn_001`, lighter and smoother, with stains from `white_plaster_02` and saw cuts | see above | CC0 1.0 |
 | `base_concrete_color.jpg`: `white_plaster_02`, greyer | see above | CC0 1.0 |
 | `sign_rotating_parts.png`: "Sign016", its edge cut out | https://ambientcg.com/a/Sign016 | CC0 1.0 |
 | `boiler_room.dds` and `boiler_room_dim.dds`, the picture seen in the water and the oil: made with `scripts/make_reflection.py` from the 1k HDR | https://polyhaven.com/a/boiler_room | CC0 1.0 |
