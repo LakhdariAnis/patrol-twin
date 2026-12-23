@@ -1,0 +1,435 @@
+<?xml version="1.0"?>
+<!--
+  Copied from the project ros2_car: step numbers and script names in these
+  comments are from there, except drive_route.py and wasd_drive.py.
+
+  The simulated car: a slate-blue delivery robot. Its 3D look comes from
+  "ZEERY Autonomous Delivery Robot" by eltayerkebulan on Sketchfab,
+  https://sketchfab.com/3d-models/zeery-autonomous-delivery-robot-351bfef8e7f6496ea78a72f0b45e1d12,
+  CC BY 4.0. ros2_car's scripts/build_car_mesh.py removed its lettering, recoloured it
+  and split off the wheels. This is a simulation built with that model; no
+  real ZEERY robot exists in this project. The lidar shape is Clearpath's
+  Hokuyo UST-10 (clearpath_common, BSD licence, see meshes/LICENSE.*).
+  Like the old real car it drives "tank-style": 4 fixed wheels, no steering.
+
+  A "link" is one rigid piece (the body, one wheel). A "joint" says how two
+  links connect and whether they can move. Every link is also a "frame": a
+  point with its own x, y, z axes that other parts are measured from.
+  x points forward, y left, z up. base_link sits at the bottom of the body,
+  5.9 cm above the floor.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="ros2_car">
+
+  <!-- One place for every size, in metres and kg. The sizes are measured
+       from the mesh (build_car_mesh.py prints them). -->
+  <xacro:property name="ground_clearance" value="0.059"/>
+  <!-- Collision box around the body, from the bottom of the body to the roof. -->
+  <xacro:property name="body_length" value="0.572"/>
+  <xacro:property name="body_width" value="0.396"/>
+  <xacro:property name="body_height" value="0.569"/>
+  <xacro:property name="body_x" value="-0.014"/>
+  <!-- Highest point of the roof, measured from base_link. -->
+  <xacro:property name="roof_z" value="0.569"/>
+  <xacro:property name="body_mass" value="21.0"/>
+  <xacro:property name="wheel_radius" value="0.0925"/>
+  <xacro:property name="wheel_width" value="0.054"/>
+  <xacro:property name="wheel_mass" value="1.0"/>
+  <xacro:property name="wheel_mu_side" value="0.8"/>
+  <xacro:property name="wheel_mu_roll" value="1.0"/>
+  <!-- Front and rear axles are 0.475 m apart, left and right wheels 0.45 m. -->
+  <xacro:property name="wheel_x" value="0.2375"/>
+  <xacro:property name="wheel_y" value="0.225"/>
+  <xacro:property name="wheel_z" value="${wheel_radius - ground_clearance}"/>
+  <xacro:property name="meshes" value="package://ros2_car_description/meshes"/>
+  <!-- The wheel separation the drive uses for its maths. Bigger than the real
+       0.45 m because 4 wheels scrub sideways in a turn, so the car turns less
+       than two thin wheels would. Measured: command a full turn, compare the
+       wheel count with Gazebo's true pose (turn_check.py), scale until equal. -->
+  <xacro:property name="drive_separation" value="0.504"/>
+  <!-- Top speeds the drive accepts. Tune here: m/s straight, rad/s turning.
+       Chosen by eye in step 205b, not measured from a real vehicle: 2.0 rad/s
+       spun like an office chair and the wheels slid. 1.0 rad/s = a full
+       circle in about 6 s; 0.5 m/s = walking pace. -->
+  <xacro:property name="max_linear" value="0.5"/>
+  <xacro:property name="max_angular" value="1.0"/>
+  <!-- How fast the speed may change (m/s^2 straight, rad/s^2 turning), so the
+       car eases in and out instead of jumping. Also chosen by eye in 205b:
+       0.5 m/s^2 reaches walking pace in 1 s. Nav2 (nav2_params.yaml) uses
+       the same numbers. -->
+  <xacro:property name="max_linear_accel" value="0.5"/>
+  <xacro:property name="max_angular_accel" value="1.0"/>
+  <!-- Cyan of the LEDs and the underglow (red green blue, 0 to 1). -->
+  <xacro:property name="led" value="0.18 0.77 0.9"/>
+  <!-- glTF files (.glb) are "Y-up": their up is y, ours is z. Roll 90 degrees
+       to stand them upright, like the garage models. -->
+  <xacro:property name="y_up" value="${pi / 2} 0 0"/>
+
+  <material name="dark_grey"><color rgba="0.2 0.2 0.2 1"/></material>
+  <material name="black"><color rgba="0.02 0.02 0.02 1"/></material>
+  <material name="rim_metal"><color rgba="0.16 0.17 0.19 1"/></material>
+  <material name="cyan"><color rgba="${led} 1"/></material>
+
+  <!--
+    How a part looks in Gazebo: its colour, plus "PBR" (physically based
+    rendering) settings that say how light bounces off it, like in a photo.
+    metalness: 0 = plastic or rubber, 1 = bare metal.
+    roughness: 0 = mirror shiny, 1 = completely matte.
+    RViz ignores this and shows the plain colour. The .glb meshes bring their
+    own colours, so they do not need this.
+  -->
+  <xacro:macro name="looks" params="link rgb metalness roughness">
+    <gazebo reference="${link}">
+      <visual>
+        <material>
+          <ambient>${rgb} 1</ambient>
+          <diffuse>${rgb} 1</diffuse>
+          <specular>0.5 0.5 0.5 1</specular>
+          <pbr><metal><metalness>${metalness}</metalness><roughness>${roughness}</roughness></metal></pbr>
+        </material>
+      </visual>
+    </gazebo>
+  </xacro:macro>
+
+  <!-- Body. base_link is the root frame: everything else hangs from it. -->
+  <link name="base_link">
+    <!-- The 3D shape: the ZEERY body, slate blue with cyan LED strips.
+         The mesh has its floor at 0, so move it down to the floor. -->
+    <visual>
+      <origin xyz="0 0 ${-ground_clearance}" rpy="${y_up}"/>
+      <geometry><mesh filename="${meshes}/zeery_body.glb"/></geometry>
+    </visual>
+    <!-- Collision: the shape the physics engine bumps into, a plain box.
+         Inertial: mass and how hard it is to spin. Gazebo needs both, RViz
+         ignores them. -->
+    <collision>
+      <origin xyz="${body_x} 0 ${body_height / 2}"/>
+      <geometry><box size="${body_length} ${body_width} ${body_height}"/></geometry>
+    </collision>
+    <!-- 21 kg body + 4 x 1 kg wheels = 25 kg, about what a sidewalk delivery
+         robot of this size weighs. The weight sits low (batteries in the
+         chassis), so the centre of mass is 20 cm up. Spin resistance is that
+         of a solid box: mass / 12 x (side1^2 + side2^2).
+         The centre of mass sits exactly between the axles (x = 0), not under
+         the box centre (body_x). Step 205b measured why: in a turn in place the
+         heavier axle grips and the other slides around it. 1.4 cm towards the
+         back made the car pivot on its rear axle; at x = 0 it spins on its
+         middle. -->
+    <inertial>
+      <origin xyz="0 0 0.2"/>
+      <mass value="${body_mass}"/>
+      <inertia ixx="${body_mass / 12 * (body_width**2 + body_height**2)}" ixy="0" ixz="0"
+               iyy="${body_mass / 12 * (body_length**2 + body_height**2)}" iyz="0"
+               izz="${body_mass / 12 * (body_length**2 + body_width**2)}"/>
+    </inertial>
+  </link>
+
+  <!-- The body is an empty shell, and Gazebo does not draw the inside of a
+       shell, so you would see straight through the front window. A dark box
+       inside makes the window look like dark glass. Own link so it gets its
+       own paint. -->
+  <link name="cabin">
+    <visual>
+      <origin xyz="-0.03 0 ${0.38 - ground_clearance}"/>
+      <geometry><box size="0.46 0.34 0.36"/></geometry>
+      <material name="black"/>
+    </visual>
+  </link>
+  <joint name="cabin_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="cabin"/>
+  </joint>
+  <xacro:looks link="cabin" rgb="0.01 0.01 0.012" metalness="0.0" roughness="0.9"/>
+
+  <!-- Underglow: two thin cyan strips under the body sides. "Emissive" means
+       the surface gives off its own light colour, so it looks lit even in the
+       dark. It does not light up anything else: the weak lamps below do that. -->
+  <link name="underglow">
+    <visual>
+      <origin xyz="0 0.19 ${0.075 - ground_clearance}"/>
+      <geometry><box size="0.5 0.012 0.008"/></geometry>
+      <material name="cyan"/>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.19 ${0.075 - ground_clearance}"/>
+      <geometry><box size="0.5 0.012 0.008"/></geometry>
+      <material name="cyan"/>
+    </visual>
+  </link>
+  <joint name="underglow_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="underglow"/>
+  </joint>
+  <gazebo reference="underglow">
+    <visual>
+      <material>
+        <ambient>${led} 1</ambient>
+        <diffuse>${led} 1</diffuse>
+        <emissive>${led} 1</emissive>
+      </material>
+    </visual>
+  </gazebo>
+
+  <!-- One weak cyan lamp near the floor. They fade out within 0.9 m, so only
+       the floor under the car glows. -->
+  <xacro:macro name="glow_lamp" params="name x y">
+    <gazebo reference="base_link">
+      <light name="${name}" type="point">
+        <pose>${x} ${y} ${0.06 - ground_clearance} 0 0 0</pose>
+        <diffuse>${led} 1</diffuse>
+        <specular>0 0 0 1</specular>
+        <attenuation><range>0.9</range><constant>0.2</constant><linear>1.2</linear><quadratic>3.0</quadratic></attenuation>
+        <cast_shadows>false</cast_shadows>
+      </light>
+    </gazebo>
+  </xacro:macro>
+  <xacro:glow_lamp name="glow_front_left" x="0.2" y="0.15"/>
+  <xacro:glow_lamp name="glow_front_right" x="0.2" y="-0.15"/>
+  <xacro:glow_lamp name="glow_rear_left" x="-0.2" y="0.15"/>
+  <xacro:glow_lamp name="glow_rear_right" x="-0.2" y="-0.15"/>
+  <xacro:glow_lamp name="glow_middle" x="0" y="0"/>
+
+  <!-- One rim spoke: a flat bar from the hub outwards, turned "angle" around
+       the axle. Rotating by angle around y moves the bar's x end to
+       (cos, 0, -sin), so its middle sits half a bar out along that line. -->
+  <xacro:property name="spoke_len" value="0.05"/>
+  <xacro:macro name="spoke" params="face_y angle">
+    <visual>
+      <origin xyz="${(0.015 + spoke_len / 2) * cos(angle)} ${face_y} ${-(0.015 + spoke_len / 2) * sin(angle)}"
+              rpy="0 ${angle} 0"/>
+      <geometry><box size="${spoke_len} 0.004 0.013"/></geometry>
+      <material name="rim_metal"/>
+    </visual>
+  </xacro:macro>
+
+  <!-- One wheel. Called 4 times below instead of copy-pasting. Each wheel has
+       its own mesh, centred on its axle, so it spins with the joint. -->
+  <xacro:macro name="wheel" params="name x y">
+    <link name="${name}_wheel">
+      <visual>
+        <origin rpy="${y_up}"/>
+        <geometry><mesh filename="${meshes}/zeery_wheel_${name}.glb"/></geometry>
+      </visual>
+      <!-- A dark 5-spoke rim and a hub cap on the outer face, only for the
+           eye: the plain tyre looks the same at every angle, so without them
+           the wheel seems not to turn. No collision, so the physics stays the
+           same. -->
+      <xacro:property name="face_y" value="${(wheel_width / 2 + 0.002) * (1 if y > 0 else -1)}"/>
+      <xacro:spoke face_y="${face_y}" angle="0"/>
+      <xacro:spoke face_y="${face_y}" angle="${2 * pi / 5}"/>
+      <xacro:spoke face_y="${face_y}" angle="${4 * pi / 5}"/>
+      <xacro:spoke face_y="${face_y}" angle="${6 * pi / 5}"/>
+      <xacro:spoke face_y="${face_y}" angle="${8 * pi / 5}"/>
+      <visual>
+        <origin xyz="0 ${face_y} 0" rpy="${pi / 2} 0 0"/>
+        <geometry><cylinder radius="0.02" length="0.006"/></geometry>
+        <material name="rim_metal"/>
+      </visual>
+      <!-- A cylinder stands on z. Roll it 90 degrees so its axle points along y. -->
+      <collision>
+        <origin rpy="${pi / 2} 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+      </collision>
+      <!-- Spin resistance of a solid cylinder: mass x radius^2 / 2 around
+           the axle, mass x (3 radius^2 + width^2) / 12 across it. -->
+      <inertial>
+        <mass value="${wheel_mass}"/>
+        <inertia ixx="${wheel_mass * (3 * wheel_radius**2 + wheel_width**2) / 12}" ixy="0" ixz="0"
+                 iyy="${wheel_mass * wheel_radius**2 / 2}" iyz="0"
+                 izz="${wheel_mass * (3 * wheel_radius**2 + wheel_width**2) / 12}"/>
+      </inertial>
+    </link>
+    <!-- "continuous" means it can spin without limit, like a real wheel. -->
+    <joint name="${name}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${name}_wheel"/>
+      <origin xyz="${x} ${y} ${wheel_z}"/>
+      <axis xyz="0 1 0"/>
+      <!-- Motor strength: at most 8 Nm per wheel, so the car cannot shove
+           walls and boxes with endless force. Step 205b measured that a turn
+           in place needs about 5 Nm (all 4 tyres scrub sideways); under that
+           the car cannot turn at all. 8 Nm leaves room. -->
+      <limit effort="8.0" velocity="100"/>
+    </joint>
+    <!-- Grip. fdir1 points along the axle (the collision cylinder's own z),
+         so mu1 is the sideways grip and mu2 the rolling grip. Lower sideways
+         grip lets the wheels slide in a tank turn instead of fighting it.
+         Measured with turn_check.py: sideways 1.0 cannot turn at all (the
+         axles are further apart than the wheels), 0.3 spins around a point
+         20 cm behind the middle, 0.8 spins in place (drift under 4 cm). -->
+    <gazebo reference="${name}_wheel">
+      <mu1>${wheel_mu_side}</mu1>
+      <mu2>${wheel_mu_roll}</mu2>
+      <fdir1>0 0 1</fdir1>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:wheel name="front_left" x="${wheel_x}" y="${wheel_y}"/>
+  <xacro:wheel name="front_right" x="${wheel_x}" y="${-wheel_y}"/>
+  <xacro:wheel name="rear_left" x="${-wheel_x}" y="${wheel_y}"/>
+  <xacro:wheel name="rear_right" x="${-wheel_x}" y="${-wheel_y}"/>
+
+  <!--
+    Drive. Everything inside <gazebo> is for Gazebo only; RViz skips it.
+    DiffDrive = "differential drive": no steering wheel, the car turns by
+    running the left wheels and the right wheels at different speeds, like
+    the old real car did. It listens for a Twist (speed forward + speed of
+    turning) on /cmd_vel, spins the 4 wheels, and reports where it thinks
+    the car is on /odom ("odometry" = position counted from how much the
+    wheels have turned). The EKF (config/ekf.yaml) blends that with the IMU
+    and publishes odom -> base_link; the wheel-only transform below goes to a
+    topic nobody bridges.
+  -->
+  <gazebo>
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>front_left_wheel_joint</left_joint>
+      <left_joint>rear_left_wheel_joint</left_joint>
+      <right_joint>front_right_wheel_joint</right_joint>
+      <right_joint>rear_right_wheel_joint</right_joint>
+      <!-- Distance between the left and right wheels; needed to turn a
+           "turn this fast" command into wheel speeds. -->
+      <wheel_separation>${drive_separation}</wheel_separation>
+      <wheel_radius>${wheel_radius}</wheel_radius>
+      <max_linear_velocity>${max_linear}</max_linear_velocity>
+      <min_linear_velocity>${-max_linear}</min_linear_velocity>
+      <max_angular_velocity>${max_angular}</max_angular_velocity>
+      <min_angular_velocity>${-max_angular}</min_angular_velocity>
+      <!-- Speed-up limits (m/s^2, rad/s^2), so a key press does not jerk the car. -->
+      <max_linear_acceleration>${max_linear_accel}</max_linear_acceleration>
+      <min_linear_acceleration>${-max_linear_accel}</min_linear_acceleration>
+      <max_angular_acceleration>${max_angular_accel}</max_angular_acceleration>
+      <min_angular_acceleration>${-max_angular_accel}</min_angular_acceleration>
+      <topic>/cmd_vel</topic>
+      <odom_topic>/odom</odom_topic>
+      <tf_topic>/wheel_odom/tf</tf_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_link</child_frame_id>
+      <odom_publish_frequency>30</odom_publish_frequency>
+    </plugin>
+    <!-- The true pose, read straight from the simulation, on /ground_truth.
+         turn_check.py compares the odometry with it. -->
+    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+      <odom_topic>/ground_truth</odom_topic>
+      <tf_topic>/ground_truth/tf</tf_topic>
+      <odom_frame>world</odom_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+      <odom_publish_frequency>50</odom_publish_frequency>
+      <dimensions>3</dimensions>
+    </plugin>
+    <!-- How far each wheel has turned, on /joint_states, so RViz can draw
+         the wheels in the right place. -->
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <topic>/joint_states</topic>
+    </plugin>
+  </gazebo>
+
+  <!-- Sensor mounts. "fixed" joints never move: the sensors are bolted on. -->
+
+  <!-- Lidar: Clearpath's Hokuyo UST-10 shape in the middle of the roof.
+       Grey metal body, glossy black window. lidar_link is the height of the
+       laser, 4.74 cm above the roof. NEW compared with the real car, which
+       had no lidar. -->
+  <link name="lidar_mount">
+    <visual>
+      <geometry><mesh filename="${meshes}/hokuyo_ust10.stl"/></geometry>
+      <material name="dark_grey"/>
+    </visual>
+  </link>
+  <joint name="lidar_mount_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="lidar_mount"/>
+    <origin xyz="0 0 ${roof_z}"/>
+  </joint>
+  <xacro:looks link="lidar_mount" rgb="0.22 0.22 0.23" metalness="0.6" roughness="0.35"/>
+  <link name="lidar_link">
+    <visual>
+      <geometry><cylinder radius="0.0228" length="0.029"/></geometry>
+      <material name="black"/>
+    </visual>
+  </link>
+  <joint name="lidar_joint" type="fixed">
+    <parent link="lidar_mount"/>
+    <child link="lidar_link"/>
+    <origin xyz="0 0 0.0474"/>
+  </joint>
+  <xacro:looks link="lidar_link" rgb="0.02 0.02 0.025" metalness="0.0" roughness="0.08"/>
+  <!--
+    The lidar itself. It spins a laser beam once around and measures how far
+    away the walls are in each direction: 360 distances, 10 times a second.
+    gpu_lidar = Gazebo draws the scan on the graphics card. Range 0.12-8 m is
+    like a cheap RPLidar A1. The beam is flat and 5 cm above the roof, so it
+    never hits the car itself. gz_frame_id names the frame the scan is drawn
+    from in RViz.
+  -->
+  <gazebo reference="lidar_link">
+    <sensor name="lidar" type="gpu_lidar">
+      <topic>/scan</topic>
+      <gz_frame_id>lidar_link</gz_frame_id>
+      <update_rate>10</update_rate>
+      <always_on>true</always_on>
+      <visualize>true</visualize>
+      <lidar>
+        <scan>
+          <horizontal>
+            <samples>360</samples>
+            <min_angle>${-pi}</min_angle>
+            <max_angle>${pi}</max_angle>
+          </horizontal>
+        </scan>
+        <range>
+          <min>0.12</min>
+          <max>8.0</max>
+          <resolution>0.01</resolution>
+        </range>
+      </lidar>
+    </sensor>
+  </gazebo>
+
+  <!-- Camera: behind the front window, 48 cm above the floor, looking
+       forward. No shape of its own: it hides inside the body. camera_link is
+       the lens. The window is closer than the 5 cm "near clip" (nothing
+       nearer is drawn), so the camera sees through it. -->
+  <link name="camera_link"/>
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="0.24 0 ${0.48 - ground_clearance}"/>
+  </joint>
+  <!-- The camera: 640 x 480 pictures, 15 a second, 80 degree view.
+       Kept small so the graphics card keeps up with the lidar at the same time.
+       Step 302: an RGB-D camera, so each picture also comes with a depth
+       picture (distance in metres per pixel, 0.1 to 10 m). Gazebo names its
+       topics /camera/image, /camera/depth_image and /camera/camera_info;
+       bridge.yaml gives them their ROS names. -->
+  <gazebo reference="camera_link">
+    <sensor name="camera" type="rgbd_camera">
+      <topic>/camera</topic>
+      <gz_frame_id>camera_link</gz_frame_id>
+      <update_rate>15</update_rate>
+      <always_on>true</always_on>
+      <camera>
+        <horizontal_fov>1.396</horizontal_fov>
+        <image><width>640</width><height>480</height><format>R8G8B8</format></image>
+        <clip><near>0.05</near><far>20</far></clip>
+        <depth_camera><clip><near>0.1</near><far>10</far></clip></depth_camera>
+      </camera>
+    </sensor>
+  </gazebo>
+
+  <!-- IMU inside the body, on base_link. -->
+  <link name="imu_link"/>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+  </joint>
+  <!-- The IMU: measures how the car speeds up and turns, 100 times a second.
+       Standing still it still feels gravity, so z reads about 9.8 m/s^2. -->
+  <gazebo reference="imu_link">
+    <sensor name="imu" type="imu">
+      <topic>/imu/data</topic>
+      <gz_frame_id>imu_link</gz_frame_id>
+      <update_rate>100</update_rate>
+      <always_on>true</always_on>
+    </sensor>
+  </gazebo>
+
+</robot>

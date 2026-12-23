@@ -1,3 +1,47 @@
 # patrol-twin
 
-A robot that patrols a simulated room and finds unusual changes. Simulation only. Work in progress.
+A robot that patrols a simulated room and finds unusual changes. Simulation only: there is no real robot. Work in progress.
+
+What runs today: the robot stands in an empty 12 x 10 m room and drives a scripted route, with a camera, a depth camera, a lidar and an IMU. It does not patrol by itself yet.
+
+## Start it
+
+Needs Linux with Docker and about 15 GB free. An Nvidia card is used when present.
+
+```
+./setup.sh                             # builds the ros2_car:jazzy image, once
+./run.sh colcon build --symlink-install
+./run.sh                               # opens a shell in the container; run it again for a second shell
+```
+
+In the first shell, start the room with the robot:
+
+```
+ros2 launch ros2_car_bringup sim.launch.py              # with the Gazebo window
+ros2 launch ros2_car_bringup sim.launch.py gui:=false   # without a window
+```
+
+In a second shell, drive it:
+
+```
+ros2 run ros2_car_bringup drive_route.py --ros-args -p route:=short_route   # a small square, about 1 minute
+ros2 run ros2_car_bringup drive_route.py                                    # the whole patrol route
+ros2 run ros2_car_bringup wasd_drive.py                                     # with the keyboard
+```
+
+The script steers by Gazebo's exact position. That is only to repeat the same drive; the change detector never uses it.
+
+Measure the speed and the GPU memory, without a window (about 90 seconds):
+
+```
+./scripts/measure_speed.sh
+```
+
+## What is where
+
+- `ws/src/ros2_car_description`: the robot and the room (`worlds/pump_room.sdf`, its route in `pump_room.yaml`)
+- `ws/src/ros2_car_bringup`: launch files, settings and scripts
+- `gs/`: the 3D map and the change detectors, tried on older recordings
+- `CREDITS.md`: third-party models and their licences
+
+The robot and its settings come from an earlier project, ros2_car. Step numbers in their comments belong to that project. `localization.launch.py` and `nav.launch.py` need a map of this room, which does not exist yet.
