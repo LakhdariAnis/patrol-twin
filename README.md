@@ -19,6 +19,7 @@ In the first shell, start the room with the robot:
 ```
 ros2 launch ros2_car_bringup sim.launch.py              # with the Gazebo window
 ros2 launch ros2_car_bringup sim.launch.py gui:=false   # without a window
+ros2 launch ros2_car_bringup sim.launch.py quality:=high   # sharp pictures and shadows, slower
 ```
 
 In a second shell, drive it:
@@ -31,16 +32,26 @@ ros2 run ros2_car_bringup wasd_drive.py                                     # wi
 
 The script steers by Gazebo's exact position. That is only to repeat the same drive; the change detector never uses it.
 
+`quality:=low` (the default) is fast and only for checks. `quality:=high` is for everything that is recorded or shown. All settings of both are in `config/quality.yaml`.
+
+Record a scripted drive, without a window. It saves every colour and depth picture and the quality mode in `ws/data/<name>/`, and counts the pictures:
+
+```
+./scripts/record_drive.sh drive1 high        # the small square
+./scripts/record_drive.sh test1 high 10      # only 10 simulated seconds
+```
+
 Measure the speed and the GPU memory, without a window (about 90 seconds):
 
 ```
-./scripts/measure_speed.sh
+./scripts/measure_speed.sh 60 low      # or high
 ```
 
 ## What is where
 
 - `ws/src/ros2_car_description`: the robot and the room (`worlds/pump_room.sdf`, its route in `pump_room.yaml`)
 - `ws/src/ros2_car_bringup`: launch files, settings and scripts
+- `config/`: the quality modes and the detector's settings
 - `gs/`: the 3D map and the change detectors, tried on older recordings
 - `CREDITS.md`: third-party models and their licences
 
