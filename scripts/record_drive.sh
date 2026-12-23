@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Records a scripted drive without a window: every colour and depth picture, the true path and
+# the path the robot thinks it drove. Prints the picture count, the time and the peak GPU memory.
+# Usage: ./scripts/record_drive.sh <name> [low|high] [seconds] [route]
+#   name     new folder in ws/data/
+#   seconds  simulated seconds to record; default 0 = until the route is done
+#   route    a list in worlds/pump_room.yaml, default short_route
+set -euo pipefail
+cd "$(dirname "$0")/.."
+name=${1:?Usage: ./scripts/record_drive.sh <name> [low|high] [seconds] [route]}
+quality=${2:-low}
+seconds=${3:-0}
+route=${4:-short_route}
+[ -f ws/install/setup.bash ] || { echo "Build first: ./run.sh colcon build --symlink-install" >&2; exit 1; }
+nvidia-smi -L >/dev/null || { echo "No Nvidia card found, so GPU memory cannot be measured." >&2; exit 1; }
+source scripts/gpu_memory.sh
+echo "Quality: $quality"
+
+status=0
+./run.sh bash -c '
+  source /opt/ros/jazzy/setup.bash && source ~/ws/install/setup.bash
+  name=$1 quality=$2 seconds=$3 route=$4
+  ros2 launch ros2_car_bringup sim.launch.py gui:=false quality:=$quality >/tmp/sim.log 2>&1 &
+  # Started directly, not with "ros2 run", so the stop signal reaches the recorder itself.
+  ~/ws/install/ros2_car_bringup/lib/ros2_car_bringup/record_drive.py --ros-args \
+    -p out:=$HOME/ws/data/$name -p seconds:=$(printf %.1f $seconds) &
+  recorder=$!
+  # A whole route: drive off only when the recording has started. A few seconds: drive at
+  # once, so the robot moves in all of them.
+  while [ $seconds = 0 ] && [ -z "$(ls ~/ws/data/$name/rgb 2>/dev/null)" ] && kill -0 $recorder 2>/dev/null; do sleep 0.5; done
+  ros2 run ros2_car_bringup drive_route.py --ros-args -p route:=$route >/tmp/drive.log 2>&1 &
+  drive=$!
+  # Ends when the drive is done, or at once when the recorder gives up.
+  if [ $seconds = 0 ]; then wait -n $drive $recorder || true; kill -INT $recorder 2>/dev/null || true; fi
+  wait $recorder || { tail -20 /tmp/sim.log; exit 1; }
+' _ "$name" "$quality" "$seconds" "$route" || status=$?
+print_gpu_peak
+exit $status
