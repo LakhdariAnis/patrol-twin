@@ -415,7 +415,7 @@
       <camera>
         <horizontal_fov>1.396</horizontal_fov>
         <image><width>${picture['width']}</width><height>${picture['height']}</height><format>R8G8B8</format></image>
-        <clip><near>0.05</near><far>20</far></clip>
+        <clip><near>0.05</near><far>120</far></clip>
         <depth_camera><clip><near>0.1</near><far>10</far></clip></depth_camera>
       </camera>
     </sensor>

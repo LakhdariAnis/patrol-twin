@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Makes the pictures of walls, floor and sign and the shapes of walls and floor of the pump room.
 
-Reads data/candidates/textures and the room size and windows in worlds/pump_room.yaml.
+Reads data/candidates/textures and the room size, windows and door in worlds/pump_room.yaml.
+Also makes the shapes of the ceiling: corrugated steel sheet and I-beams.
 
 Usage, on the laptop:
   docker run --rm -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/make_look.py
@@ -28,6 +29,12 @@ FLOOR_PATCH = 4.0           # m, one floor picture; there is a saw cut in the fl
 SKIRTING = (0.12, 0.02)     # m, height and thickness
 WALL_THICK = 0.2            # m
 EDGE = (0.5, 0.4)           # m wide, and how dark (0 to 1): soft shade where walls, floor and ceiling meet
+DECK = (0.2, 0.05)          # m, width and depth of one rib of the steel sheet above
+BEAMS_ACROSS = (1.8, 5.8)   # x of the big beams, between the lamps
+BEAMS_ALONG = (-1.0, 1.5, 4.5, 7.0)  # y of the small beams
+SUN = -11                  # degrees, 0 = east, 90 = north: the sky photo is turned until its sun stands there
+SKY = 0.5                   # brightness of the middle of the sky photo, 0 to 1
+YARD = 128                  # average brightness of the asphalt outside
 BASE = 150                  # average brightness of the concrete of the pump bases
 SIZE = 2048                 # pixels, both sides
 
@@ -143,6 +150,42 @@ def floor():
         write(f'floor_{name}_rough.jpg', 105 + 0.7 * (rough - rough.mean()) - 60 * dirt + 80 * cut)
 
 
+def yard():
+    colour = read('asphalt_02', 'color', (1024, 1024))
+    write('yard_color.jpg', colour * YARD / colour.mean())
+    write('yard_normal.jpg', read('asphalt_02', 'normal', (1024, 1024)))
+    write('yard_rough.jpg', read('asphalt_02', 'rough', (1024, 1024)))
+
+
+def sky():
+    """The sky photo as a dome of 100 m around the hall. Gazebo's camera ignores the <sky> of a world file."""
+    hdr = cv2.imread(str(SOURCE.parent / 'hdri/abandoned_tank_farm_03.hdr'), cv2.IMREAD_UNCHANGED)[:, :, :3]
+    height, width = hdr.shape[:2]
+    row, column = np.unravel_index(cv2.GaussianBlur(hdr.sum(axis=2), (0, 0), 10).argmax(), (height, width))
+    print(f'The sun in the sky photo stands {90 - (row + 0.5) / height * 180:.0f} degrees high: use this in pump_room.sdf')
+    hdr = hdr * SKY / np.median(hdr[:height // 2])
+    low, high = -10, 80  # degrees above the horizon that the picture covers
+    part = hdr[height * (90 - high) // 180:height * (90 - low) // 180]
+    write('yard_sky.jpg', np.clip(part / (1 + 0.35 * part), 0, 1) ** (1 / 2.2) * 255)
+
+    def corner(around, up):
+        a, e = math.radians(around), math.radians(up)
+        return ((100 * math.cos(a) * math.cos(e), 100 * math.sin(a) * math.cos(e), 100 * math.sin(e)),
+                ((column + 0.5) / width - (around - SUN) / 360, (up - low) / (high - low)))
+
+    faces = []
+    for a in range(0, 360, 6):
+        for e in range(low, high, 6):
+            faces.append(tuple(zip(*(corner(*c) for c in ((a + 6, e), (a, e), (a, e + 6), (a + 6, e + 6))))))
+    shape('yard_sky.obj', faces, 'Sky dome, seen from inside.')
+
+
+def deck():
+    """Light grey paint with the soft stains of plaster, one picture for 4 x 4 m."""
+    stains = read('white_plaster_02', 'color', (1024, 1024), grey=True)
+    write('deck_color.jpg', 172 * (1 + 0.35 * (stains / stains.mean() - 1))[:, :, None] * np.array([0.98, 1, 1]))
+
+
 def base():
     colour = read('white_plaster_02', 'color', (1024, 1024))
     grey = colour.mean(axis=2, keepdims=True) * 0.6 + colour * 0.4
@@ -202,6 +245,39 @@ def block(name, x, y, z, cut=0.012, patch=1.5):
     shape(name, faces, f'Concrete block {x} x {y} x {z} m.')
 
 
+def beam(start, end, top, high, wide, thick=0.012):
+    """The faces of a steel I-beam from start to end (x, y). Its upper side is at z = top."""
+    along = np.subtract(end, start)
+    side = np.array([along[1], -along[0]]) / np.linalg.norm(along)  # to the right
+    w, t = wide / 2, thick / 2
+    low, step = top - high, 2 * thick
+    outline = [(-w, low), (w, low), (w, low + step), (t, low + step), (t, top - step), (w, top - step),
+               (w, top), (-w, top), (-w, top - step), (-t, top - step), (-t, low + step), (-w, low + step)]
+    points = [[(*(np.array(p) + side * s), z) for s, z in outline] for p in (start, end)]
+    n = len(outline)
+    return [([points[0][(i + 1) % n], points[0][i], points[1][i], points[1][(i + 1) % n]], [(0, 0)] * 4) for i in range(n)]
+
+
+def ceiling_shapes(west, east, south, north, top):
+    """Steel sheet with ribs along y, its lowest side 5 cm under the top of the walls, and the beams that carry it."""
+    rib, deep = DECK
+    low, sheet, beams = top - deep, [], []
+    for k in range(round((east - west) / rib)):
+        x = west + k * rib
+        ribs = [(x, top), (x + 0.4 * rib, top), (x + 0.5 * rib, low), (x + 0.9 * rib, low), (x + rib, top)]
+        for (x0, z0), (x1, z1) in zip(ribs, ribs[1:]):
+            sheet.append(([(x1, south, z1), (x0, south, z0), (x0, north, z0), (x1, north, z1)],
+                          [((x1 - west) / 4, 0), ((x0 - west) / 4, 0), ((x0 - west) / 4, 2.5), ((x1 - west) / 4, 2.5)]))
+    for x in BEAMS_ACROSS:
+        beams += beam((x, south), (x, north), low, 0.2, 0.15)
+    for y in BEAMS_ALONG:
+        beams += beam((west, y), (east, y), low, 0.14, 0.08)
+    shape('room_deck.obj', sheet, 'Corrugated steel sheet above the room.')
+    shape('room_beams.obj', beams, 'Steel beams under the sheet.')
+    a = 60  # m, the ground outside, one asphalt picture for 4 x 4 m
+    shape('yard.obj', [([(-a, -a, 0), (a, -a, 0), (a, a, 0), (-a, a, 0)], [(0, 0), (30, 0), (30, 30), (0, 30)])], 'Ground outside.')
+
+
 def room_shapes():
     """The walls with their window openings, the skirting and the floor, in world coordinates."""
     facts = yaml.safe_load((PACKAGE / 'worlds/pump_room.yaml').read_text())
@@ -217,7 +293,7 @@ def room_shapes():
     start = 0  # the wall pictures run on around the corners, so every wall gets another part of them
     for wall, (length, at) in walls.items():
         holes = []
-        for w in facts['windows']:
+        for w in [*facts['windows'], {**facts['door'], 'bottom': 0}]:
             if w['wall'] == wall:
                 ends = {'north': (w['from'] - west, w['to'] - west), 'south': (east - w['to'], east - w['from']),
                         'east': (north - w['to'], north - w['from']), 'west': (w['from'] - south, w['to'] - south)}
@@ -229,7 +305,8 @@ def room_shapes():
             for s0, s1 in zip(cuts, cuts[1:]):
                 low = 0
                 for h in sorted((h for h in holes if h[0] < (s0 + s1) / 2 < h[1]), key=lambda h: h[2]):
-                    yield s0, s1, low, h[2]
+                    if h[2] > low:
+                        yield s0, s1, low, h[2]
                     low = h[3]
                 yield s0, s1, low, top
 
@@ -254,8 +331,10 @@ def room_shapes():
             for (sa, za), (sb, zb) in (((s0, z0), (s1, z0)), ((s1, z0), (s1, z1)), ((s1, z1), (s0, z1)), ((s0, z1), (s0, z0))):
                 shell.append(([at(sa, -0.005, za), at(sb, -0.005, zb), at(sb, t, zb), at(sa, t, za)], none))
         high, thick = SKIRTING
-        for (d0, z0), (d1, z1) in (((-thick, 0), (-thick, high - 0.01)), ((-thick, high - 0.01), (0, high))):
-            skirting.append(([at(0, d0, z0), at(length, d0, z0), at(length, d1, z1), at(0, d1, z1)], none))
+        ends = [0, *(s for h in sorted(holes) if h[2] == 0 for s in h[:2]), length]  # it stops at the door
+        for s0, s1 in zip(ends[::2], ends[1::2]):
+            for (d0, z0), (d1, z1) in (((-thick, 0), (-thick, high - 0.01)), ((-thick, high - 0.01), (0, high))):
+                skirting.append(([at(s0, d0, z0), at(s1, d0, z0), at(s1, d1, z1), at(s0, d1, z1)], none))
         # Strips of shade: on the floor, up both corners and under the ceiling. The dark side is u = 0.
         e, near = EDGE[0], -0.009
         for corners, uv in (
@@ -275,6 +354,8 @@ def room_shapes():
 
     shape('room_edges.obj', shade, 'Strips for the soft shade along the edges of the room.')
 
+    ceiling_shapes(west, east, south, north, top)
+
     # Floor slabs between the saw cuts: two pictures, each turned four ways, so no slab looks like another nearby.
     slabs, p = {'a': [], 'b': []}, FLOOR_PATCH
     for i in range(math.ceil(wide / p)):
@@ -290,5 +371,5 @@ def room_shapes():
 
 
 if __name__ == '__main__':
-    wall(), floor(), base(), sign(), edge(), room_shapes()
+    wall(), floor(), base(), yard(), sky(), deck(), sign(), edge(), room_shapes()
     block('pump_base.obj', 1.8, 0.75, 0.25)

@@ -1,8 +1,9 @@
 <?xml version="1.0"?>
 <!--
   "pump_room": 12 m (x) by 10 m (y), 4 m high: a floor, 4 walls with
-  openings for 3 windows, a plain ceiling, 6 lamps, and pump 1
-  with its pipes in the north-west corner.
+  3 windows and a closed door, a steel ceiling with beams, an air duct and pipes,
+  6 lamps, and pump 1 with its pipes in the north-west corner.
+  Outside: asphalt, a factory, a water tower, a sky photo and the sun.
   The world's zero is the robot's start, 2.2 m from the west wall and 2.0 m from the
   south wall. So the inside faces of the walls are at x = -2.2 and 9.8, y = -2.0 and 8.0.
   Paint, floor and lamps come from look.xacro; sim.launch.py puts the two files together.
@@ -10,6 +11,7 @@
 -->
 <sdf version="1.9" xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:include filename="look.xacro"/>
+  <xacro:property name="facts" value="${xacro.load_yaml('pump_room.yaml')}"/>
   <world name="pump_room">
 
     <!-- Plugins ("systems") give the world its abilities. Sensors draws what the lidar
@@ -35,12 +37,55 @@
     <xacro:lamp name="lamp_4" x="7.8" y="0.5"/>
     <xacro:lamp name="lamp_5" x="7.8" y="5.5"/>
 
+    <!-- Ceiling: a steel sheet with ribs on beams. Their shapes are made by scripts/make_look.py.
+         The box above them is the roof: it keeps the sun out. -->
     <model name="ceiling">
       <static>true</static>
-      <pose>3.8 3 ${ceiling_z + 0.05} 0 0 0</pose>
       <link name="link">
+        <pose>3.8 3 ${ceiling_z + 0.05} 0 0 0</pose>
         <collision name="collision"><geometry><box><size>12.4 10.4 0.1</size></box></geometry></collision>
-        <visual name="visual"><geometry><box><size>12.4 10.4 0.1</size></box></geometry><xacro:plain colour="0.7 0.7 0.7"/></visual>
+        <visual name="roof"><geometry><box><size>12.4 10.4 0.1</size></box></geometry><xacro:plain colour="0.4 0.4 0.4"/></visual>
+      </link>
+      <link name="steel">
+        <visual name="deck"><cast_shadows>false</cast_shadows>
+          <geometry><mesh><uri>${files}/meshes/room_deck.obj</uri></mesh></geometry><xacro:deck_look/></visual>
+        <visual name="beams"><cast_shadows>false</cast_shadows>
+          <geometry><mesh><uri>${files}/meshes/room_beams.obj</uri></mesh></geometry><xacro:beam_look/></visual>
+      </link>
+    </model>
+
+    <!-- The air duct in the middle, with round outlets, as in photo A. It hangs on rods. -->
+    <xacro:put model="duct" name="duct" x="-2.2" y="3.0" z="3.54"/>
+    <xacro:put model="duct_outlets" name="duct_outlets" x="-2.2" y="3.0" z="3.67"/>
+    <!-- Pipes under the ceiling: a dark one along the north wall, three next to the duct on steel bars, and
+         two across under the small beams. One shape in world coordinates: scripts/prepare_models.py places them. -->
+    <xacro:put model="ceiling_pipes" name="ceiling_pipes" x="0" y="0" z="0"/>
+    <!-- A white pipe from the ceiling to the floor. -->
+    <xacro:put model="pipe_pvc_200cm" name="drain_pipe_1" x="6.05" y="7.895" z="0"/>
+    <xacro:put model="pipe_pvc_200cm" name="drain_pipe_2" x="6.05" y="7.895" z="2.0"/>
+    <xacro:put model="pipe_pvc_support" name="drain_pipe_holder_1" x="6.05" y="7.995" z="0.6"/>
+    <xacro:put model="pipe_pvc_support" name="drain_pipe_holder_2" x="6.05" y="7.995" z="1.8"/>
+    <xacro:put model="pipe_pvc_support" name="drain_pipe_holder_3" x="6.05" y="7.995" z="3.0"/>
+    <xacro:macro name="hanger" params="n x y low wide">
+      <visual name="bar_${n}"><cast_shadows>false</cast_shadows><pose>${x} ${y} ${low - 0.02} 0 0 0</pose>
+        <geometry><box><size>0.04 ${wide} 0.04</size></box></geometry><xacro:steel_look/></visual>
+      <xacro:rod name="rod_${n}_a" x="${x}" y="${y - wide / 2 + 0.02}" low="${low - 0.04}" high="${ceiling_z}"/>
+      <xacro:rod name="rod_${n}_b" x="${x}" y="${y + wide / 2 - 0.02}" low="${low - 0.04}" high="${ceiling_z}"/>
+    </xacro:macro>
+    <model name="ceiling_hangers">
+      <static>true</static>
+      <link name="link">
+        <xacro:hanger n="duct_1" x="-1.3" y="3.0" low="3.345" wide="0.98"/>
+        <xacro:hanger n="duct_2" x="2.3" y="3.0" low="3.345" wide="0.98"/>
+        <xacro:hanger n="duct_3" x="5.3" y="3.0" low="3.345" wide="0.98"/>
+        <xacro:hanger n="duct_4" x="8.9" y="3.0" low="3.345" wide="0.98"/>
+        <xacro:hanger n="pipes_1" x="-0.8" y="2.04" low="3.53" wide="0.56"/>
+        <xacro:hanger n="pipes_2" x="2.4" y="2.04" low="3.53" wide="0.56"/>
+        <xacro:hanger n="pipes_3" x="5.2" y="2.04" low="3.53" wide="0.56"/>
+        <xacro:hanger n="pipes_4" x="8.4" y="2.04" low="3.53" wide="0.56"/>
+        <xacro:hanger n="north_1" x="2.2" y="7.72" low="3.57" wide="0.2"/>
+        <xacro:hanger n="north_2" x="5.2" y="7.72" low="3.57" wide="0.2"/>
+        <xacro:hanger n="north_3" x="8.4" y="7.72" low="3.57" wide="0.2"/>
       </link>
     </model>
 
@@ -60,7 +105,7 @@
 
     <!-- Walls: 0.2 m thick, outside the 12 x 10 m, with openings for 3 windows. The shapes are made by
          scripts/make_look.py from the sizes in pump_room.yaml. The collision boxes stay whole: the
-         openings will get glass, and they are above the lidar. -->
+         openings have glass or a closed door. -->
     <xacro:macro name="wall_box" params="name x y size_x size_y">
       <collision name="${name}"><pose>${x} ${y} 2 0 0 0</pose><geometry><box><size>${size_x} ${size_y} 4</size></box></geometry></collision>
     </xacro:macro>
@@ -89,6 +134,51 @@
         <xacro:room_shape name="floor_b" z="0.002"><look><xacro:floor_look version="b"/></look></xacro:room_shape>
       </link>
     </model>
+
+    <!-- Windows: a steel frame and one sheet of glass, 9 cm behind the inside of the wall. The door is closed. -->
+    <xacro:macro name="window" params="name fact">
+      <xacro:property name="wide" value="${fact['to'] - fact['from']}"/>
+      <xacro:property name="high" value="${fact['top'] - fact['bottom']}"/>
+      <xacro:property name="out" value="${1 if fact['wall'] == 'east' else -1}"/>
+      <xacro:property name="wall_x" value="${facts['room']['x_max'] if out == 1 else facts['room']['x_min']}"/>
+      <model name="${name}"><static>true</static>
+        <pose degrees="true">${wall_x + out * 0.09} ${(fact['from'] + fact['to']) / 2} ${fact['bottom']} 0 0 ${out * 90}</pose>
+        <link name="link">
+          <!-- Twice, back to back: Gazebo draws a face only from its front, and the sun needs the outer one for the shadow. -->
+          <visual name="frame_in"><pose>0 0.035 0 0 0 ${pi}</pose><geometry><mesh><uri>${files}/models/window_steel/meshes/window_steel.glb</uri>
+            <scale>${wide / 2.0} 1 ${high / 1.51}</scale></mesh></geometry></visual>
+          <visual name="frame_out"><pose>0 -0.035 0 0 0 0</pose><geometry><mesh><uri>${files}/models/window_steel/meshes/window_steel.glb</uri>
+            <scale>${wide / 2.0} 1 ${high / 1.51}</scale></mesh></geometry></visual>
+          <visual name="glass"><cast_shadows>false</cast_shadows><pose>0 0 ${high / 2} 0 0 0</pose>
+            <geometry><box><size>${wide} 0.006 ${high}</size></box></geometry><xacro:glass_look/><transparency>0.8</transparency></visual>
+        </link>
+      </model>
+    </xacro:macro>
+    <xacro:window name="window_east_1" fact="${facts['windows'][0]}"/>
+    <xacro:window name="window_east_2" fact="${facts['windows'][1]}"/>
+    <xacro:window name="window_west" fact="${facts['windows'][2]}"/>
+    <xacro:put model="door_steel" name="door" x="${(facts['door']['from'] + facts['door']['to']) / 2}" y="${facts['room']['y_min'] + 0.01}" z="0" yaw="180"/>
+
+    <!-- The back of the door: a plate that keeps the sun out, because the door is drawn only from inside. -->
+    <model name="door_back"><static>true</static>
+      <pose>${(facts['door']['from'] + facts['door']['to']) / 2} ${facts['room']['y_min'] - 0.24} ${facts['door']['top'] / 2} 0 0 0</pose>
+      <link name="link"><visual name="visual"><geometry><box><size>1.8 0.04 ${facts['door']['top'] + 0.2}</size></box></geometry><xacro:steel_look/></visual></link>
+    </model>
+
+    <!-- Outside. The sun stands where it stands in the sky photo: 40 degrees high, a little south of east. -->
+    <light type="directional" name="sun"><pose>20 0 15 0 0 0</pose>
+      <cast_shadows>true</cast_shadows><intensity>${sun_intensity}</intensity><direction>-0.752 0.146 -0.643</direction>
+      <diffuse>1 0.95 0.85 1</diffuse><specular>0.5 0.5 0.5 1</specular></light>
+    <model name="yard">
+      <static>true</static>
+      <link name="link"><visual name="visual"><cast_shadows>false</cast_shadows><pose>3.8 3 -0.12 0 0 0</pose>
+        <geometry><mesh><uri>${files}/meshes/yard.obj</uri></mesh></geometry><xacro:yard_look/></visual>
+        <visual name="sky"><cast_shadows>false</cast_shadows><pose>3.8 3 0 0 0 0</pose>
+          <geometry><mesh><uri>${files}/meshes/yard_sky.obj</uri></mesh></geometry><xacro:sky_look/></visual></link>
+    </model>
+    <xacro:put model="factory" name="factory_east" x="27" y="20" z="-0.12" yaw="-90"/>
+    <xacro:put model="factory" name="factory_west" x="-27" y="-6" z="-0.12" yaw="90"/>
+    <xacro:put model="water_tower" name="water_tower" x="-17" y="-3.5" z="-0.12"/>
 
     <!-- Steel rails on the walls, as in photo A: later pipes can hang on them. Flat: 2 cm, no collision. -->
     <xacro:macro name="rail" params="name x y yaw:=0">
