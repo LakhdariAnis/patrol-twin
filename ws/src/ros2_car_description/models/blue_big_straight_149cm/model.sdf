@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="blue_big_straight_149cm">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>-0.0000 0.0000 0.0000 0 0 0</pose>
+        <geometry><cylinder><radius>0.1294</radius><length>1.4895</length></cylinder></geometry>
+      </collision>
+      <visual name="visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>model://ros2_car_description/meshes/pipes_blue.glb</uri><submesh><name>blue_big_straight_149cm</name></submesh></mesh></geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

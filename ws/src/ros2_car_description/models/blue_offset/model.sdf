@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="blue_offset">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>-0.0081 -0.0003 -0.0131 0 0 0</pose>
+        <geometry><box><size>0.5986 0.2064 1.3144</size></box></geometry>
+      </collision>
+      <visual name="visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>model://ros2_car_description/meshes/pipes_blue.glb</uri><submesh><name>blue_offset</name></submesh></mesh></geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

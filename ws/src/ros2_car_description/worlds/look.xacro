@@ -1,0 +1,92 @@
+<?xml version="1.0"?>
+<!--
+  The look of the whole room, in one place: wall paint, floor, concrete and lamps.
+  Used by pump_room.sdf. Change a value here and the whole room follows.
+  The pictures (colour of the paint, size of the blocks) are made by scripts/make_look.py.
+-->
+<sdf version="1.9" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="files" value="model://ros2_car_description"/>
+
+  <!-- Lamps: 3 lights along each lamp, all with shadows, give a soft shadow. -->
+  <xacro:property name="ambient" value="0.36"/>           <!-- light from everywhere, 0 to 1 -->
+  <xacro:property name="lamp_intensity" value="0.24"/>     <!-- of one light; 6 lamps x 3 lights -->
+  <xacro:property name="lamp_colour" value="1 0.98 0.92 1"/>
+  <xacro:property name="lamp_z" value="3.3"/>             <!-- m, height of the lights -->
+  <xacro:property name="ceiling_z" value="4.0"/>
+
+  <xacro:macro name="textured" params="name rough:=1 shine:=0.2">
+    <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>${shine} ${shine} ${shine} 1</specular>
+      <pbr><metal>
+        <albedo_map>${files}/textures/${name}_color.jpg</albedo_map>
+        <normal_map>${files}/textures/${name}_normal.jpg</normal_map>
+        <roughness_map>${files}/textures/${name}_rough.jpg</roughness_map><metalness>0</metalness>
+      </metal></pbr></material>
+  </xacro:macro>
+
+  <xacro:macro name="wall_look"><xacro:textured name="wall_block"/></xacro:macro>
+  <xacro:macro name="floor_look"><xacro:textured name="floor_paint" shine="0.4"/></xacro:macro>
+
+  <xacro:macro name="concrete_look">
+    <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.1 0.1 0.1 1</specular>
+      <pbr><metal><albedo_map>${files}/textures/base_concrete_color.jpg</albedo_map>
+        <normal_map>${files}/textures/white_plaster_02_normal.jpg</normal_map>
+        <roughness>0.9</roughness><metalness>0</metalness></metal></pbr></material>
+  </xacro:macro>
+
+  <xacro:macro name="plain" params="colour rough:=0.9 metal:=0">
+    <material><ambient>${colour} 1</ambient><diffuse>${colour} 1</diffuse><specular>0.2 0.2 0.2 1</specular>
+      <pbr><metal><roughness>${rough}</roughness><metalness>${metal}</metalness></metal></pbr></material>
+  </xacro:macro>
+  <!-- Paint without a picture, for parts that nobody sees closely. -->
+  <xacro:macro name="wall_plain"><xacro:plain colour="0.54 0.54 0.50"/></xacro:macro>
+  <xacro:macro name="steel_look"><xacro:plain colour="0.35 0.36 0.37" rough="0.45" metal="0.8"/></xacro:macro>
+
+  <!-- A long lamp on two rods. Its body makes no shadow, or it would block its own light. -->
+  <xacro:macro name="lamp" params="name x y">
+    <model name="${name}"><static>true</static><pose>${x} ${y} 0 0 0 0</pose>
+      <link name="link">
+        <visual name="body"><cast_shadows>false</cast_shadows><pose>0 0 ${lamp_z + 0.08} 0 0 0</pose>
+          <geometry><mesh><uri>${files}/meshes/lamp.glb</uri></mesh></geometry></visual>
+        <visual name="glass"><cast_shadows>false</cast_shadows><pose>0 0 ${lamp_z} 0 0 0</pose>
+          <geometry><box><size>1.14 0.09 0.02</size></box></geometry>
+          <material><diffuse>1 1 1 1</diffuse><emissive>${lamp_colour}</emissive></material></visual>
+        <xacro:rod name="rod_1" x="-0.45" y="0" low="${lamp_z + 0.08}" high="${ceiling_z}"/>
+        <xacro:rod name="rod_2" x="0.45" y="0" low="${lamp_z + 0.08}" high="${ceiling_z}"/>
+      </link>
+    </model>
+    <xacro:lamp_light name="${name}_0" x="${x - 0.6}" y="${y}"/>
+    <xacro:lamp_light name="${name}_1" x="${x}" y="${y}"/>
+    <xacro:lamp_light name="${name}_2" x="${x + 0.6}" y="${y}"/>
+  </xacro:macro>
+
+  <xacro:macro name="lamp_light" params="name x y">
+    <light type="point" name="${name}"><pose>${x} ${y} ${lamp_z} 0 0 0</pose>
+      <cast_shadows>true</cast_shadows><intensity>${lamp_intensity}</intensity>
+      <diffuse>${lamp_colour}</diffuse><specular>0.6 0.6 0.55 1</specular>
+      <attenuation><range>14</range><constant>0.4</constant><linear>0.1</linear><quadratic>0.05</quadratic></attenuation>
+    </light>
+  </xacro:macro>
+
+  <!-- A thin steel rod, for things that hang from the ceiling. Goes inside a link. -->
+  <xacro:macro name="rod" params="name x y low high">
+    <visual name="${name}"><cast_shadows>false</cast_shadows><pose>${x} ${y} ${(low + high) / 2} 0 0 0</pose>
+      <geometry><cylinder><radius>0.006</radius><length>${high - low}</length></cylinder></geometry>
+      <xacro:steel_look/></visual>
+  </xacro:macro>
+
+  <!-- Puts a model from models/ in the room. Angles in degrees. -->
+  <xacro:macro name="put" params="model name x y z roll:=0 pitch:=0 yaw:=0">
+    <include><uri>${files}/models/${model}</uri><name>${name}</name>
+      <pose degrees="true">${x} ${y} ${z} ${roll} ${pitch} ${yaw}</pose></include>
+  </xacro:macro>
+
+  <!-- A flat picture without a shape to bump into: a sign or a stain. -->
+  <xacro:macro name="picture" params="name file size x y z roll:=0 yaw:=0 rough:=0.5">
+    <model name="${name}"><static>true</static><pose degrees="true">${x} ${y} ${z} ${roll} 0 ${yaw}</pose>
+      <link name="link"><visual name="visual"><cast_shadows>false</cast_shadows>
+        <geometry><mesh><uri>${files}/meshes/decal_1x1.obj</uri><scale>${size} ${size} 1</scale></mesh></geometry>
+        <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.3 0.3 0.3 1</specular>
+          <pbr><metal><albedo_map>${files}/textures/${file}</albedo_map><roughness>${rough}</roughness><metalness>0</metalness></metal></pbr></material>
+      </visual></link></model>
+  </xacro:macro>
+</sdf>

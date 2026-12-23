@@ -1,12 +1,14 @@
 <?xml version="1.0"?>
 <!--
-  "pump_room": 12 m (x) by 10 m (y), 4 m high, empty for now: a floor, 4 walls, one light.
+  "pump_room": 12 m (x) by 10 m (y), 4 m high: a floor, 4 walls, a plain ceiling, 6 lamps, and pump 1
+  with its pipes in the north-west corner.
   The world's zero is the robot's start, 2.2 m from the west wall and 2.0 m from the
   south wall. So the inside faces of the walls are at x = -2.2 and 9.8, y = -2.0 and 8.0.
-  There is no ceiling yet, so the light comes in from above.
+  Paint, floor and lamps come from look.xacro; sim.launch.py puts the two files together.
   The patrol route is in pump_room.yaml.
 -->
-<sdf version="1.9">
+<sdf version="1.9" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="look.xacro"/>
   <world name="pump_room">
 
     <!-- Plugins ("systems") give the world its abilities. Sensors draws what the lidar
@@ -20,18 +22,26 @@
     <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
 
     <scene>
-      <ambient>0.55 0.55 0.55 1</ambient>
+      <ambient>${ambient} ${ambient} ${ambient} 1</ambient>
       <background>0.6 0.75 0.9 1</background>
       <shadows>true</shadows>
     </scene>
 
-    <light type="directional" name="light">
-      <cast_shadows>true</cast_shadows>
-      <pose>3.8 3 10 0 0 0</pose>
-      <direction>-0.3 0.2 -1</direction>
-      <diffuse>0.6 0.6 0.6 1</diffuse>
-      <specular>0.1 0.1 0.1 1</specular>
-    </light>
+    <xacro:lamp name="lamp_0" x="-0.2" y="0.5"/>
+    <xacro:lamp name="lamp_1" x="-0.2" y="5.5"/>
+    <xacro:lamp name="lamp_2" x="3.8" y="0.5"/>
+    <xacro:lamp name="lamp_3" x="3.8" y="5.5"/>
+    <xacro:lamp name="lamp_4" x="7.8" y="0.5"/>
+    <xacro:lamp name="lamp_5" x="7.8" y="5.5"/>
+
+    <model name="ceiling">
+      <static>true</static>
+      <pose>3.8 3 ${ceiling_z + 0.05} 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><geometry><box><size>12.4 10.4 0.1</size></box></geometry></collision>
+        <visual name="visual"><geometry><box><size>12.4 10.4 0.1</size></box></geometry><xacro:plain colour="0.7 0.7 0.7"/></visual>
+      </link>
+    </model>
 
     <!-- Floor: its top is at z = 0. It also reaches under the walls. -->
     <model name="floor">
@@ -55,8 +65,7 @@
         <collision name="collision"><geometry><box><size>0.2 10 4</size></box></geometry></collision>
         <visual name="visual">
           <geometry><box><size>0.2 10 4</size></box></geometry>
-          <material><ambient>0.8 0.8 0.76 1</ambient><diffuse>0.8 0.8 0.76 1</diffuse><specular>0.05 0.05 0.05 1</specular>
-            <pbr><metal><roughness>0.9</roughness><metalness>0</metalness></metal></pbr></material>
+          <xacro:wall_plain/>
         </visual>
       </link>
     </model>
@@ -67,8 +76,7 @@
         <collision name="collision"><geometry><box><size>0.2 10 4</size></box></geometry></collision>
         <visual name="visual">
           <geometry><box><size>0.2 10 4</size></box></geometry>
-          <material><ambient>0.8 0.8 0.76 1</ambient><diffuse>0.8 0.8 0.76 1</diffuse><specular>0.05 0.05 0.05 1</specular>
-            <pbr><metal><roughness>0.9</roughness><metalness>0</metalness></metal></pbr></material>
+          <xacro:wall_plain/>
         </visual>
       </link>
     </model>
@@ -79,8 +87,7 @@
         <collision name="collision"><geometry><box><size>12.4 0.2 4</size></box></geometry></collision>
         <visual name="visual">
           <geometry><box><size>12.4 0.2 4</size></box></geometry>
-          <material><ambient>0.8 0.8 0.76 1</ambient><diffuse>0.8 0.8 0.76 1</diffuse><specular>0.05 0.05 0.05 1</specular>
-            <pbr><metal><roughness>0.9</roughness><metalness>0</metalness></metal></pbr></material>
+          <xacro:wall_plain/>
         </visual>
       </link>
     </model>
@@ -91,11 +98,106 @@
         <collision name="collision"><geometry><box><size>12.4 0.2 4</size></box></geometry></collision>
         <visual name="visual">
           <geometry><box><size>12.4 0.2 4</size></box></geometry>
-          <material><ambient>0.8 0.8 0.76 1</ambient><diffuse>0.8 0.8 0.76 1</diffuse><specular>0.05 0.05 0.05 1</specular>
-            <pbr><metal><roughness>0.9</roughness><metalness>0</metalness></metal></pbr></material>
+          <xacro:wall_plain/>
         </visual>
       </link>
     </model>
+
+    <!-- What you see of the floor and the two walls of the corner: flat pictures just in front of them. -->
+    <model name="floor_finish">
+      <static>true</static>
+      <pose>3.8 3 0.002 0 0 0</pose>
+      <link name="link"><visual name="visual"><cast_shadows>false</cast_shadows>
+        <geometry><mesh><uri>${files}/meshes/floor_paint_12x10.obj</uri></mesh></geometry><xacro:floor_look/></visual></link>
+    </model>
+    <model name="wall_north_finish">
+      <static>true</static>
+      <pose>3.8 7.995 0 0 0 0</pose>
+      <link name="link"><visual name="visual"><cast_shadows>false</cast_shadows>
+        <geometry><mesh><uri>${files}/meshes/wall_12x4.obj</uri></mesh></geometry><xacro:wall_look/></visual></link>
+    </model>
+    <model name="wall_west_finish">
+      <static>true</static>
+      <pose>-2.195 3 0 0 0 1.570796</pose>
+      <link name="link"><visual name="visual"><cast_shadows>false</cast_shadows>
+        <geometry><mesh><uri>${files}/meshes/wall_10x4.obj</uri></mesh></geometry><xacro:wall_look/></visual></link>
+    </model>
+
+    <!-- Pump 1. Its motor looks east, so the robot sees it first when it drives west. The base is
+         0.25 m high. Everything stays north of y = 6.6, 0.9 m from the patrol route. -->
+    <model name="pump_1_base">
+      <static>true</static>
+      <pose>0.5 7.3 0 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><pose>0 0 0.125 0 0 0</pose><geometry><box><size>1.8 0.75 0.25</size></box></geometry></collision>
+        <visual name="visual"><geometry><mesh><uri>${files}/meshes/pump_base.obj</uri></mesh></geometry><xacro:concrete_look/></visual>
+      </link>
+    </model>
+    <xacro:put model="pump" name="pump_1" x="0.5" y="7.3" z="0.25" yaw="90"/>
+
+    <!-- Water comes in through the west wall, at the height of the pump's inlet. -->
+    <xacro:put model="blue_big_valve" name="pump_1_inlet_valve" x="-0.475" y="7.3" z="0.62" pitch="-90"/>
+    <xacro:put model="blue_big_straight_149cm" name="pump_1_inlet_pipe" x="-1.4575" y="7.3" z="0.62" pitch="-90"/>
+    <xacro:put model="pipe_metal_to_thin" name="pump_1_post_foot" x="-1.5" y="7.3" z="0"/>
+    <xacro:put model="pipe_metal_thin_60cm" name="pump_1_post" x="-1.5" y="7.3" z="-0.066" pitch="-90"/>
+
+    <!-- It goes out on top: valve, pipe, bend, then west through the wall. It hangs from the ceiling. -->
+    <xacro:put model="blue_valve" name="pump_1_outlet_valve" x="-0.075" y="7.3" z="1.116"/>
+    <xacro:put model="blue_straight_86cm" name="pump_1_outlet_pipe" x="-0.075" y="7.3" z="1.736"/>
+    <xacro:put model="blue_elbow" name="pump_1_outlet_bend" x="-0.099" y="7.3" z="2.42" roll="180"/>
+    <xacro:put model="blue_straight_181cm" name="pump_1_header" x="-1.299" y="7.3" z="2.507" pitch="90"/>
+    <xacro:put model="pipe_hanger" name="pump_1_hanger_1" x="-0.75" y="7.3" z="2.652" roll="90" yaw="90"/>
+    <xacro:put model="pipe_hanger" name="pump_1_hanger_2" x="-1.85" y="7.3" z="2.652" roll="90" yaw="90"/>
+    <model name="pump_1_hanger_rods"><static>true</static>
+      <link name="link">
+        <xacro:rod name="rod_1" x="-0.75" y="7.3" low="2.65" high="${ceiling_z}"/>
+        <xacro:rod name="rod_2" x="-1.85" y="7.3" low="2.65" high="${ceiling_z}"/>
+      </link>
+    </model>
+
+    <!-- A dark pipe on the wall: up from the floor, then west through the wall. -->
+    <xacro:put model="pipe_metal_60cm" name="wall_pipe_1" x="1.55" y="7.895" z="0"/>
+    <xacro:put model="pipe_metal_valve_large" name="wall_pipe_valve" x="1.55" y="7.895" z="0.6"/>
+    <xacro:put model="pipe_metal_60cm" name="wall_pipe_2" x="1.55" y="7.895" z="1.1"/>
+    <xacro:put model="pipe_metal_turn_long" name="wall_pipe_bend" x="1.55" y="7.895" z="1.7" yaw="180"/>
+    <xacro:put model="pipe_metal_200cm" name="wall_pipe_3" x="1.35" y="7.895" z="1.9" pitch="-90"/>
+    <xacro:put model="pipe_metal_100cm" name="wall_pipe_4" x="-0.65" y="7.895" z="1.9" pitch="-90"/>
+    <xacro:put model="pipe_metal_60cm" name="wall_pipe_5" x="-1.65" y="7.895" z="1.9" pitch="-90"/>
+    <xacro:put model="pipe_metal_support" name="wall_pipe_foot" x="1.55" y="7.995" z="0.018"/>
+    <xacro:put model="pipe_metal_support" name="wall_pipe_holder_1" x="1.55" y="7.995" z="0.4"/>
+    <xacro:put model="pipe_metal_support" name="wall_pipe_holder_2" x="1.55" y="7.995" z="1.4"/>
+    <xacro:put model="pipe_metal_support" name="wall_pipe_holder_3" x="0.4" y="7.995" z="1.9" pitch="90"/>
+    <xacro:put model="pipe_metal_support" name="wall_pipe_holder_4" x="-0.55" y="7.995" z="1.9" pitch="90"/>
+    <xacro:put model="pipe_metal_support" name="wall_pipe_holder_5" x="-1.75" y="7.995" z="1.9" pitch="90"/>
+
+    <!-- Clamps with bolts that hold the pump's frame on the base. -->
+    <xacro:macro name="anchor" params="n x y">
+      <visual name="plate_${n}"><pose>${x} ${y} 0.256 0 0 0</pose><geometry><box><size>0.05 0.06 0.012</size></box></geometry><xacro:steel_look/></visual>
+      <visual name="bolt_${n}"><pose>${x} ${y} 0.272 0 0 0</pose><geometry><cylinder><radius>0.011</radius><length>0.03</length></cylinder></geometry><xacro:steel_look/></visual>
+    </xacro:macro>
+    <model name="pump_1_anchors"><static>true</static><pose>0.5 7.3 0 0 0 0</pose>
+      <link name="link">
+        <xacro:anchor n="1" x="-0.6" y="-0.255"/>
+        <xacro:anchor n="2" x="-0.6" y="0.255"/>
+        <xacro:anchor n="3" x="0" y="-0.255"/>
+        <xacro:anchor n="4" x="0" y="0.255"/>
+        <xacro:anchor n="5" x="0.6" y="-0.255"/>
+        <xacro:anchor n="6" x="0.6" y="0.255"/>
+      </link>
+    </model>
+
+    <!-- The pump's electrical box on the wall, with cable pipes from the ceiling and to the motor. -->
+    <xacro:put model="power_box" name="pump_1_box" x="0.76" y="7.795" z="1.0"/>
+    <xacro:put model="cable_straight_long" name="pump_1_cable_1" x="0.76" y="7.995" z="1.5" yaw="-90"/>
+    <xacro:put model="cable_straight_long" name="pump_1_cable_2" x="0.76" y="7.995" z="2.46" yaw="-90"/>
+    <xacro:put model="cable_straight_long" name="pump_1_cable_3" x="0.76" y="7.995" z="3.42" yaw="-90"/>
+    <xacro:put model="cable_corner_towards" name="pump_1_cable_4" x="0.76" y="7.995" z="1.019" roll="180" yaw="-90"/>
+    <xacro:put model="cable_10cm" name="pump_1_cable_5" x="0.744" y="7.83" z="0.88" roll="90"/>
+    <xacro:put model="cable_10cm" name="pump_1_cable_6" x="0.744" y="7.67" z="0.88" roll="90"/>
+    <xacro:put model="cable_10cm" name="pump_1_cable_7" x="0.744" y="7.51" z="0.88" roll="90"/>
+
+    <xacro:picture name="pump_1_sign" file="sign_rotating_parts.png" size="0.3" x="-1.15" y="7.99" z="1.45" roll="90"/>
+    <xacro:picture name="pump_1_stain" file="oil_stain.png" size="0.45" x="0.75" y="6.72" z="0.004" yaw="30" rough="0.35"/>
 
   </world>
 </sdf>

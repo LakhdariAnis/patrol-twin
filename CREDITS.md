@@ -22,13 +22,17 @@ Copied from the project ros2_car, with its credits.
 
 ## Room
 
-All in `ws/src/ros2_car_description/textures/`, 1k size.
+All in `ws/src/ros2_car_description/textures/`, made from 1k downloads. `wall_block_*`, `floor_paint_*`, `base_concrete_*` and the sign are made by `scripts/make_look.py`.
 
 | What | Source | Licence |
 |---|---|---|
 | `concrete_floor_worn_001_*.jpg` | https://polyhaven.com/a/concrete_floor_worn_001 | CC0 1.0 |
 | `white_plaster_02_*.jpg` | https://polyhaven.com/a/white_plaster_02 | CC0 1.0 |
 | `painted_worn_brick_*.jpg`, the colour picture made paler | https://polyhaven.com/a/painted_worn_brick | CC0 1.0 |
+| `wall_block_*.jpg`: the blocks of "Tiles010", repainted, with stains and marks from `white_plaster_02` and `painted_worn_brick` | https://ambientcg.com/a/Tiles010 | CC0 1.0 |
+| `floor_paint_*.jpg`: `concrete_floor_worn_001`, lighter and smoother, with stains from `white_plaster_02` and saw cuts | see above | CC0 1.0 |
+| `base_concrete_color.jpg`: `white_plaster_02`, greyer | see above | CC0 1.0 |
+| `sign_rotating_parts.png`: "Sign016", its edge cut out | https://ambientcg.com/a/Sign016 | CC0 1.0 |
 | `boiler_room.dds` and `boiler_room_dim.dds`, the picture seen in the water and the oil: made with `scripts/make_reflection.py` from the 1k HDR | https://polyhaven.com/a/boiler_room | CC0 1.0 |
 | `oil_stain.png`: `Horror_Stain_04-512x512.png` from the "Horror Texture Pack" by Screaming Brain Studios, saved with 8 bits per colour | https://opengameart.org/content/horror-texture-pack | CC0 1.0 |
 
@@ -43,6 +47,10 @@ In `ws/src/ros2_car_description/models/`, made by `scripts/prepare_models.py`: m
 | `valve` | "Valve", Open Robotics, made half as big: https://app.gazebosim.org/OpenRobotics/fuel/models/Valve | CC0 1.0 |
 | `console` | "Control Console" by Nate Koenig and Cole Biesemeyer, Open Robotics: https://app.gazebosim.org/OpenRobotics/fuel/models/Control%20Console | CC0 1.0 |
 | `pipe_metal_*` and `pipe_pvc_*`, single pieces (`meshes/pipes_metal.glb`, `meshes/pipes_pvc.glb`) | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
+| `pipe_hanger`, a larger `pipe_metal_support` | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
+| `blue_*`, the flanged pieces painted blue, some in another size (`meshes/pipes_blue.glb`) | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 1.0 |
+| `cable_*`, single pieces, 1.6 times as large (`meshes/cables.glb`) | https://polyhaven.com/a/modular_electric_cables | CC0 1.0 |
+| `lamp`, made longer and wider (`meshes/lamp.glb`) | https://polyhaven.com/a/mounted_fluorescent_lights | CC0 1.0 |
 | `flanged_*`, single pieces (`meshes/pipes_flanged.glb`) | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 1.0 |
 | `compressor` | https://polyhaven.com/a/old_military_compressor | CC0 1.0 |
 | `barrel_red` | https://polyhaven.com/a/Barrel_01 | CC0 1.0 |

@@ -8,6 +8,7 @@ import os
 import tempfile
 import xml.etree.ElementTree as ET
 
+import xacro
 import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
@@ -19,17 +20,20 @@ from launch_ros.parameter_descriptions import ParameterValue
 
 
 def start_world(context):
-    """Start Gazebo with the world file, without its shadows when the quality mode says so."""
+    """Start Gazebo with the world file, without its shadows when the quality mode says so.
+
+    The world goes through xacro first, so it can use the shared look in worlds/look.xacro.
+    """
     with open(os.path.expanduser('~/config/quality.yaml')) as f:
         settings = yaml.safe_load(f)[LaunchConfiguration('quality').perform(context)]
     path = os.path.join(get_package_share_directory('ros2_car_description'), 'worlds',
                         LaunchConfiguration('world').perform(context) + '.sdf')
+    world = ET.ElementTree(ET.fromstring(xacro.process_file(path).toxml()))
     if not settings['shadows']:
-        world = ET.parse(path)
         for tag in (*world.iter('cast_shadows'), *world.iter('shadows')):
             tag.text = 'false'
-        path = os.path.join(tempfile.mkdtemp(), os.path.basename(path))
-        world.write(path)
+    path = os.path.join(tempfile.mkdtemp(), os.path.basename(path))
+    world.write(path)
     # -r starts the simulation running; -s runs only the simulation "server".
     return [ExecuteProcess(cmd=['gz', 'sim', '-r', '-s', path], output='screen')]
 
