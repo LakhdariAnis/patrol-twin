@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="island_pipes">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>3.2904 3.0000 1.1762 0 0 0</pose>
+        <geometry><box><size>4.1280 1.1088 2.3524</size></box></geometry>
+      </collision>
+      <visual name="island_pipes_1">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>model://ros2_car_description/meshes/pipes_blue.glb</uri><submesh><name>island_pipes_1</name></submesh></mesh></geometry>
+      </visual>
+      <visual name="island_pipes_2">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>model://ros2_car_description/meshes/pipes_blue.glb</uri><submesh><name>island_pipes_2</name></submesh></mesh></geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

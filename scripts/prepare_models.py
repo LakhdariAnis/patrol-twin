@@ -50,12 +50,12 @@ OBJECTS = {
     'wet_floor_sign': ('WetFloorSign_01', 'box', None),
 }
 # Fuel: file, scale, box around it in the file's own metres (low corner, high corner), textures.
-# The generator is 11.2 m long in its file and the valve 3.1 m tall. At 0.32 the generator fits the
-# pipe island; at 0.5 the valve's flange is as wide as the flanged pipes (0.21 m).
+# The generator is 11.2 m long in its file and the valve 3.1 m tall. At 0.24 the generator leaves room for the
+# pipes on the island; at 0.5 the valve's flange is as wide as the flanged pipes (0.21 m).
 FUEL = {
     'pump': ('Pump/meshes/pump.dae', 1, (-0.242, -0.745, 0), (0.242, 0.745, 0.682)),
     'valve': ('Valve/meshes/Valve.dae', 0.5, (-0.305, -0.706, 0), (0.305, 0.211, 3.112)),
-    'generator': ('Generator/base_visual.glb', 0.32, None, None),
+    'generator': ('Generator/base_visual.glb', 0.24, None, None),
     'console': ('Control_Console/meshes/console.dae', 1, (-0.894, -0.657, 0), (0.894, 0.343, 2.625)),
     'water_tower': ('Water_tower/meshes/water_tower.dae', 0.5, (-3.12, -3.12, -0.112), (3.12, 3.12, 23.22)),  # half: 11.6 m tall
 }
@@ -161,12 +161,141 @@ def wall_cables():
     return [('cable_straight_long', x, 0, z, -90, 0, -90) for z in (2.05, 2.13) for x in starts]
 
 
+X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
+
+
+def turned(x=None, y=None, z=None):
+    """The turn in degrees that points two of a piece's own axes in these directions of the room."""
+    x, y, z = (y.cross(z) if x is None else x), (z.cross(x) if y is None else y), (x.cross(y) if z is None else z)
+    assert abs(x.dot(y)) + abs(y.dot(z)) + abs(z.dot(x)) < 1e-6
+    return [math.degrees(a) for a in Matrix((x, y, z)).transposed().to_euler()]
+
+
+# The pipe island in the middle of the room, 4.2 x 1.5 m, as in data/reference/B_blue/blue_tanks_side.jpg: four pipes
+# above each other come out of a standing pipe at its west end and run east in front of the generator.
+ISLAND_X, ISLAND_Y = 1.33, 2.55  # x of the standing pipe; y of the four pipes
+LEG_A, LEG_B = 0.3197, 0.3425  # m from the corner of blue_elbow to its flange at -x, and to its flange at +z
+TEE, HALF_TEE, HALF_VALVE = 0.2051, 0.1788, 0.1894  # m from the middle of blue_tee to its side flange, to its ends; half a valve
+LEVEL = [LEG_B, LEG_B + 2 * HALF_TEE, LEG_B + 4 * HALF_TEE + 2 * HALF_VALVE, LEG_B + 6 * HALF_TEE + 2 * HALF_VALVE]
+STAND_Y = ISLAND_Y + LEG_A + TEE  # y of the standing pipe
+OVERHEAD = 2.95  # m, height of the two pipes that leave the island: under the air duct, above the pump pipes
+SHORT_PIPE = (3.4, 3.95)  # x: this part of the highest pipe is a model of its own, so it can go missing
+
+
+def elbow(corner, a, b):
+    """A flanged bend with its corner here. Its short side goes towards a, its long side towards b."""
+    return ('blue_elbow', *corner, *turned(x=-a, z=b))
+
+
+def between(start, end):
+    """Straight flanged pipe from start to end, in equal pieces of at most 2.2 m."""
+    start, end = Vector(start), Vector(end)
+    way = end - start
+    n = math.ceil(way.length / 2.2)
+    side = Y if abs(way.normalized().y) < 0.5 else X
+    return [(f'blue_straight_195cm@{way.length / n:.4f}', *(start + way * (k + 0.5) / n), *turned(z=way.normalized(), y=side))
+            for k in range(n)]
+
+
+def island_pipes():
+    x0, y0 = ISLAND_X, ISLAND_Y
+    first = x0 + LEG_B  # where the straight parts begin
+    parts = [('blue_valve_body', x0, STAND_Y, LEVEL[1] + HALF_TEE + HALF_VALVE, 0, 0, -90),
+             ('blue_valve_body', x0, STAND_Y, LEVEL[3] + HALF_TEE + HALF_VALVE, 0, 0, 0)]
+    for z in LEVEL:
+        parts += [('blue_tee', x0, STAND_Y, z, *turned(x=-Y, z=Z)), elbow((x0, y0, z), Y, X)]
+    # The lowest goes into the floor, the second along the east side into the floor, the third into the
+    # generator from above, the highest up to the ceiling.
+    # Right after the bends a short standing pipe joins the second and the third, and the second has one more valve.
+    link, after = first + HALF_TEE, first + 2 * HALF_TEE
+    parts += [('blue_tee', link, y0, LEVEL[1], *turned(x=Z, z=X)), ('blue_tee', link, y0, LEVEL[2], *turned(x=-Z, z=X)),
+              ('blue_valve_body', after + HALF_VALVE, y0, LEVEL[1], 0, 90, 0)]
+    parts += between((link, y0, LEVEL[1] + TEE), (link, y0, LEVEL[2] - TEE))
+    for z, start, valve, end in ((LEVEL[0], first, 2.85, 5.0), (LEVEL[1], after + 2 * HALF_VALVE, 3.75, 5.25), (LEVEL[2], after, 2.75, 3.4)):
+        parts += between((start, y0, z), (valve - HALF_VALVE, y0, z)) + between((valve + HALF_VALVE, y0, z), (end - LEG_A, y0, z)) \
+            + [('blue_valve_body', valve, y0, z, 0, 90, 0)]
+    parts += between((first, y0, LEVEL[3]), (SHORT_PIPE[0], y0, LEVEL[3])) \
+        + between((SHORT_PIPE[1], y0, LEVEL[3]), (5.25 - LEG_A, y0, LEVEL[3]))
+    parts += [elbow((5.0, y0, LEVEL[0]), -X, -Z), elbow((5.25, y0, LEVEL[1]), -X, Y), elbow((3.4, y0, LEVEL[2]), -X, Y),
+              elbow((5.25, y0, LEVEL[3]), -X, Z)]
+    parts += between((5.25, y0 + LEG_B, LEVEL[1]), (5.25, 3.45 - LEG_A, LEVEL[1])) + [elbow((5.25, 3.45, LEVEL[1]), -Y, -Z)] \
+        + between((5.25, 3.45, LEVEL[1] - LEG_B), (5.25, 3.45, 0))
+    return parts + [elbow((3.4, y0 + LEG_B + LEG_A, LEVEL[2]), -Y, -Z)] \
+        + between((3.4, y0 + LEG_B + LEG_A, LEVEL[2] - LEG_B), (3.4, y0 + LEG_B + LEG_A, 0.83))
+
+
+def island_north():
+    """From the top of the standing pipe up, and under the ceiling through the north wall."""
+    top = LEVEL[3] + HALF_TEE + 2 * HALF_VALVE
+    return between((ISLAND_X, STAND_Y, top), (ISLAND_X, STAND_Y, OVERHEAD - LEG_B)) \
+        + [elbow((ISLAND_X, STAND_Y, OVERHEAD), Y, -Z)] + between((ISLAND_X, STAND_Y + LEG_A, OVERHEAD), (ISLAND_X, 8.05, OVERHEAD))
+
+
+def island_south():
+    """From the highest of the four pipes up, and under the ceiling through the south wall."""
+    x = 5.25
+    return between((x, ISLAND_Y, LEVEL[3] + LEG_B), (x, ISLAND_Y, OVERHEAD - LEG_B)) \
+        + [elbow((x, ISLAND_Y, OVERHEAD), -Y, -Z)] + between((x, ISLAND_Y - LEG_A, OVERHEAD), (x, -2.05, OVERHEAD))
+
+
+def island_hangers():
+    """Rings around the overhead pipes, for the rods to the ceiling."""
+    return [('pipe_hanger', x, y, OVERHEAD + 0.145, *turned(y=Z, z=Y))
+            for x, ys in ((ISLAND_X, (4.1, 5.7, 7.35)), (5.25, (1.2, -1.2))) for y in ys]
+
+
+def wall_line(kind, corners, wall, valve=None):
+    """A pipe of 10 cm along a wall, with bends at the corners and a holder about every 1.3 m.
+
+    kind: metal or pvc. wall: direction towards the wall, 10 cm away. The parts between two corners must be 0.4 m and
+    a number of times 0.2 m long. The first and last part may reach into a wall, the floor or the roof.
+    valve: (part, metres from its corner) leaves 0.5 m free for a pipe_metal_valve_large.
+    """
+    corners = [Vector(c) for c in corners]
+    ways = [(b - a).normalized() for a, b in zip(corners, corners[1:])]
+    parts = [(f'pipe_{kind}_turn_long', *(corner - 0.2 * into), *turned(z=into, x=out))
+             for corner, into, out in zip(corners[1:-1], ways, ways[1:])]
+    last = len(ways) - 1
+    for i, way in enumerate(ways):
+        a, b = corners[i] + (0.2 * way if i else 0 * way), corners[i + 1] - (0.2 * way if i < last else 0 * way)
+        if i == 0 and last:  # laid from the bend back to the wall or floor
+            a, b, way = b, a, -way
+        length = (b - a).length
+        free = (valve[1], valve[1] + 0.5) if valve and valve[0] == i else (length, length)
+        for start, end, exact in ((0, free[0], 0 < i < last or free[1] < length), (free[1], length, 0 < i < last)):
+            while end - start > 0.01:
+                left = end - start
+                size = next((s for s in (2, 1, 0.6, 0.4, 0.2) if s <= left + 0.001), None if exact else 0.2)
+                assert size, f'{left:.2f} m does not fit'
+                parts.append((f'pipe_{kind}_{round(size * 100)}cm', *(a + way * start), *turned(z=way, y=wall)))
+                start += size
+        n = math.ceil(length / 1.3)
+        for at in ((k + 0.5) * length / n for k in range(n)):
+            if not free[0] - 0.05 < at < free[1] + 0.05:
+                parts.append((f'pipe_{kind}_support', *(a + way * at + 0.1 * wall), *turned(z=way, y=wall)))
+    return parts
+
+
+# Along the west, south and east wall a dark pipe with a valve and a white one, as in data/reference/A_modern/
+# pumps_and_pipes.jpg. The valves are models of their own in pump_room.sdf.
+WALL_LINES = {
+    'wall_pipe_west': wall_line('metal', [(-2.1, 1.4, 0), (-2.1, 1.4, 2.4), (-2.1, 6.0, 2.4), (-2.1, 6.0, 4)], -X, (0, 0.8)),
+    'wall_pipe_west_white': wall_line('pvc', [(-2.1, 1.2, 0), (-2.1, 1.2, 2.6), (-2.1, 6.2, 2.6), (-2.1, 6.2, 4)], -X),
+    'wall_pipe_south': wall_line('metal', [(6.8, -1.9, 0), (6.8, -1.9, 2.4), (0.2, -1.9, 2.4), (0.2, -1.9, 4)], -Y, (0, 0.8)),
+    'wall_pipe_south_white': wall_line('pvc', [(-0.8, -1.9, 0), (-0.8, -1.9, 4)], -Y),
+    'wall_pipe_east': wall_line('metal', [(9.7, 4.6, 0), (9.7, 4.6, 3.1), (9.7, -2, 3.1)], X, (0, 1.6)),
+    'wall_pipe_east_white': wall_line('pvc', [(9.7, 4.4, 0), (9.7, 4.4, 2.92), (9.7, -2, 2.92)], X)}
+
+
 # model: (mesh file, its pieces: model, x, y, z, turn x, turn y, turn z in degrees). One shape for each material,
-# in the same file as the pieces, so no texture is loaded twice.
+# in the same file as the pieces, so no texture is loaded twice. A straight flanged piece with @ gets that length in m.
 JOINED = {'pump_row_outlet': ('pipes_blue.glb', row_outlet()), 'pump_row_inlet': ('pipes_blue.glb', row_inlet()),
           'pump_row_big_pipe': ('pipes_blue.glb', row_big()),
           'pump_row_hangers': ('pipes_metal.glb', row_hangers()), 'pump_row_posts': ('pipes_pvc.glb', row_posts()),
-          'pump_cables': ('cables.glb', pump_cables()), 'wall_cables': ('cables.glb', wall_cables())}
+          'pump_cables': ('cables.glb', pump_cables()), 'wall_cables': ('cables.glb', wall_cables()),
+          'island_pipes': ('pipes_blue.glb', island_pipes()), 'island_north': ('pipes_blue.glb', island_north()),
+          'island_south': ('pipes_blue.glb', island_south()), 'island_hangers': ('pipes_metal.glb', island_hangers()),
+          **{m: ('pipes_pvc.glb' if m.endswith('_white') else 'pipes_metal.glb', parts) for m, parts in WALL_LINES.items()}}
 # Things put together from many pieces of one download, saved as one shape:
 # model: (Poly Haven name, colour to paint it or None, [(piece, x, y, z, turn x, turn y, turn z in degrees)]).
 FACTORY = 'modular_factory_facade'
@@ -222,6 +351,7 @@ RESIZE = {'pump_cover': ((0.68, 0.80, 0.68), (0, 0.13, 0.37)),  # model: (scale,
           'pump_fan_cover': ((0.52, 0.30, 0.52), (0, -0.703, 0.37))}
 GLOW = {'factory': 0.35, 'duct': 0.3, 'duct_outlets': 0.2}  # sky light on the shaded front; light bounced off the floor
 PAINT = (0.05, 0.40, 0.62)  # the blue of the pump, as a screen colour (0 to 1)
+MACHINE_PAINT = (0.06, 0.40, 0.59)  # of the generator: a little duller than the pipes
 
 
 def load(name, sharp=True):
@@ -338,7 +468,10 @@ def fuel(name):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.ops.import_scene.gltf(filepath=str(source))
         back = Matrix.Rotation(-math.pi / 2, 4, 'X')
-        points = [back @ o.matrix_world @ v.co for o in bpy.data.objects if o.type == 'MESH' for v in o.data.vertices]
+        parts = [o for o in bpy.data.objects if o.type == 'MESH']
+        for o in parts:
+            bake(o, back @ o.matrix_world)
+        points = [v.co for o in parts for v in o.data.vertices]
         lo = [min(p[i] for p in points) for i in range(3)]
         hi = [max(p[i] for p in points) for i in range(3)]
     lo, hi = Vector(lo) * scale, Vector(hi) * scale
@@ -350,8 +483,8 @@ def fuel(name):
             shutil.copy(picture, target / 'meshes')
         uri = f'meshes/{source.name}'
     else:
-        (target / 'meshes').mkdir(parents=True, exist_ok=True)
-        shutil.copy(source, target / 'meshes/generator.glb')
+        paint_machine()
+        export(target / 'meshes/generator.glb', parts)
         uri = 'meshes/generator.glb'
     extra = ''
     if name == 'pump':
@@ -414,6 +547,24 @@ def paint_plain(name, colour):
         else:
             pixels[:, 1], pixels[:, 2] = 0.55, 0
         repaint(image, f'{name}_{image.name.split(".")[0]}', pixels)
+
+
+def paint_machine():
+    """Fresh dark blue paint over the rusty green and yellow of the generator. Its lines and some dirt stay visible."""
+    import numpy as np
+    for image in list(bpy.data.images):
+        if not image.size[0] or 'Normal' in image.name:
+            continue
+        pixels = np.empty(len(image.pixels), np.float32)
+        image.pixels.foreach_get(pixels)
+        pixels = pixels.reshape(-1, 4)
+        if 'Albedo' in image.name:
+            light = pixels[:, :3].max(axis=1, keepdims=True)
+            shade = np.clip(light / np.median(light), 0.25, 1.5) ** 0.4
+            pixels[:, :3] = np.clip(0.88 * np.array(MACHINE_PAINT) * shade + 0.12 * pixels[:, :3], 0, 1)
+        else:  # paint is no bare metal
+            pixels[:, 1], pixels[:, 2] = np.clip(0.3 + 0.4 * pixels[:, 1], 0, 1), 0
+        repaint(image, image.name.split('.')[0].split('-')[0], pixels)
 
 
 def paint_blue():
@@ -531,8 +682,12 @@ def joined(model, file):
     """Pieces of a mesh file put together: one shape for each material, because Gazebo shows only one per name."""
     groups = {}
     for piece, x, y, z, *turn in JOINED[model][1]:
+        piece, _, length = piece.partition('@')
         o = bpy.data.objects[piece].copy()
         bpy.context.collection.objects.link(o)
+        if length:
+            o.data = o.data.copy()
+            set_length(o, float(length))
         rx, ry, rz = (math.radians(a) for a in turn or (0, 0, 0))
         zero = ELBOW_CORNER * {'blue_elbow': 1, 'blue_big_elbow': 1.25}.get(piece, 0)
         bake(o, Matrix.Translation((x, y, z)) @ Euler((rx, ry, rz)).to_matrix().to_4x4() @ Matrix.Translation(-zero))
