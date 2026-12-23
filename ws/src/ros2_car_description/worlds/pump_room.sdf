@@ -124,8 +124,16 @@
         <xacro:wall_box name="west" x="-2.3" y="3" size_x="0.2" size_y="10"/>
         <xacro:wall_box name="east" x="9.9" y="3" size_x="0.2" size_y="10"/>
         <xacro:room_shape name="shell" shadow="true"><look><xacro:wall_plain/></look></xacro:room_shape>
-        <xacro:room_shape name="walls_a"><look><xacro:wall_look version="a"/></look></xacro:room_shape>
-        <xacro:room_shape name="walls_b"><look><xacro:wall_look version="b"/></look></xacro:room_shape>
+        <xacro:room_shape name="wall_0"><look><xacro:wall_look n="0"/></look></xacro:room_shape>
+        <xacro:room_shape name="wall_1"><look><xacro:wall_look n="1"/></look></xacro:room_shape>
+        <xacro:room_shape name="wall_2"><look><xacro:wall_look n="2"/></look></xacro:room_shape>
+        <xacro:room_shape name="wall_3"><look><xacro:wall_look n="3"/></look></xacro:room_shape>
+        <xacro:room_shape name="wall_4"><look><xacro:wall_look n="4"/></look></xacro:room_shape>
+        <xacro:room_shape name="wall_5"><look><xacro:wall_look n="5"/></look></xacro:room_shape>
+        <xacro:room_shape name="wall_6"><look><xacro:wall_look n="6"/></look></xacro:room_shape>
+        <xacro:room_shape name="wall_7"><look><xacro:wall_look n="7"/></look></xacro:room_shape>
+        <xacro:room_shape name="wall_8"><look><xacro:wall_look n="8"/></look></xacro:room_shape>
+        <xacro:room_shape name="wall_9"><look><xacro:wall_look n="9"/></look></xacro:room_shape>
         <xacro:room_shape name="skirting"><look><xacro:skirting_look/></look></xacro:room_shape>
         <xacro:room_shape name="edges"><look><xacro:edge_look/></look></xacro:room_shape>
       </link>
@@ -133,8 +141,15 @@
     <model name="floor_finish">
       <static>true</static>
       <link name="link">
-        <xacro:room_shape name="floor_a" z="0.002"><look><xacro:floor_look version="a"/></look></xacro:room_shape>
-        <xacro:room_shape name="floor_b" z="0.002"><look><xacro:floor_look version="b"/></look></xacro:room_shape>
+        <xacro:room_shape name="floor_0" z="0.002"><look><xacro:floor_look n="0"/></look></xacro:room_shape>
+        <xacro:room_shape name="floor_1" z="0.002"><look><xacro:floor_look n="1"/></look></xacro:room_shape>
+        <xacro:room_shape name="floor_2" z="0.002"><look><xacro:floor_look n="2"/></look></xacro:room_shape>
+        <xacro:room_shape name="floor_3" z="0.002"><look><xacro:floor_look n="3"/></look></xacro:room_shape>
+        <xacro:room_shape name="floor_4" z="0.002"><look><xacro:floor_look n="4"/></look></xacro:room_shape>
+        <xacro:room_shape name="floor_5" z="0.002"><look><xacro:floor_look n="5"/></look></xacro:room_shape>
+        <xacro:room_shape name="floor_6" z="0.002"><look><xacro:floor_look n="6"/></look></xacro:room_shape>
+        <xacro:room_shape name="floor_7" z="0.002"><look><xacro:floor_look n="7"/></look></xacro:room_shape>
+        <xacro:room_shape name="floor_8" z="0.002"><look><xacro:floor_look n="8"/></look></xacro:room_shape>
       </link>
     </model>
 
@@ -218,7 +233,7 @@
         <pose>${x} ${y} 0 0 0 0</pose>
         <link name="link">
           <collision name="collision"><pose>0 0 0.125 0 0 0</pose><geometry><box><size>1.8 0.75 0.25</size></box></geometry></collision>
-          <visual name="visual"><geometry><mesh><uri>${files}/meshes/pump_base.obj</uri></mesh></geometry><xacro:concrete_look/></visual>
+          <visual name="visual"><geometry><mesh><uri>${files}/meshes/pump_base_${n}.obj</uri></mesh></geometry><xacro:concrete_look/></visual>
           <xacro:anchor n="1" x="-0.6" y="-0.255"/>
           <xacro:anchor n="2" x="-0.6" y="0.255"/>
           <xacro:anchor n="3" x="0" y="-0.255"/>
@@ -519,12 +534,8 @@
     <xacro:picture name="sign_extinguisher" file="sign_extinguisher.png" size="0.26" x="9.35" y="-1.99" z="1.45" roll="90" yaw="180"/>
     <xacro:picture name="sign_door" file="sign_no_flame.png" size="0.26" x="7.08" y="-1.99" z="1.60" roll="90" yaw="180"/>
 
-    <!-- Small things near the pumps: a bucket at an oil stain, and dust on the floor. -->
+    <!-- Small things near the pumps: a bucket at an oil stain. The dust is painted into the floor pictures. -->
     <xacro:put model="bucket" name="bucket" x="1.78" y="6.95" z="0" yaw="25"/>
-    <xacro:picture name="dirt_1" file="floor_dirt.png" size="1.3" x="0.1" y="6.75" z="0.003" yaw="15" rough="0.9"/>
-    <xacro:picture name="dirt_2" file="floor_dirt.png" size="1.6" x="2.9" y="6.70" z="0.003" yaw="100" rough="0.9"/>
-    <xacro:picture name="dirt_3" file="floor_dirt.png" size="1.4" x="5.2" y="6.72" z="0.003" yaw="220" rough="0.9"/>
-    <xacro:picture name="dirt_4" file="floor_dirt.png" size="1.2" x="-1.2" y="1.45" z="0.003" yaw="300" rough="0.9"/>
 
   </world>
 </sdf>

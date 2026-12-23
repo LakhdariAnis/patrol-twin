@@ -8,6 +8,7 @@ What works today:
 
 - The robot drives a scripted route through the finished pump room (12 x 10 m), with a camera, a depth camera, a lidar and an IMU, and everything can be recorded.
 - North: 3 pumps with their pipes and valves. Middle: a pipe island with a generator. West: two water tanks, a platform, a compressor and barrels. South: a rack, tools and power boxes. East: electrical panels, a desk with a screen, a console and a glossy cabinet.
+- Walls, floor and concrete bases have painted dirt: dust, dried runs, worn paint, old stains. It never repeats.
 - Two quality modes: a fast one for checks and a sharp one for recordings.
 
 Known limits:
@@ -15,7 +16,7 @@ Known limits:
 - It does not patrol by itself yet: a script steers it by Gazebo's exact position. There is no map of this room and no change detection in it yet.
 - Nothing in the room moves, and the light is always the same.
 - Reflections are a fixed picture of another room. Light does not bounce off floor and walls as it does in reality.
-- High quality runs about 4 to 5 times slower than real life on a laptop with a GTX 1650 (4 GB) and uses about 2.8 GB of its memory. Low quality uses 2.1 GB and runs at 0.93 of real speed.
+- High quality runs about 5 to 7 times slower than real life on a laptop with a GTX 1650 (4 GB), depending on what else runs, and uses about 3.2 GB of its memory. Low quality uses about 2.5 GB and runs at up to 0.88 of real speed (measured on a busy laptop).
 - The robot can bump only into simple boxes and cylinders around the machines, not into their exact shapes.
 
 ## Start it
