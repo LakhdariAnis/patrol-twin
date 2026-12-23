@@ -5,7 +5,7 @@
 
 It looks at the world file, not at the running simulation: every shape to bump into, and every plain visible
 box or cylinder, between 2 cm and 1.2 m above the floor (the robot is 0.7 m tall). The route and the walls come
-from worlds/pump_room.yaml. Visible downloaded shapes count only through their collision shape.
+from worlds/pump_room.yaml, and the zones there must fill the room. Visible downloaded shapes count only through their collision shape.
 """
 import itertools
 import math
@@ -92,6 +92,15 @@ def route_points(places):
             yield np.add(a, np.multiply(t, np.subtract(b, a)))
 
 
+def check_zones(facts):
+    """The quiet and noisy zones must cover the whole room, without overlap."""
+    room, zones = facts['room'], facts['zones']
+    xs, ys = (np.arange(room[f'{a}_min'] + 0.05, room[f'{a}_max'], 0.1) for a in 'xy')
+    for x, y in itertools.product(xs, ys):
+        inside = [z['name'] for z in zones if z['x_min'] < x < z['x_max'] and z['y_min'] < y < z['y_max']]
+        assert len(inside) == 1, f'({x:.2f}, {y:.2f}) lies in {len(inside)} zones: {inside}'
+
+
 def selftest():
     box = ET.fromstring('<box><size>2 1 1</size></box>')
     turned = matrix(ET.fromstring('<pose degrees="true">5 0 0 0 0 90</pose>'))
@@ -109,7 +118,9 @@ def main(limit):
     from ament_index_python.packages import get_package_share_directory
     share = get_package_share_directory('ros2_car_description')
     with open(f'{share}/worlds/pump_room.yaml') as f:
-        route = list(route_points(yaml.safe_load(f)['loop_route']))
+        facts = yaml.safe_load(f)
+    check_zones(facts)
+    route = list(route_points(facts['loop_route']))
     world = ET.fromstring(xacro.process_file(f'{share}/worlds/pump_room.sdf').toxml()).find('world')
 
     found = {}

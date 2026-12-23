@@ -36,6 +36,12 @@ All in `ws/src/ros2_car_description/textures/`, made from 1k downloads. `wall_a_
 | `yard_sky.jpg`, the sky: the upper part of the 4k HDR, turned into a normal picture | https://polyhaven.com/a/abandoned_tank_farm_03 | CC0 1.0 |
 | `deck_color.jpg`, the steel sheet of the ceiling: stains of `white_plaster_02` in light grey | see above | CC0 1.0 |
 | `tag_*.png`, `label_flow_*.png`, `zinc_color.jpg` and `strut_color.png`: drawn by `scripts/make_look.py`, no third-party picture | - | - |
+| `tank_label.png` and `floor_dirt.png`: drawn by `scripts/make_look.py`, no third-party picture | - | - |
+| `tank_plastic.jpg`: stains of `white_plaster_02` in cream | see above | CC0 1.0 |
+| `sign_flammable.png`: ISO 7010 W021, made with `rsvg-convert` from the SVG file | https://commons.wikimedia.org/wiki/File:ISO_7010_W021.svg | Public domain, as the file page says |
+| `sign_electricity.png`: ISO 7010 W012, made with `rsvg-convert` from the SVG file | https://commons.wikimedia.org/wiki/File:ISO_7010_W012.svg | Public domain, as the file page says |
+| `sign_no_flame.png`: ISO 7010 P003, made with `rsvg-convert` from the SVG file | https://commons.wikimedia.org/wiki/File:ISO_7010_P003.svg | Public domain, as the file page says |
+| `sign_extinguisher.png`: ISO 7010 F001, made with `rsvg-convert` from the SVG file | https://commons.wikimedia.org/wiki/File:ISO_7010_F001.svg | Public domain, as the file page says |
 | `panel_labels.png` and `screen_plant.png`: drawn by `scripts/make_look.py`, no third-party picture | - | - |
 | `panel_paint.jpg` and `brushed_steel.jpg`: stains of `white_plaster_02`, in grey | see above | CC0 1.0 |
 | `sign_rotating_parts.png`: "Sign016", its edge cut out | https://ambientcg.com/a/Sign016 | CC0 1.0 |
@@ -80,6 +86,7 @@ In `ws/src/ros2_car_description/models/`, made by `scripts/prepare_models.py`: m
 | `desk`, its paint cleaner and shiny (`desk_paint.jpg`) | https://polyhaven.com/a/metal_office_desk | CC0 1.0 |
 | `panel_switch`, `panel_lever`, `panel_main_lever`, and the same parts in the upper rows of `panel_wall`: parts of "Electrical Box", Open Robotics, in other sizes, painted black (`switch_box.jpg`), with our own labels and rings | https://app.gazebosim.org/OpenRobotics/fuel/models/Electrical%20Box | CC0 1.0 |
 | `panel_wall` (the cabinet itself), `panel_conduits`, `electric_boxes`, `electric_conduits`, `console_conduit`: built by `scripts/panels.py`, because we found no free model | - | - |
+| `tank`, `tank_*`, `bucket`, `floor_cable`, `south_conduits`: built by `scripts/tanks.py`, because we found no fitting free model; the levers of `tank_switches` are parts of "Electrical Box", see the line above | - | - |
 | `desk_screen` and `desk_keyboard`: "MonitorAndKeyboard", Open Robotics, smaller and in black, with our own picture on the screen; the original is from https://opengameart.org/content/furniture-kit (CC0) | https://app.gazebosim.org/OpenRobotics/fuel/models/MonitorAndKeyboard | CC BY 4.0 |
 | `glossy_cabinet`: "MetalCabinet", Open Robotics, painted dark blue and shiny (`cabinet_paint.jpg`) | https://app.gazebosim.org/OpenRobotics/fuel/models/MetalCabinet | CC BY 4.0 |
 | `screen` | https://polyhaven.com/a/Television_01 | CC0 1.0 |
@@ -96,3 +103,5 @@ In `ws/src/ros2_car_description/models/`, made by `scripts/prepare_models.py`: m
 | `jerrycan_plastic` | https://polyhaven.com/a/plastic_jerrycan | CC0 1.0 |
 | `fire_extinguisher` | https://polyhaven.com/a/korean_fire_extinguisher_01 | CC0 1.0 |
 | `wet_floor_sign` | https://polyhaven.com/a/WetFloorSign_01 | CC0 1.0 |
+| `broom` | https://polyhaven.com/a/plastic_broom | CC0 1.0 |
+| `hose` | https://polyhaven.com/a/garden_hose_wall_mounted_01 | CC0 1.0 |

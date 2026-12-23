@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="bucket">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>0.0000 -0.0015 0.1500 0 0 0</pose>
+        <geometry><cylinder><radius>0.1499</radius><length>0.3000</length></cylinder></geometry>
+      </collision>
+      <visual name="bucket_zinc">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/bucket.glb</uri><submesh><name>bucket_zinc</name></submesh></mesh></geometry>
+        <material>
+          <ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.3 0.3 0.3 1</specular>
+          <pbr><metal><albedo_map>model://ros2_car_description/textures/zinc_color.jpg</albedo_map><roughness>0.45</roughness><metalness>0.3</metalness></metal></pbr>
+        </material>
+      </visual>
+    </link>
+  </model>
+</sdf>

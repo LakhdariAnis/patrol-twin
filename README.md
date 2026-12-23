@@ -2,7 +2,21 @@
 
 A robot that patrols a simulated room and finds unusual changes. Simulation only: there is no real robot. Work in progress.
 
-What runs today: the robot stands in a 12 x 10 m room and drives a scripted route, with a camera, a depth camera, a lidar and an IMU. The room is a closed hall: walls, floor, three windows with glass and a view, a closed door, and a steel ceiling with beams, an air duct, pipes and lamps. A row of 3 pumps with their pipes and valves stands along the north wall. In the middle stands a pipe island: a generator behind four thick pipes with valves. More pipes run along the other walls. On the east side stand electrical panels, a desk with a screen, a console and a glossy cabinet; nothing on them moves. The tools and the tanks are still missing. It does not patrol by itself yet.
+![The pump room, seen by the robot's camera in high quality](docs/pump_room.jpg)
+
+What works today:
+
+- The robot drives a scripted route through the finished pump room (12 x 10 m), with a camera, a depth camera, a lidar and an IMU, and everything can be recorded.
+- North: 3 pumps with their pipes and valves. Middle: a pipe island with a generator. West: two water tanks, a platform, a compressor and barrels. South: a rack, tools and power boxes. East: electrical panels, a desk with a screen, a console and a glossy cabinet.
+- Two quality modes: a fast one for checks and a sharp one for recordings.
+
+Known limits:
+
+- It does not patrol by itself yet: a script steers it by Gazebo's exact position. There is no map of this room and no change detection in it yet.
+- Nothing in the room moves, and the light is always the same.
+- Reflections are a fixed picture of another room. Light does not bounce off floor and walls as it does in reality.
+- High quality runs about 4 to 5 times slower than real life on a laptop with a GTX 1650 (4 GB) and uses about 2.8 GB of its memory. Low quality uses 2.1 GB and runs at 0.93 of real speed.
+- The robot can bump only into simple boxes and cylinders around the machines, not into their exact shapes.
 
 ## Start it
 
@@ -39,6 +53,7 @@ Record a scripted drive, without a window. It saves every colour and depth pictu
 ```
 ./scripts/record_drive.sh drive1 high        # the small square
 ./scripts/record_drive.sh test1 high 10      # only 10 simulated seconds
+./scripts/record_drive.sh patrol1 high 0 loop_route   # the whole patrol route
 ```
 
 Measure the speed and the GPU memory, without a window (about 90 seconds):
@@ -67,7 +82,7 @@ Take pictures of the pump room at any spot, with the robot's camera in high qual
 ./scripts/room_shots.sh row photo:6.2,4.0,115
 ```
 
-Check that nothing stands closer than 0.9 m to the patrol route. It reads the world file, so Gazebo does not need to run:
+Check that nothing stands closer than 0.9 m to the patrol route, and that the zones fill the room. It reads the world file, so Gazebo does not need to run:
 
 ```
 ./run.sh bash -c 'source ~/ws/install/setup.bash && ros2 run ros2_car_bringup check_route.py'
@@ -81,11 +96,11 @@ docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy pyt
 
 The world file uses `look.xacro`, so `gz sim pump_room.sdf` alone does not work: start it with `sim.launch.py`.
 
-The models are already in the repository. To make them again from the downloads (needs Blender 5.3 and `data/candidates/`, which is not in the repository): `python3 scripts/get_2k_models.py`, then `blender -b --python-exit-code 1 -P scripts/prepare_models.py`. The electrical panels are built in `scripts/panels.py`; their labels are listed in `scripts/panel_labels.py`.
+The models are already in the repository. To make them again from the downloads (needs Blender 5.3 and `data/candidates/`, which is not in the repository): `python3 scripts/get_2k_models.py`, then `blender -b --python-exit-code 1 -P scripts/prepare_models.py`. The electrical panels are built in `scripts/panels.py`; their labels are listed in `scripts/panel_labels.py`. The tanks, the platform and the bucket are built in `scripts/tanks.py`. The four ISO signs in `textures/` are made with `rsvg-convert`, see `CREDITS.md`.
 
 ## What is where
 
-- `ws/src/ros2_car_description`: the robot and the room (`worlds/pump_room.sdf`, its look in `worlds/look.xacro`, its size, windows, door, robot start and routes in `pump_room.yaml`)
+- `ws/src/ros2_car_description`: the robot and the room (`worlds/pump_room.sdf`, its look in `worlds/look.xacro`, its size, windows, door, robot start, routes and quiet and noisy zones in `pump_room.yaml`)
 - `ws/src/ros2_car_description/models`: the machines, pipe pieces, furniture and tools
 - `ws/src/ros2_car_bringup`: launch files, settings and scripts
 - `config/`: the quality modes and the detector's settings

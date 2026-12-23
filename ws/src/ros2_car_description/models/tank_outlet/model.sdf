@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="tank_outlet">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>0.2650 -0.2175 0.3700 0 0 0</pose>
+        <geometry><box><size>2.2300 0.3650 0.4700</size></box></geometry>
+      </collision>
+      <visual name="tank_outlet_dark">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/tank_outlet.glb</uri><submesh><name>tank_outlet_dark</name></submesh></mesh></geometry>
+        <material>
+          <ambient>0.075 0.08 0.085 1</ambient><diffuse>0.075 0.08 0.085 1</diffuse><specular>0.3 0.3 0.3 1</specular>
+          <pbr><metal><roughness>0.5</roughness><metalness>0</metalness></metal></pbr>
+        </material>
+      </visual>
+      <visual name="tank_outlet_red">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/tank_outlet.glb</uri><submesh><name>tank_outlet_red</name></submesh></mesh></geometry>
+        <material>
+          <ambient>0.62 0.04 0.03 1</ambient><diffuse>0.62 0.04 0.03 1</diffuse><specular>0.3 0.3 0.3 1</specular>
+          <pbr><metal><roughness>0.45</roughness><metalness>0</metalness></metal></pbr>
+        </material>
+      </visual>
+    </link>
+  </model>
+</sdf>
