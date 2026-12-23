@@ -2,7 +2,7 @@
 
 A robot that patrols a simulated room and finds unusual changes. Simulation only: there is no real robot. Work in progress.
 
-What runs today: the robot stands in a 12 x 10 m room and drives a scripted route, with a camera, a depth camera, a lidar and an IMU. The room is a closed hall: walls, floor, three windows with glass and a view, a closed door, and a steel ceiling with beams, an air duct, pipes and lamps. A row of 3 pumps with their pipes and valves stands along the north wall; the rest is still empty. It does not patrol by itself yet.
+What runs today: the robot stands in a 12 x 10 m room and drives a scripted route, with a camera, a depth camera, a lidar and an IMU. The room is a closed hall: walls, floor, three windows with glass and a view, a closed door, and a steel ceiling with beams, an air duct, pipes and lamps. A row of 3 pumps with their pipes and valves stands along the north wall. In the middle stands a pipe island: a generator behind four thick pipes with valves. More pipes run along the other walls. The desk, the electrical panels, the tools and the tanks are still missing. It does not patrol by itself yet.
 
 ## Start it
 

@@ -199,13 +199,21 @@ def sign():
 
 
 def tags():
-    """White plates with the pumps' names. Square pictures, clear above and below the plate."""
-    for n in (1, 2, 3):
+    """White plates with the machines' names. Square pictures, clear above and below the plate."""
+    for name, text in {'pump_1': 'P-101', 'pump_2': 'P-102', 'pump_3': 'P-103', 'generator': 'G-201'}.items():
         picture = np.zeros((512, 512, 4), np.uint8)
         picture[156:356, 6:506] = (40, 40, 40, 255)
         picture[166:346, 16:496] = (222, 230, 232, 255)
-        cv2.putText(picture, f'P-10{n}', (40, 302), cv2.FONT_HERSHEY_DUPLEX, 4.0, (35, 35, 35, 255), 14, cv2.LINE_AA)
-        cv2.imwrite(str(PACKAGE / f'textures/tag_pump_{n}.png'), picture)
+        cv2.putText(picture, text, (40, 302), cv2.FONT_HERSHEY_DUPLEX, 4.0, (35, 35, 35, 255), 14, cv2.LINE_AA)
+        cv2.imwrite(str(PACKAGE / f'textures/tag_{name}.png'), picture)
+    # Black band with the flow direction on the dark pipes, as in data/reference/A_modern. Square and clear around the band.
+    for name, tip in (('left', 60), ('right', 452)):
+        picture = np.zeros((512, 512, 4), np.uint8)
+        picture[212:300] = (30, 30, 30, 255)
+        text = 150 if name == 'left' else 60
+        cv2.putText(picture, 'FLOW', (text, 283), cv2.FONT_HERSHEY_DUPLEX, 2.2, (225, 235, 225, 255), 6, cv2.LINE_AA)
+        cv2.arrowedLine(picture, (tip + (70 if name == 'left' else -70), 256), (tip, 256), (90, 200, 60, 255), 12, cv2.LINE_AA, tipLength=0.45)
+        cv2.imwrite(str(PACKAGE / f'textures/label_flow_{name}.png'), picture)
 
 
 def strut():
@@ -216,6 +224,13 @@ def strut():
         y = round((k + 0.5) * 2048 / 22)
         cv2.line(picture, (32, y - 16), (32, y + 16), (38, 38, 38), 20, cv2.LINE_AA)
     write('strut_color.png', picture)
+
+
+def zinc():
+    """Zinc-coated steel: light grey with soft spots."""
+    noise = np.random.default_rng(112).normal(0, 1, (512, 512))
+    spots = [cv2.GaussianBlur(noise, (0, 0), s) * s for s in (3, 14)]
+    write('zinc_color.jpg', np.repeat((158 + 26 * spots[0] + 22 * spots[1])[:, :, None], 3, axis=2))
 
 
 def edge():
@@ -391,5 +406,7 @@ def room_shapes():
 
 
 if __name__ == '__main__':
-    wall(), floor(), base(), yard(), sky(), deck(), sign(), tags(), strut(), edge(), room_shapes()
+    wall(), floor(), base(), yard(), sky(), deck(), sign(), tags(), strut(), zinc(), edge(), room_shapes()
     block('pump_base.obj', 1.8, 0.75, 0.25)
+    block('generator_base.obj', 2.76, 1.12, 0.15)
+    block('pipe_foot.obj', 0.34, 0.34, 0.1637)

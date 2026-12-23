@@ -48,6 +48,10 @@
   <!-- Paint without a picture, for parts that nobody sees closely. -->
   <xacro:macro name="wall_plain"><xacro:plain colour="0.54 0.54 0.50"/></xacro:macro>
   <xacro:macro name="zinc_look"><xacro:plain colour="0.50 0.51 0.52" rough="0.5" metal="0.3"/></xacro:macro>
+  <xacro:macro name="zinc_post_look">
+    <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.3 0.3 0.3 1</specular>
+      <pbr><metal><albedo_map>${files}/textures/zinc_color.jpg</albedo_map><roughness>0.5</roughness><metalness>0.2</metalness></metal></pbr></material>
+  </xacro:macro>
   <!-- Steel with a row of slots, for a box of 4 cm wide and about 1.1 m long. -->
   <xacro:macro name="strut_look">
     <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.3 0.3 0.3 1</specular>

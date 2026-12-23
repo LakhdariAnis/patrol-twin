@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="wall_pipe_east">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>9.7222 1.3278 1.5778 0 0 0</pose>
+        <geometry><box><size>0.1556 6.6556 3.1556</size></box></geometry>
+      </collision>
+      <visual name="wall_pipe_east_1">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>model://ros2_car_description/meshes/pipes_metal.glb</uri><submesh><name>wall_pipe_east_1</name></submesh></mesh></geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

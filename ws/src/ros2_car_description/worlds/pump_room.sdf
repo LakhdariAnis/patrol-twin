@@ -2,7 +2,8 @@
 <!--
   "pump_room": 12 m (x) by 10 m (y), 4 m high: a floor, 4 walls with
   3 windows and a closed door, a steel ceiling with beams, an air duct and pipes,
-  6 lamps, and a row of 3 pumps with their pipes along the north wall.
+  6 lamps, a row of 3 pumps with their pipes along the north wall, a pipe island with
+  a generator in the middle, and pipes along the other walls.
   Outside: asphalt, a factory, a water tower, a sky photo and the sun.
   The world's zero is the robot's start, 2.2 m from the west wall and 2.0 m from the
   south wall. So the inside faces of the walls are at x = -2.2 and 9.8, y = -2.0 and 8.0.
@@ -234,8 +235,8 @@
     <!-- A steel post with a switch box in front of a pump. It crosses the lidar's height (0.68 m).
          box: model of the switch box; box_z: height of its zero, the end of its cable; turn: 180 when its cable
          leaves at the top. The cable goes down into the floor. -->
-    <xacro:macro name="switch_post" params="n x box box_z high turn:=0 y:=6.76">
-      <model name="pump_${n}_post"><static>true</static><pose>${x} ${y} 0 0 0 0</pose>
+    <xacro:macro name="switch_post" params="name x box box_z high turn:=0 y:=6.76">
+      <model name="${name}_post"><static>true</static><pose>${x} ${y} 0 0 0 0</pose>
         <link name="link">
           <collision name="collision"><pose>0 0 ${high / 2} 0 0 0</pose><geometry><box><size>0.041 0.041 ${high}</size></box></geometry></collision>
           <visual name="post"><pose>0 0 ${high / 2} 0 0 0</pose><geometry><box><size>0.041 0.041 ${high}</size></box></geometry><xacro:strut_look/></visual>
@@ -243,7 +244,7 @@
           <visual name="cable"><pose>0 -0.040 ${box_z / 2} 0 0 0</pose><geometry><cylinder><radius>0.011</radius><length>${box_z}</length></cylinder></geometry><xacro:zinc_look/></visual>
         </link>
       </model>
-      <xacro:put model="${box}" name="pump_${n}_switch" x="${x}" y="${y - 0.021}" z="${box_z}" roll="${turn}" yaw="-90"/>
+      <xacro:put model="${box}" name="${name}_switch" x="${x}" y="${y - 0.021}" z="${box_z}" roll="${turn}" yaw="-90"/>
     </xacro:macro>
 
     <xacro:pump_place n="1" x="0.5"/>
@@ -284,9 +285,9 @@
     <xacro:put model="power_box_closed" name="pump_2_box" x="3.26" y="7.94" z="1.0"/>
     <xacro:put model="power_box_closed" name="pump_3_box" x="5.76" y="7.94" z="1.0"/>
 
-    <xacro:switch_post n="1" x="1.25" box="cable_lightswitch_2" turn="180" box_z="0.72" high="1.05"/>
-    <xacro:switch_post n="2" x="3.85" box="cable_lightswitch" box_z="0.86" high="1.2"/>
-    <xacro:switch_post n="3" x="6.1" box="cable_lightswitch_2" turn="180" box_z="0.95" high="1.3"/>
+    <xacro:switch_post name="pump_1" x="1.25" box="cable_lightswitch_2" turn="180" box_z="0.72" high="1.05"/>
+    <xacro:switch_post name="pump_2" x="3.85" box="cable_lightswitch" box_z="0.86" high="1.2"/>
+    <xacro:switch_post name="pump_3" x="6.1" box="cable_lightswitch_2" turn="180" box_z="0.95" high="1.3"/>
 
     <xacro:picture name="pump_1_tag" file="tag_pump_1.png" size="0.3" x="-0.1" y="6.822" z="0.125" roll="90"/>
     <xacro:picture name="pump_2_tag" file="tag_pump_2.png" size="0.3" x="3.45" y="6.822" z="0.125" roll="90"/>
@@ -311,6 +312,116 @@
     <xacro:put model="pipe_metal_support" name="wall_pipe_holder_3" x="0.4" y="7.995" z="1.9" pitch="90"/>
     <xacro:put model="pipe_metal_support" name="wall_pipe_holder_4" x="-0.55" y="7.995" z="1.9" pitch="90"/>
     <xacro:put model="pipe_metal_support" name="wall_pipe_holder_5" x="-1.75" y="7.995" z="1.9" pitch="90"/>
+
+    <!-- The pipe island in the middle, x 1.2 to 5.4 and y 2.3 to 3.8, as in data/reference/B_blue/blue_tanks_side.jpg.
+         Its pipes are joined shapes in world coordinates: scripts/prepare_models.py (island_pipes and below).
+         The four heights of the pipes, 0.34, 0.70, 1.44 and 1.79 m, are LEVEL there: the second is at the lidar's height.
+         Can go missing: island_wheel_1 to 6, island_short_pipe, island_switch. -->
+    <model name="generator_base"><static>true</static><pose>2.945 3.25 0 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><pose>0 0 0.075 0 0 0</pose><geometry><box><size>2.76 1.12 0.15</size></box></geometry></collision>
+        <visual name="visual"><geometry><mesh><uri>${files}/meshes/generator_base.obj</uri></mesh></geometry><xacro:concrete_look/></visual>
+      </link>
+    </model>
+    <model name="island_foot"><static>true</static><pose>1.33 3.0748 0 0 0 0</pose>
+      <link name="link">
+        <collision name="collision"><pose>0 0 0.08 0 0 0</pose><geometry><box><size>0.34 0.34 0.16</size></box></geometry></collision>
+        <visual name="visual"><geometry><mesh><uri>${files}/meshes/pipe_foot.obj</uri></mesh></geometry><xacro:concrete_look/></visual>
+      </link>
+    </model>
+    <xacro:picture name="generator_tag" file="tag_generator.png" size="0.24" x="2.6" y="3.812" z="0.075" roll="90" yaw="180"/>
+    <xacro:picture name="generator_sign" file="sign_rotating_parts.png" size="0.13" x="3.3" y="3.812" z="0.075" roll="90" yaw="180"/>
+    <xacro:picture name="island_stain_1" file="oil_stain.png" size="0.55" x="1.8" y="2.35" z="0.004" yaw="70" rough="0.35"/>
+    <xacro:picture name="island_stain_2" file="oil_stain.png" size="0.4" x="2.8" y="2.3" z="0.004" yaw="250" rough="0.35"/>
+    <xacro:picture name="island_stain_3" file="oil_stain.png" size="0.6" x="5.1" y="3.15" z="0.004" yaw="160" rough="0.35"/>
+    <xacro:put model="generator" name="generator" x="2.945" y="3.25" z="0.15" yaw="90"/>
+    <xacro:put model="island_pipes" name="island_pipes" x="0" y="0" z="0"/>
+    <xacro:put model="island_north" name="island_north" x="0" y="0" z="0"/>
+    <xacro:put model="island_south" name="island_south" x="0" y="0" z="0"/>
+    <xacro:put model="island_hangers" name="island_hangers" x="0" y="0" z="0"/>
+    <xacro:put model="blue_valve_wheel" name="island_wheel_1" x="1.33" y="3.0748" z="1.0683" yaw="-90"/>
+    <xacro:put model="blue_valve_wheel" name="island_wheel_2" x="1.33" y="3.0748" z="2.1623" pitch="15"/>
+    <xacro:put model="blue_valve_wheel" name="island_wheel_3" x="2.85" y="2.55" z="0.3425" pitch="90"/>
+    <xacro:put model="blue_valve_wheel" name="island_wheel_4" x="3.75" y="2.55" z="0.7001" pitch="110"/>
+    <xacro:put model="blue_valve_wheel" name="island_wheel_5" x="2.75" y="2.55" z="1.4365" pitch="75"/>
+    <xacro:put model="blue_valve_wheel" name="island_wheel_6" x="2.2195" y="2.55" z="0.7001" pitch="100"/>
+    <xacro:put model="blue_straight_55cm" name="island_short_pipe" x="3.675" y="2.55" z="1.7941" pitch="90"/>
+
+    <!-- Wide steel posts behind the four pipes with an arm under each pipe, and a thin slotted post in front.
+         A clamp holds each pipe on its arm. -->
+    <xacro:macro name="floor_bolt" params="n x y z:=0.012">
+      <visual name="bolt_${n}"><cast_shadows>false</cast_shadows><pose>${x} ${y} ${z + 0.012} 0 0 0</pose><geometry><cylinder><radius>0.01</radius><length>0.024</length></cylinder></geometry><xacro:steel_look/></visual>
+    </xacro:macro>
+    <xacro:macro name="arm" params="n z">
+      <visual name="arm_${n}"><pose>0 -0.02 ${z - 0.09} 0 0 0</pose><geometry><box><size>0.041 0.36 0.041</size></box></geometry><xacro:zinc_post_look/></visual>
+      <visual name="clamp_${n}"><pose>0 0 ${z} 0 ${pi / 2} 0</pose><geometry><cylinder><radius>0.084</radius><length>0.03</length></cylinder></geometry><xacro:zinc_post_look/></visual>
+    </xacro:macro>
+    <!-- third: false when the third pipe has ended before this post. -->
+    <xacro:macro name="rack_post" params="n x third:=false">
+      <model name="island_rack_${n}"><static>true</static><pose>${x} 2.55 0 0 0 0</pose>
+        <link name="link">
+          <collision name="collision"><pose>0 0 1.05 0 0 0</pose><geometry><box><size>0.1 0.36 2.1</size></box></geometry></collision>
+          <visual name="wide_web"><pose>0 0.1 1.05 0 0 0</pose><geometry><box><size>0.12 0.008 2.1</size></box></geometry><xacro:zinc_post_look/></visual>
+          <visual name="wide_side_1"><pose>-0.056 0.125 1.05 0 0 0</pose><geometry><box><size>0.008 0.05 2.1</size></box></geometry><xacro:zinc_post_look/></visual>
+          <visual name="wide_side_2"><pose>0.056 0.125 1.05 0 0 0</pose><geometry><box><size>0.008 0.05 2.1</size></box></geometry><xacro:zinc_post_look/></visual>
+          <visual name="wide_foot"><pose>0 0.12 0.006 0 0 0</pose><geometry><box><size>0.2 0.14 0.012</size></box></geometry><xacro:zinc_post_look/></visual>
+          <visual name="front_low"><pose>-0.041 -0.13 0.525 0 0 0</pose><geometry><box><size>0.041 0.041 1.05</size></box></geometry><xacro:strut_look/></visual>
+          <visual name="front_high"><pose>-0.041 -0.13 1.575 0 0 0</pose><geometry><box><size>0.041 0.041 1.05</size></box></geometry><xacro:strut_look/></visual>
+          <visual name="front_foot"><pose>-0.041 -0.13 0.006 0 0 0</pose><geometry><box><size>0.12 0.12 0.012</size></box></geometry><xacro:zinc_post_look/></visual>
+          <xacro:floor_bolt n="1" x="-0.08" y="0.09"/>
+          <xacro:floor_bolt n="2" x="0.08" y="0.09"/>
+          <xacro:floor_bolt n="3" x="-0.085" y="-0.16"/>
+          <xacro:floor_bolt n="4" x="0.003" y="-0.16"/>
+          <xacro:arm n="1" z="0.3425"/>
+          <xacro:arm n="2" z="0.7001"/>
+          <xacro:if value="${third}"><xacro:arm n="3" z="1.4365"/></xacro:if>
+          <xacro:arm n="4" z="1.7941"/>
+        </link>
+      </model>
+    </xacro:macro>
+    <xacro:rack_post n="1" x="2.49" third="true"/>
+    <xacro:rack_post n="2" x="3.25"/>
+    <xacro:rack_post n="3" x="4.3"/>
+    <!-- Two cable pipes: down from the ceiling, over the posts and down to the switch box of the generator. -->
+    <xacro:macro name="cable_pipe" params="n y z">
+      <visual name="down_${n}"><pose>${1.75 - n * 0.06} ${y} ${(z + ceiling_z) / 2} 0 0 0</pose><geometry><cylinder><radius>0.012</radius><length>${ceiling_z - z}</length></cylinder></geometry><xacro:zinc_look/></visual>
+      <visual name="along_${n}"><pose>${(1.75 - n * 0.06 + 4.75) / 2} ${y} ${z} 0 ${pi / 2} 0</pose><geometry><cylinder><radius>0.012</radius><length>${3.0 + n * 0.06}</length></cylinder></geometry><xacro:zinc_look/></visual>
+      <visual name="corner_${n}_a"><pose>${1.75 - n * 0.06} ${y} ${z} 0 0 0</pose><geometry><sphere><radius>0.016</radius></sphere></geometry><xacro:zinc_look/></visual>
+      <visual name="corner_${n}_b"><pose>4.75 ${y} ${z} 0 0 0</pose><geometry><sphere><radius>0.016</radius></sphere></geometry><xacro:zinc_look/></visual>
+      <visual name="across_${n}"><pose>4.75 ${(y + 3.55) / 2} ${z} ${pi / 2} 0 0</pose><geometry><cylinder><radius>0.012</radius><length>${3.55 - y}</length></cylinder></geometry><xacro:zinc_look/></visual>
+    </xacro:macro>
+    <model name="island_cables"><static>true</static>
+      <link name="link">
+        <xacro:cable_pipe n="1" y="2.42" z="2.112"/>
+        <xacro:cable_pipe n="2" y="2.47" z="2.112"/>
+        <visual name="to_box"><pose>4.75 3.55 1.65 0 0 0</pose><geometry><cylinder><radius>0.012</radius><length>0.93</length></cylinder></geometry><xacro:zinc_look/></visual>
+      </link>
+    </model>
+    <model name="island_rods"><static>true</static>
+      <link name="link">
+        <xacro:rod name="rod_1" x="1.33" y="4.1" low="3.09" high="${ceiling_z}"/>
+        <xacro:rod name="rod_2" x="1.33" y="5.7" low="3.09" high="${ceiling_z}"/>
+        <xacro:rod name="rod_3" x="1.33" y="7.35" low="3.09" high="${ceiling_z}"/>
+        <xacro:rod name="rod_4" x="5.25" y="1.2" low="3.09" high="${ceiling_z}"/>
+        <xacro:rod name="rod_5" x="5.25" y="-1.2" low="3.09" high="${ceiling_z}"/>
+      </link>
+    </model>
+    <xacro:switch_post name="island" x="4.75" y="3.55" box="cable_lightswitch" box_z="0.86" high="1.2"/>
+
+    <!-- Pipes along the other walls, as in data/reference/A_modern/pumps_and_pipes.jpg: each comes out of the floor or
+         a wall and leaves through the ceiling, the floor or a wall. Shapes in world coordinates: WALL_LINES in prepare_models.py. -->
+    <xacro:put model="wall_pipe_west" name="wall_pipe_west" x="0" y="0" z="0"/>
+    <xacro:put model="wall_pipe_west_white" name="wall_pipe_west_white" x="0" y="0" z="0"/>
+    <xacro:put model="wall_pipe_south" name="wall_pipe_south" x="0" y="0" z="0"/>
+    <xacro:put model="wall_pipe_south_white" name="wall_pipe_south_white" x="0" y="0" z="0"/>
+    <xacro:put model="wall_pipe_east" name="wall_pipe_east" x="0" y="0" z="0"/>
+    <xacro:put model="wall_pipe_east_white" name="wall_pipe_east_white" x="0" y="0" z="0"/>
+    <xacro:put model="pipe_metal_valve_large" name="wall_valve_west" x="-2.1" y="1.4" z="0.9" yaw="90"/>
+    <xacro:put model="pipe_metal_valve_large" name="wall_valve_south" x="6.8" y="-1.9" z="0.9" yaw="180"/>
+    <xacro:put model="pipe_metal_valve_large" name="wall_valve_east" x="9.7" y="4.6" z="0.8" yaw="-90"/>
+    <xacro:picture name="flow_label_west" file="label_flow_right.png" size="0.42" x="-2.048" y="3.6" z="2.4" roll="90" yaw="90"/>
+    <xacro:picture name="flow_label_south" file="label_flow_right.png" size="0.42" x="3.1" y="-1.848" z="2.4" roll="90" yaw="180"/>
+    <xacro:picture name="flow_label_north" file="label_flow_left.png" size="0.42" x="0.1" y="7.843" z="1.9" roll="90"/>
 
   </world>
 </sdf>

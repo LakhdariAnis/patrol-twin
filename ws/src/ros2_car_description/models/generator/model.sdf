@@ -4,12 +4,12 @@
     <static>true</static>
     <link name="link">
       <collision name="collision">
-        <pose>0.0000 0.0000 0.4894 0 0 0</pose>
-        <geometry><box><size>1.4721 3.5842 0.9788</size></box></geometry>
+        <pose>0.0000 0.0000 0.3670 0 0 0</pose>
+        <geometry><box><size>1.1041 2.6882 0.7341</size></box></geometry>
       </collision>
       <visual name="visual">
-        <pose>-0.2213 -0.8202 0.0130 0 0 0</pose>
-        <geometry><mesh><uri>meshes/generator.glb</uri><scale>0.32 0.32 0.32</scale></mesh></geometry>
+        <pose>-0.1660 -0.6151 0.0098 0 0 0</pose>
+        <geometry><mesh><uri>meshes/generator.glb</uri><scale>0.24 0.24 0.24</scale></mesh></geometry>
       </visual>
     </link>
   </model>

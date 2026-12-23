@@ -35,7 +35,7 @@ All in `ws/src/ros2_car_description/textures/`, made from 1k downloads. `wall_a_
 | `yard_color.jpg`, `yard_normal.jpg`, `yard_rough.jpg`, the asphalt outside, brightness changed | https://polyhaven.com/a/asphalt_02 | CC0 1.0 |
 | `yard_sky.jpg`, the sky: the upper part of the 4k HDR, turned into a normal picture | https://polyhaven.com/a/abandoned_tank_farm_03 | CC0 1.0 |
 | `deck_color.jpg`, the steel sheet of the ceiling: stains of `white_plaster_02` in light grey | see above | CC0 1.0 |
-| `tag_pump_*.png` and `strut_color.png`: drawn by `scripts/make_look.py`, no third-party picture | - | - |
+| `tag_*.png`, `label_flow_*.png`, `zinc_color.jpg` and `strut_color.png`: drawn by `scripts/make_look.py`, no third-party picture | - | - |
 | `sign_rotating_parts.png`: "Sign016", its edge cut out | https://ambientcg.com/a/Sign016 | CC0 1.0 |
 | `boiler_room.dds` and `boiler_room_dim.dds`, the picture seen in the water and the oil: made with `scripts/make_reflection.py` from the 1k HDR | https://polyhaven.com/a/boiler_room | CC0 1.0 |
 | `oil_stain.png`: `Horror_Stain_04-512x512.png` from the "Horror Texture Pack" by Screaming Brain Studios, saved with 8 bits per colour | https://opengameart.org/content/horror-texture-pack | CC0 1.0 |
@@ -47,11 +47,13 @@ In `ws/src/ros2_car_description/models/`, made by `scripts/prepare_models.py`: m
 | Model | Source | Licence |
 |---|---|---|
 | `pump` | "Pump" by Ian Chen, Open Robotics, its colours made darker and duller: https://app.gazebosim.org/OpenRobotics/fuel/models/Pump | CC BY 4.0 |
-| `generator` | "Generator" by Cole Biesemeyer, Open Robotics, made smaller (0.32 of its size): https://app.gazebosim.org/OpenRobotics/fuel/models/Generator | CC BY 4.0 |
+| `generator` | "Generator" by Cole Biesemeyer, Open Robotics, made smaller (0.24 of its size) and painted blue: https://app.gazebosim.org/OpenRobotics/fuel/models/Generator | CC BY 4.0 |
 | `valve` | "Valve", Open Robotics, made half as big: https://app.gazebosim.org/OpenRobotics/fuel/models/Valve | CC0 1.0 |
 | `console` | "Control Console" by Nate Koenig and Cole Biesemeyer, Open Robotics: https://app.gazebosim.org/OpenRobotics/fuel/models/Control%20Console | CC0 1.0 |
 | `pipe_metal_*` and `pipe_pvc_*`, single pieces (`meshes/pipes_metal.glb`, `meshes/pipes_pvc.glb`) | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
 | `pump_row_outlet`, `pump_row_inlet`, `pump_row_big_pipe`, pieces of `blue_*` put together | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 1.0 |
+| `island_pipes`, `island_north`, `island_south`, pieces of `blue_*` put together | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 1.0 |
+| `island_hangers` and `wall_pipe_*`, pieces put together | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
 | `pump_row_hangers` and `pump_row_posts`, pieces put together | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
 | `pump_cables` and `wall_cables`, pieces of `cable_*` put together | https://polyhaven.com/a/modular_electric_cables | CC0 1.0 |
 | `pump_cover` (repainted yellow) and `pump_fan_cover` (repainted blue), single pieces in another size | https://polyhaven.com/a/modular_airduct_circular_01 | CC0 1.0 |
