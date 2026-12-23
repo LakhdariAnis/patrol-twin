@@ -1,0 +1,8 @@
+{
+ "note": "Simulation. True changes of the old garage recording patrol_change, in Gazebo world metres. Source: ros2_car apply_changes_308.sh (new places) and garage.sdf (old places). Only for scoring.",
+ "changes": [
+  {"name": "crate_1 moved", "type": "appeared", "xy": [-1.05, -4.12], "old_xy": [-1.05, -5.62]},
+  {"name": "fire_extinguisher removed", "type": "gone", "xy": [2.75, 1.7]},
+  {"name": "pallet_new added", "type": "appeared", "xy": [1.2, -0.9]}
+ ]
+}
