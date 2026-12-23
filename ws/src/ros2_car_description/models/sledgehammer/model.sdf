@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="sledgehammer">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>0.0000 0.0000 0.0452 0 0 0</pose>
+        <geometry><box><size>0.2085 1.0056 0.0905</size></box></geometry>
+      </collision>
+      <visual name="visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/sledgehammer.glb</uri></mesh></geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

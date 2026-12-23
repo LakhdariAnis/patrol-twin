@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="barrel_blue_steel">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>0.0000 -0.0000 0.4652 0 0 0</pose>
+        <geometry><cylinder><radius>0.3193</radius><length>0.9305</length></cylinder></geometry>
+      </collision>
+      <visual name="visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/barrel_blue_steel.glb</uri></mesh></geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>

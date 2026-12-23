@@ -54,9 +54,19 @@ Try lamps, puddles and walls in a separate test room, `worlds/test_look.sdf`. It
 ./scripts/test_look.sh 4_soft shots    # only the pictures
 ```
 
+Look at all machine models, with their names, and measure the GPU memory. The pictures land in `ws/data/models/`:
+
+```
+python3 scripts/test_models.py         # checks size, collision shape and credits
+./scripts/show_models.sh               # about 1 minute; add `shots` for only the pictures
+```
+
+The models are already in the repository. To make them again from the downloads (needs Blender 5.3 and `data/candidates/`, which is not in the repository): `python3 scripts/get_2k_models.py`, then `blender -b --python-exit-code 1 -P scripts/prepare_models.py`.
+
 ## What is where
 
 - `ws/src/ros2_car_description`: the robot and the room (`worlds/pump_room.sdf`, its route in `pump_room.yaml`)
+- `ws/src/ros2_car_description/models`: the machines, pipe pieces, furniture and tools, not placed in the room yet
 - `ws/src/ros2_car_bringup`: launch files, settings and scripts
 - `config/`: the quality modes and the detector's settings
 - `gs/`: the 3D map and the change detectors, tried on older recordings

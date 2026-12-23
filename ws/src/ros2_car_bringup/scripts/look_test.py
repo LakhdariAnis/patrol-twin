@@ -55,10 +55,9 @@ def write_world(setting, source, target):
     for old in [e for e in world if e.tag == 'light' or e.get('name', '').startswith('lamp_')]:
         world.remove(old)
     world.extend(lights(setting))
-    if os.path.isdir(os.path.expanduser('~/ws/build/test_look/Pump')):  # something that makes a shadow
-        for i, x in enumerate((2.6, 5.0)):
-            world.append(ET.fromstring(f'<include><uri>model://Pump</uri><name>pump_{i}</name>'
-                                       f'<pose>{x} 6.6 0 0 0 0.4</pose></include>'))
+    for i, x in enumerate((2.6, 5.0)):  # something that makes a shadow
+        world.append(ET.fromstring(f'<include><uri>model://ros2_car_description/models/pump</uri>'
+                                   f'<name>pump_{i}</name><pose>{x} 6.6 0 0 0 0.4</pose></include>'))
     tree.write(target)
 
 

@@ -9,14 +9,10 @@ cd "$(dirname "$0")/.."
 setting=${1:?Usage: ./scripts/test_look.sh <setting> [shots]}
 [ -f ws/install/setup.bash ] || { echo "Build first: ./run.sh colcon build --symlink-install" >&2; exit 1; }
 source scripts/gpu_memory.sh
-# The pump is only there to throw a shadow. It is a candidate, not in the repository.
-mkdir -p ws/build/test_look
-[ -d data/candidates/fuel/Pump ] && cp -r data/candidates/fuel/Pump ws/build/test_look/
 
 status=0
 ./run.sh bash -c '
   source /opt/ros/jazzy/setup.bash && source ~/ws/install/setup.bash
-  export GZ_SIM_RESOURCE_PATH=$GZ_SIM_RESOURCE_PATH:$HOME/ws/build/test_look
   setting=$1 out=$HOME/ws/data/test_look/$1
   bin=~/ws/install/ros2_car_bringup/lib/ros2_car_bringup
   worlds=~/ws/install/ros2_car_description/share/ros2_car_description/worlds
