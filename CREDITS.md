@@ -22,21 +22,21 @@ Copied from the project ros2_car, with its credits.
 
 ## Room
 
-All in `ws/src/ros2_car_description/textures/`, made from 1k downloads. `wall_a_*`, `wall_b_*`, `wall_normal`, `floor_a_*`, `floor_b_*`, `base_concrete_*`, `yard_*`, `deck_color`, `edge_shade` (computed, no source) and the sign are made by `scripts/make_look.py`.
+All in `ws/src/ros2_car_description/textures/`, made from 1k downloads. `wall_*`, `floor_*`, `base_concrete_*`, `yard_*`, `deck_color`, `edge_shade` (computed, no source) and the sign are made by `scripts/make_look.py`.
 
 | What | Source | Licence |
 |---|---|---|
 | `concrete_floor_worn_001_*.jpg` | https://polyhaven.com/a/concrete_floor_worn_001 | CC0 1.0 |
 | `white_plaster_02_*.jpg` | https://polyhaven.com/a/white_plaster_02 | CC0 1.0 |
 | `painted_worn_brick_*.jpg`, the colour picture made paler | https://polyhaven.com/a/painted_worn_brick | CC0 1.0 |
-| `wall_a_*.jpg`, `wall_b_*.jpg` and `wall_normal.jpg`: the blocks of "Tiles010", repainted, with stains and marks from `white_plaster_02` and `painted_worn_brick` | https://ambientcg.com/a/Tiles010 | CC0 1.0 |
-| `floor_a_*.jpg` and `floor_b_*.jpg`: `concrete_floor_worn_001`, lighter and smoother, with stains from `white_plaster_02` and saw cuts | see above | CC0 1.0 |
-| `base_concrete_color.jpg`: `white_plaster_02`, greyer | see above | CC0 1.0 |
+| `wall_0_color.jpg` to `wall_9_color.jpg`, `wall_a_rough.jpg`, `wall_b_rough.jpg` and `wall_normal.jpg`: the blocks of "Tiles010", repainted, with stains and marks from `white_plaster_02` and `painted_worn_brick`; the dirt is drawn by the script | https://ambientcg.com/a/Tiles010 | CC0 1.0 |
+| `floor_0_color.jpg` to `floor_8_color.jpg`, `floor_a_*.jpg` and `floor_b_*.jpg`: `concrete_floor_worn_001`, lighter and smoother, with stains from `white_plaster_02` and saw cuts; the dirt is drawn by the script | see above | CC0 1.0 |
+| `base_concrete_color.jpg`: `white_plaster_02`, greyer; the dirt is drawn by the script | see above | CC0 1.0 |
 | `yard_color.jpg`, `yard_normal.jpg`, `yard_rough.jpg`, the asphalt outside, brightness changed | https://polyhaven.com/a/asphalt_02 | CC0 1.0 |
 | `yard_sky.jpg`, the sky: the upper part of the 4k HDR, turned into a normal picture | https://polyhaven.com/a/abandoned_tank_farm_03 | CC0 1.0 |
 | `deck_color.jpg`, the steel sheet of the ceiling: stains of `white_plaster_02` in light grey | see above | CC0 1.0 |
 | `tag_*.png`, `label_flow_*.png`, `zinc_color.jpg` and `strut_color.png`: drawn by `scripts/make_look.py`, no third-party picture | - | - |
-| `tank_label.png` and `floor_dirt.png`: drawn by `scripts/make_look.py`, no third-party picture | - | - |
+| `tank_label.png`: drawn by `scripts/make_look.py`, no third-party picture | - | - |
 | `tank_plastic.jpg`: stains of `white_plaster_02` in cream | see above | CC0 1.0 |
 | `sign_flammable.png`: ISO 7010 W021, made with `rsvg-convert` from the SVG file | https://commons.wikimedia.org/wiki/File:ISO_7010_W021.svg | Public domain, as the file page says |
 | `sign_electricity.png`: ISO 7010 W012, made with `rsvg-convert` from the SVG file | https://commons.wikimedia.org/wiki/File:ISO_7010_W012.svg | Public domain, as the file page says |

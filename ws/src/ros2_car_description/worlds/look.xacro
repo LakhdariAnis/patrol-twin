@@ -15,18 +15,20 @@
   <xacro:property name="ceiling_z" value="4.0"/>
   <xacro:property name="sun_intensity" value="3"/>
 
-  <xacro:macro name="textured" params="name normal shine:=0.2">
+  <xacro:macro name="textured" params="colour name normal shine:=0.2">
     <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>${shine} ${shine} ${shine} 1</specular>
       <pbr><metal>
-        <albedo_map>${files}/textures/${name}_color.jpg</albedo_map>
+        <albedo_map>${files}/textures/${colour}_color.jpg</albedo_map>
         <normal_map>${files}/textures/${normal}_normal.jpg</normal_map>
         <roughness_map>${files}/textures/${name}_rough.jpg</roughness_map><metalness>0</metalness>
       </metal></pbr></material>
   </xacro:macro>
 
-  <!-- Wall and floor have two versions, a and b, that take turns, so no pattern repeats. -->
-  <xacro:macro name="wall_look" params="version"><xacro:textured name="wall_${version}" normal="wall"/></xacro:macro>
-  <xacro:macro name="floor_look" params="version"><xacro:textured name="floor_${version}" normal="floor_${version}" shine="0.4"/></xacro:macro>
+  <!-- Every piece n of wall and floor has its own colour picture with its own dirt. The shine and the bumps
+       have two versions, a and b, that take turns. -->
+  <xacro:macro name="wall_look" params="n"><xacro:textured colour="wall_${n}" name="wall_${'ab'[n % 2]}" normal="wall"/></xacro:macro>
+  <xacro:macro name="floor_look" params="n"><xacro:property name="version" value="${'ab'[(n % 3 + n // 3) % 2]}"/>
+    <xacro:textured colour="floor_${n}" name="floor_${version}" normal="floor_${version}" shine="0.4"/></xacro:macro>
   <xacro:macro name="skirting_look"><xacro:plain colour="0.12 0.13 0.14" rough="0.6"/></xacro:macro>
 
   <xacro:macro name="edge_look">
@@ -70,7 +72,7 @@
     <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.1 0.1 0.1 1</specular>
       <pbr><metal><albedo_map>${files}/textures/deck_color.jpg</albedo_map><roughness>0.7</roughness><metalness>0</metalness></metal></pbr></material>
   </xacro:macro>
-  <xacro:macro name="yard_look"><xacro:textured name="yard" normal="yard" shine="0.1"/></xacro:macro>
+  <xacro:macro name="yard_look"><xacro:textured colour="yard" name="yard" normal="yard" shine="0.1"/></xacro:macro>
   <!-- The sky shines by itself: no lamp or sun changes it. -->
   <xacro:macro name="sky_look">
     <material><ambient>0 0 0 1</ambient><diffuse>0 0 0 1</diffuse><specular>0 0 0 1</specular><emissive>1 1 1 1</emissive>
