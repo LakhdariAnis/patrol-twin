@@ -1,26 +1,45 @@
 """Start Gazebo with a world and put the car in it. gui:=false runs without a window.
 
+quality:=low|high picks the camera settings and the shadows from config/quality.yaml.
 world:= picks another file in worlds/; the default is the pump room.
 x:=, y:=, yaw:= set where the car starts (default: the world origin).
 """
 import os
+import tempfile
+import xml.etree.ElementTree as ET
 
+import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, ExecuteProcess
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction
 from launch.conditions import IfCondition
-from launch.substitutions import Command, LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import Command, LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
 
+def start_world(context):
+    """Start Gazebo with the world file, without its shadows when the quality mode says so."""
+    with open(os.path.expanduser('~/config/quality.yaml')) as f:
+        settings = yaml.safe_load(f)[LaunchConfiguration('quality').perform(context)]
+    path = os.path.join(get_package_share_directory('ros2_car_description'), 'worlds',
+                        LaunchConfiguration('world').perform(context) + '.sdf')
+    if not settings['shadows']:
+        world = ET.parse(path)
+        for tag in (*world.iter('cast_shadows'), *world.iter('shadows')):
+            tag.text = 'false'
+        path = os.path.join(tempfile.mkdtemp(), os.path.basename(path))
+        world.write(path)
+    # -r starts the simulation running; -s runs only the simulation "server".
+    return [ExecuteProcess(cmd=['gz', 'sim', '-r', '-s', path], output='screen')]
+
+
 def generate_launch_description():
     world_name = LaunchConfiguration('world')
-    world = PathJoinSubstitution([get_package_share_directory('ros2_car_description'),
-                                  'worlds', [world_name, '.sdf']])
+    quality = LaunchConfiguration('quality')
     model = os.path.join(get_package_share_directory('ros2_car_description'),
                          'urdf', 'ros2_car.urdf.xacro')
-    robot_description = ParameterValue(Command(['xacro ', model]), value_type=str)
+    robot_description = ParameterValue(Command(['xacro ', model, ' quality:=', quality]), value_type=str)
     bridge = os.path.join(get_package_share_directory('ros2_car_bringup'),
                           'config', 'bridge.yaml')
     rviz_config = os.path.join(get_package_share_directory('ros2_car_bringup'),
@@ -32,6 +51,8 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('world', default_value='pump_room',
                               description='world file name in worlds/, without .sdf'),
+        DeclareLaunchArgument('quality', default_value='low', choices=['low', 'high'],
+                              description='low = fast, for checks; high = for all we record or show'),
         DeclareLaunchArgument('gui', default_value='true',
                               description='false = no Gazebo window'),
         DeclareLaunchArgument('x', default_value='0.0', description='car start x in the world (m)'),
@@ -39,8 +60,11 @@ def generate_launch_description():
         DeclareLaunchArgument('yaw', default_value='0.0', description='car start heading (rad)'),
         DeclareLaunchArgument('rviz', default_value='false',
                               description='true = also open RViz with the sensor view'),
-        # -r starts the simulation running; -s runs only the simulation "server".
-        ExecuteProcess(cmd=['gz', 'sim', '-r', '-s', world], output='screen'),
+        OpaqueFunction(function=start_world),
+        # Tells the recorders which mode runs, so every recording can save it.
+        ExecuteProcess(cmd=['ros2', 'topic', 'pub', '--rate', '0.2',
+                            '--qos-durability', 'transient_local', '--qos-reliability', 'reliable',
+                            '/quality', 'std_msgs/msg/String', ['{data: ', quality, '}']]),
         # The window (-g) is a separate program, so if it crashes the simulation
         # keeps running.
         ExecuteProcess(cmd=['gz', 'sim', '-g'],
