@@ -16,7 +16,8 @@ from collections import defaultdict
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / 'ws/src/ros2_car_description'
 SMALLEST, LARGEST = 0.05, 4.0  # m, longest side
-BUILDING = {'ceiling_pipes', 'duct', 'duct_outlets', 'factory', 'water_tower'}
+BUILDING = {'ceiling_pipes', 'duct', 'duct_outlets', 'factory', 'water_tower', 'pump_row_outlet', 'pump_row_inlet', 'pump_row_big_pipe',
+            'pump_row_hangers', 'pump_row_posts', 'wall_cables'}
 SLACK = 0.02  # m, how far the collision shape may differ from the mesh
 
 
@@ -103,7 +104,8 @@ def check(folder, credited):
 
 
 def main():
-    credited = re.findall(r'`([\w*]+)`', CREDITS.split('## Machines, furniture and tools')[1])
+    # A star alone explains the table; it would accept every model.
+    credited = [n for n in re.findall(r'`([\w*]+)`', CREDITS.split('## Machines, furniture and tools')[1]) if n != '*']
     folders = sorted(p for p in (PACKAGE / 'models').iterdir() if p.is_dir())
     bad = 0
     for folder in folders:

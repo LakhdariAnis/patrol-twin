@@ -2,7 +2,7 @@
 
 A robot that patrols a simulated room and finds unusual changes. Simulation only: there is no real robot. Work in progress.
 
-What runs today: the robot stands in a 12 x 10 m room and drives a scripted route, with a camera, a depth camera, a lidar and an IMU. The room is a closed hall: walls, floor, three windows with glass and a view, a closed door, and a steel ceiling with beams, an air duct, pipes and lamps. One corner is finished, with a pump and its pipes; the rest is still empty. It does not patrol by itself yet.
+What runs today: the robot stands in a 12 x 10 m room and drives a scripted route, with a camera, a depth camera, a lidar and an IMU. The room is a closed hall: walls, floor, three windows with glass and a view, a closed door, and a steel ceiling with beams, an air duct, pipes and lamps. A row of 3 pumps with their pipes and valves stands along the north wall; the rest is still empty. It does not patrol by itself yet.
 
 ## Start it
 
@@ -64,7 +64,13 @@ python3 scripts/test_models.py         # checks size, collision shape and credit
 Take pictures of the pump room at any spot, with the robot's camera in high quality (x, y in metres, heading in degrees). They land in `ws/data/room/<name>/`:
 
 ```
-./scripts/room_shots.sh corner photo:2.9,5.4,142
+./scripts/room_shots.sh row photo:6.2,4.0,115
+```
+
+Check that nothing stands closer than 0.9 m to the patrol route. It reads the world file, so Gazebo does not need to run:
+
+```
+./run.sh bash -c 'source ~/ws/install/setup.bash && ros2 run ros2_car_bringup check_route.py'
 ```
 
 The look of the whole room is in `ws/src/ros2_car_description/worlds/look.xacro` (lamps, light, materials) and at the top of `scripts/make_look.py` (colours, block size). The room size, the windows and the door are in `worlds/pump_room.yaml`; the collision boxes, the roof, the duct, the pipes and the lamps in `pump_room.sdf` do not follow them. After a change in `make_look.py` or the yaml, make the pictures again (needs `data/candidates/`) and build:

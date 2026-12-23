@@ -47,6 +47,14 @@
   </xacro:macro>
   <!-- Paint without a picture, for parts that nobody sees closely. -->
   <xacro:macro name="wall_plain"><xacro:plain colour="0.54 0.54 0.50"/></xacro:macro>
+  <xacro:macro name="zinc_look"><xacro:plain colour="0.50 0.51 0.52" rough="0.5" metal="0.3"/></xacro:macro>
+  <!-- Steel with a row of slots, for a box of 4 cm wide and about 1.1 m long. -->
+  <xacro:macro name="strut_look">
+    <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.3 0.3 0.3 1</specular>
+      <pbr><metal><albedo_map>${files}/textures/strut_color.png</albedo_map><roughness>0.5</roughness><metalness>0.2</metalness></metal></pbr></material>
+  </xacro:macro>
+  <!-- The blue of the pipes, for small plain parts. -->
+  <xacro:macro name="blue_paint"><xacro:plain colour="0.02 0.16 0.36" rough="0.35"/></xacro:macro>
   <xacro:macro name="steel_look"><xacro:plain colour="0.35 0.36 0.37" rough="0.45" metal="0.8"/></xacro:macro>
 
   <!-- Gazebo has no light that bounces off the floor. The small own glow ("emissive") stands for it. -->

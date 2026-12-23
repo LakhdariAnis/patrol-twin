@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="pump_row_big_pipe">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>2.3114 7.4500 1.1397 0 0 0</pose>
+        <geometry><box><size>9.0240 0.2579 2.2794</size></box></geometry>
+      </collision>
+      <visual name="pump_row_big_pipe_1">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>model://ros2_car_description/meshes/pipes_blue.glb</uri><submesh><name>pump_row_big_pipe_1</name></submesh></mesh></geometry>
+      </visual>
+      <visual name="pump_row_big_pipe_2">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>model://ros2_car_description/meshes/pipes_blue.glb</uri><submesh><name>pump_row_big_pipe_2</name></submesh></mesh></geometry>
+      </visual>
+    </link>
+  </model>
+</sdf>
