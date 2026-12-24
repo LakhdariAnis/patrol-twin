@@ -360,7 +360,7 @@
     <xacro:put model="blue_valve_wheel" name="island_wheel_4" x="3.75" y="2.55" z="0.7001" pitch="110"/>
     <xacro:put model="blue_valve_wheel" name="island_wheel_5" x="2.75" y="2.55" z="1.4365" pitch="75"/>
     <xacro:put model="blue_valve_wheel" name="island_wheel_6" x="2.2195" y="2.55" z="0.7001" pitch="100"/>
-    <xacro:put model="blue_straight_55cm" name="island_short_pipe" x="3.675" y="2.55" z="1.7941" pitch="90"/>
+    <xacro:put model="blue_straight_55cm_lying" name="island_short_pipe" x="3.675" y="2.55" z="1.7941" pitch="90"/>
 
     <!-- Wide steel posts behind the four pipes with an arm under each pipe, and a thin slotted post in front.
          A clamp holds each pipe on its arm. -->
@@ -381,7 +381,7 @@
           <visual name="wide_side_2"><pose>0.056 0.125 1.05 0 0 0</pose><geometry><box><size>0.008 0.05 2.1</size></box></geometry><xacro:zinc_post_look/></visual>
           <visual name="wide_foot"><pose>0 0.12 0.006 0 0 0</pose><geometry><box><size>0.2 0.14 0.012</size></box></geometry><xacro:zinc_post_look/></visual>
           <visual name="front_low"><pose>-0.041 -0.13 0.525 0 0 0</pose><geometry><box><size>0.041 0.041 1.05</size></box></geometry><xacro:strut_look/></visual>
-          <visual name="front_high"><pose>-0.041 -0.13 1.575 0 0 0</pose><geometry><box><size>0.041 0.041 1.05</size></box></geometry><xacro:strut_look/></visual>
+          <visual name="front_high"><pose>-0.041 -0.13 1.575 0 0 0</pose><geometry><box><size>0.041 0.041 1.05</size></box></geometry><xacro:strut_look file="strut_clean_color"/></visual>
           <visual name="front_foot"><pose>-0.041 -0.13 0.006 0 0 0</pose><geometry><box><size>0.12 0.12 0.012</size></box></geometry><xacro:zinc_post_look/></visual>
           <xacro:floor_bolt n="1" x="-0.08" y="0.09"/>
           <xacro:floor_bolt n="2" x="0.08" y="0.09"/>
@@ -482,7 +482,7 @@
       </link>
     </model>
     <xacro:macro name="tank_place" params="n y">
-      <xacro:put model="tank" name="tank_${n}" x="-1.6" y="${y}" z="0.1" yaw="90"/>
+      <xacro:put model="${'tank' if n == 1 else 'tank_2'}" name="tank_${n}" x="-1.6" y="${y}" z="0.1" yaw="90"/>
       <xacro:put model="tank_fittings" name="tank_${n}_fittings" x="-1.6" y="${y}" z="0.1" yaw="90"/>
       <xacro:picture name="tank_${n}_tag" file="tag_tank_${n}.png" size="0.2" x="-0.948" y="${y}" z="0.05" roll="90" yaw="90"/>
     </xacro:macro>

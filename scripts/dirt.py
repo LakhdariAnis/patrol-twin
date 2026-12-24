@@ -1,0 +1,188 @@
+"""Colours of dirt and rust, and painting them on a model at the place in the room where they start.
+
+make_look.py uses the colours. prepare_models.py uses the rest, inside Blender (numpy, no OpenCV).
+A `Places` says for every pixel of a model's picture where on the model it lies. Everything is dry and dull.
+"""
+import numpy as np
+
+# Red green blue, 0 to 255. The first four are also on the walls and the floor.
+GRIME = (82, 74, 64)        # dark greasy dirt: low on the walls, where people walk, in narrow corners
+DUST = (170, 162, 147)      # grey dust that nobody sweeps up
+EARTH = (110, 91, 71)       # brown dried dirt: runs, old stains, patches at the bases
+BARE = (148, 145, 138)      # the wall where the paint is gone
+RUST = (118, 68, 38)        # steel that lost its paint
+OIL = (38, 33, 28)          # old oil with dust in it, below the seals of the pumps
+# How much of the paint they cover at most, 0 to 1. One picture is on many copies, so these stay soft.
+PUMP_DIRT = {'dust': 0.50, 'grime': 0.55, 'rust': 0.80, 'oil': 0.80}
+PIPE_DIRT = {'dust': 0.62, 'rust': 0.85, 'run': 0.60, 'joint': 0.85}
+GENERATOR_DIRT = {'dust': 0.50, 'grime': 0.50, 'rust': 0.70, 'mark': 0.90}
+
+
+def noise(points, size, seed):
+    """Soft random blobs of about this size in m, average 0, spread 1. Follows the shape, so it has no seams."""
+    at = np.asarray(points, np.float32) / size
+    cell = np.floor(at).astype(np.int64)
+    part = at - cell
+    part = part * part * (3 - 2 * part)
+    table = np.random.default_rng(seed).normal(size=4096).astype(np.float32)
+    total = np.zeros(at.shape[:-1], np.float32)
+    for corner in np.ndindex(2, 2, 2):
+        c = cell + corner
+        much = np.where(corner, part, 1 - part).prod(axis=-1)
+        total += much * table[(c[..., 0] * 73856093 ^ c[..., 1] * 19349663 ^ c[..., 2] * 83492791) & 4095]
+    return total / 0.56
+
+
+def cover(picture, layers):
+    """Paint the layers (how much: 0 to 1 per pixel, colour) over a picture of 0 to 1, one after the other."""
+    for much, colour in layers:
+        much = np.clip(much, 0, 0.95)[..., None]
+        picture = picture * (1 - much) + much * np.array(colour, np.float32) / 255
+    return picture
+
+
+class Places:
+    """For each pixel of a square picture: its place on the model (m), the direction it looks to, and if it is used."""
+
+    def __init__(self, triangles, uvs, size):
+        """triangles: n x 3 corners x 3. uvs: n x 3 corners x 2. Row 0 is the bottom of the picture, as in Blender."""
+        self.spot = np.zeros((size, size, 3), np.float32)
+        self.normal = np.zeros((size, size, 3), np.float32)
+        self.used = np.zeros((size, size), bool)
+        self.triangles = triangles
+        for corners, uv in zip(triangles, uvs):
+            a, b, c = (uv - np.floor(uv.min(axis=0) + 1e-4)) * size
+            double = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+            if abs(double) < 1e-6:
+                continue
+            (x0, y0), (x1, y1) = np.floor(np.minimum(np.minimum(a, b), c)).astype(int) - 1, np.ceil(np.maximum(np.maximum(a, b), c)).astype(int) + 1
+            y, x = np.mgrid[max(y0, 0):min(y1, size), max(x0, 0):min(x1, size)]
+            s = ((x + 0.5 - a[0]) * (c[1] - a[1]) - (y + 0.5 - a[1]) * (c[0] - a[0])) / double
+            t = ((b[0] - a[0]) * (y + 0.5 - a[1]) - (b[1] - a[1]) * (x + 0.5 - a[0])) / double
+            edge = 1.5 / max(abs(double) ** 0.5, 1)  # a little over the edge, so no clean line stays there
+            inside = (s >= -edge) & (t >= -edge) & (s + t <= 1 + edge)
+            y, x, s, t = y[inside], x[inside], s[inside, None], t[inside, None]
+            across = np.cross(corners[1] - corners[0], corners[2] - corners[0])
+            self.spot[y, x] = corners[0] + s * (corners[1] - corners[0]) + t * (corners[2] - corners[0])
+            self.normal[y, x] = across / max(np.linalg.norm(across), 1e-12)
+            self.used[y, x] = True
+
+    def tight(self, reach=0.05, rays=16, step=4):
+        """How closed in each place is, 0 to 1: high in corners, around bolts and behind flanges, where dirt stays."""
+        from mathutils import Vector
+        from mathutils.bvhtree import BVHTree
+        tree = BVHTree.FromPolygons([tuple(p) for p in self.triangles.reshape(-1, 3).tolist()],
+                                    [(i, i + 1, i + 2) for i in range(0, 3 * len(self.triangles), 3)])
+        rng = np.random.default_rng(1)
+        ways = rng.normal(size=(rays, 3))
+        ways /= np.linalg.norm(ways, axis=1, keepdims=True)
+        spots, normals, used = (a[step // 2::step, step // 2::step] for a in (self.spot, self.normal, self.used))
+        small = np.zeros(used.shape, np.float32)
+        for y, x in zip(*np.nonzero(used)):
+            normal = normals[y, x]
+            start = Vector(spots[y, x] + 0.002 * normal)
+            way = ways + 1.05 * normal
+            small[y, x] = sum(tree.ray_cast(start, Vector(w), reach)[0] is not None for w in way.tolist()) / rays
+        # Fill the pixels between the islands from their neighbours, then make it as large as the picture.
+        weight = used.astype(np.float32)
+        def soft(a):
+            for axis in (0, 1):
+                a = (np.roll(a, 1, axis) + 2 * a + np.roll(a, -1, axis)) / 4
+            return a
+        full = np.where(used, soft(small * weight) / np.maximum(soft(weight), 1e-3), 0)
+        for _ in range(4):
+            near = soft(weight)
+            full = np.where(weight > 0, full, soft(full * weight) / np.maximum(near, 1e-3))
+            weight = np.maximum(weight, near > 0)
+        return np.repeat(np.repeat(full, step, 0), step, 1)
+
+
+def pump(colour, rough, metal, places):
+    """The pump's three pictures with worn paint, dust, rust and oil. Zero: middle of the floor side; the pipe ends are at
+    the top (y 0.575) and at y 0.745, the shaft leaves the pump at y 0.2, the motor is at y below 0."""
+    spot, up = places.spot, np.clip(places.normal[..., 2], 0, 1)
+    y, z = spot[..., 1], spot[..., 2]
+    fine, soft, wide = noise(spot, 0.012, 1), noise(spot, 0.04, 2), noise(spot, 0.15, 3)
+    tight = places.tight()
+    # The download has grey chips all over. In the photos the paint is whole: most chips are painted over again.
+    grey = np.clip((0.36 - (colour.max(axis=2) - colour.min(axis=2))) / 0.12, 0, 1)
+    paint = np.median(colour[places.used & (grey < 0.1)], axis=0)
+    chips = grey * places.used
+    colour = colour * (1 - 0.8 * chips[..., None]) + 0.8 * chips[..., None] * paint * (1 + 0.06 * soft[..., None])
+
+    rims = np.maximum(np.exp(-np.abs(z - 0.677) / 0.012), np.exp(-np.abs(y - 0.735) / 0.012))
+    low = np.exp(-z / 0.022)
+    rust = np.clip(1.5 * tight + 0.7 * rims + 0.8 * low - 0.75 + 0.28 * soft + 0.22 * wide + 0.12 * fine, 0, 1)
+    rust = np.maximum(rust, chips * np.clip(0.2 + 0.5 * soft + 0.4 * wide, 0, 0.8))
+    grime = np.clip(1.3 * tight - 0.15 + 0.2 * soft, 0, 1)
+    dust = up ** 1.5 * np.clip(0.75 + 0.3 * wide + 0.2 * soft + 0.08 * fine, 0.1, 1.2)
+    near = np.exp(-0.5 * ((y - 0.23) / 0.075) ** 2) * (z < 0.37)
+    streaks = noise(np.stack([0 * y, y, 0.1 * z], axis=-1), 0.014, 4)
+    oil = near * np.clip(0.55 + 0.45 * up + 0.3 * soft + 0.35 * streaks * (up < 0.5), 0, 1.2) * np.clip(1.25 - z / 0.35, 0.2, 1)
+    colour = cover(colour, [(PUMP_DIRT['dust'] * dust, DUST), (PUMP_DIRT['grime'] * grime, GRIME),
+                            (PUMP_DIRT['rust'] * rust, np.array(RUST) * 0.92), (PUMP_DIRT['oil'] * oil, OIL)])
+    dull = np.clip(np.maximum.reduce([dust, rust, 0.7 * grime]), 0, 1)
+    rough = np.clip(rough + (0.92 - rough) * dull, 0, 1)
+    return colour, rough * (1 - 0.3 * np.clip(oil, 0, 1)), metal * (1 - np.clip(np.maximum(dull, 0.8 * chips), 0, 1))
+
+
+def generator(colour, rough, places):
+    """Dust, dirt in corners and rust low down. It stands there only once, so it also gets single strong spots with a run below."""
+    spot, up = places.spot, np.clip(places.normal[..., 2], 0, 1)
+    fine, soft, wide = noise(spot, 0.012, 21), noise(spot, 0.05, 22), noise(spot, 0.2, 23)
+    tight = places.tight()
+    low = np.exp(-spot[..., 2] / 0.03)
+    rust = np.clip(1.4 * tight + 0.9 * low - 0.8 + 0.3 * soft + 0.25 * wide + 0.12 * fine, 0, 1)
+    dust = up ** 1.5 * np.clip(0.75 + 0.3 * wide + 0.2 * soft, 0.1, 1.2)
+    marks = np.zeros_like(low)
+    rng = np.random.default_rng(24)
+    open_places = np.argwhere(places.used & (np.abs(places.normal[..., 2]) < 0.5) & (spot[..., 2] > 0.15))
+    for row, column in open_places[rng.integers(0, len(open_places), 14)] if len(open_places) else ():
+        away = spot - spot[row, column]
+        size = rng.uniform(0.03, 0.065)
+        far = np.linalg.norm(away, axis=-1) / size * (1 + 0.25 * soft + 0.1 * fine)
+        below = -away[..., 2] / rng.uniform(0.12, 0.3)
+        run = np.exp(-0.5 * (np.hypot(away[..., 0], away[..., 1]) / (0.3 * size)) ** 2) * (below > 0) * np.clip(1 - below, 0, 1) * 0.6
+        marks = np.maximum.reduce([marks, np.clip(2.2 - 1.8 * far, 0, 1), run])
+    grime = np.clip(1.2 * tight - 0.15 + 0.2 * soft, 0, 1)
+    times = len(colour) // len(low)  # the places can be coarser than the picture, which is much faster
+    dust, grime, rust, marks = (a.repeat(times, 0).repeat(times, 1) for a in (dust, grime, rust, marks))
+    colour = cover(colour, [(GENERATOR_DIRT['dust'] * dust, DUST), (GENERATOR_DIRT['grime'] * grime, GRIME),
+                            (GENERATOR_DIRT['rust'] * rust, RUST), (GENERATOR_DIRT['mark'] * marks, RUST)])
+    return colour, np.clip(rough + (0.92 - rough) * np.clip(np.maximum.reduce([dust, rust, marks]), 0, 1), 0, 1)
+
+
+STRIPS = (('lying', 2.0), ('lying', 0.7), ('standing', 2.0), ('standing', 0.7))  # and the length in m each is made for
+TUBE = 0.067  # m, radius of a blue pipe
+
+
+def tubes(paint, size=2048):
+    """One picture with four strips for the straight blue pipes: along the pipe from left (top) to right, once around from
+    the bottom of the strip to its top. In the middle of a lying strip is the upper side of the pipe. Returns colour, roughness."""
+    high = size // len(STRIPS)
+    colours, roughs = [], []
+    for k, (way, length) in enumerate(STRIPS):
+        s, a = np.meshgrid((np.arange(size) + 0.5) / size * length, (np.arange(high) + 0.5) / high * 2 * np.pi)
+        rng = np.random.default_rng(40 + k)
+        spot = np.stack([TUBE * np.cos(a), TUBE * np.sin(a), s + 5 * k], axis=-1)
+        fine, soft, wide = noise(spot, 0.008, 31), noise(spot, 0.035, 32), noise(spot, 0.15, 33)
+        end = np.minimum(s, length - s)
+        joint = np.clip(1.5 * np.exp(-end / 0.022) - 0.25 + 0.3 * soft + 0.15 * fine, 0, 1)
+        rust = np.clip(1.5 * noise(spot, 0.012, 34) + 0.9 * soft + 0.7 * wide - 4.7 + 2.9 * np.exp(-end / 0.07), 0, 1)
+        if way == 'lying':
+            up = -np.cos(a)
+            dust = np.clip(up, 0, 1) ** 1.3 * np.clip(0.8 + 0.3 * wide + 0.2 * soft + 0.06 * fine, 0.1, 1.3)
+            below = np.clip(-up, 0, 1) ** 4  # water hangs below the pipe before it falls
+            runs = below * np.clip(0.35 * wide + 0.35 * soft + 0.1 + 0.8 * np.exp(-end / 0.08), 0, 1)
+        else:
+            dust = np.exp(-(length - s) / 0.03) * np.clip(0.8 + 0.3 * soft, 0, 1)  # on the lower flange
+            runs = np.zeros_like(s)
+            for _ in range(9):
+                middle, wide_run, long = rng.uniform(0, 2 * np.pi), rng.uniform(0.02, 0.07), rng.uniform(0.1, 0.45) * length
+                turn = (a - middle - 0.05 * np.sin(9 * s + middle) + np.pi) % (2 * np.pi) - np.pi
+                runs = np.maximum(runs, rng.uniform(0.4, 1) * np.exp(-0.5 * (turn / wide_run) ** 2) * np.clip(1 - s / long, 0, 1) ** 0.7)
+        base = np.array(paint, np.float32) * (1 + 0.02 * wide + 0.02 * soft + 0.02 * fine)[..., None]
+        colours.append(cover(base, [(PIPE_DIRT['dust'] * dust, DUST), (PIPE_DIRT['run'] * runs * np.clip(1 + 0.2 * soft, 0.5, 1.4), EARTH),
+                                    (PIPE_DIRT['rust'] * rust, RUST), (PIPE_DIRT['joint'] * joint, np.array(RUST) * 0.85)]))
+        roughs.append(np.clip(0.36 + 0.03 * soft + 0.5 * np.maximum.reduce([dust, runs, rust, joint]), 0.2, 0.92))
+    return np.clip(np.concatenate(colours), 0, 1), np.concatenate(roughs)

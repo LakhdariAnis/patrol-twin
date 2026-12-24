@@ -11,8 +11,8 @@
         <pose>0 0 0 0 0 0</pose>
         <geometry><mesh><uri>meshes/tank_fittings.glb</uri><submesh><name>tank_fittings_dark</name></submesh></mesh></geometry>
         <material>
-          <ambient>0.075 0.08 0.085 1</ambient><diffuse>0.075 0.08 0.085 1</diffuse><specular>0.3 0.3 0.3 1</specular>
-          <pbr><metal><roughness>0.5</roughness><metalness>0</metalness></metal></pbr>
+          <ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse><specular>0.3 0.3 0.3 1</specular>
+          <pbr><metal><albedo_map>model://ros2_car_description/textures/dark_plastic.jpg</albedo_map><roughness>0.55</roughness><metalness>0</metalness></metal></pbr>
         </material>
       </visual>
       <visual name="tank_fittings_white">

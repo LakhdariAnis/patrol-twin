@@ -35,9 +35,9 @@ All in `ws/src/ros2_car_description/textures/`, made from 1k downloads. `wall_*`
 | `yard_color.jpg`, `yard_normal.jpg`, `yard_rough.jpg`, the asphalt outside, brightness changed | https://polyhaven.com/a/asphalt_02 | CC0 1.0 |
 | `yard_sky.jpg`, the sky: the upper part of the 4k HDR, turned into a normal picture | https://polyhaven.com/a/abandoned_tank_farm_03 | CC0 1.0 |
 | `deck_color.jpg`, the steel sheet of the ceiling: stains of `white_plaster_02` in light grey | see above | CC0 1.0 |
-| `tag_*.png`, `label_flow_*.png`, `zinc_color.jpg` and `strut_color.png`: drawn by `scripts/make_look.py`, no third-party picture | - | - |
+| `tag_*.png`, `label_flow_*.png`, `zinc_color.jpg`, `strut_color.png`, `strut_clean_color.png`, `dark_plastic.jpg` and `yellow_paint.jpg`: drawn by `scripts/make_look.py`, no third-party picture | - | - |
 | `tank_label.png`: drawn by `scripts/make_look.py`, no third-party picture | - | - |
-| `tank_plastic.jpg`: stains of `white_plaster_02` in cream | see above | CC0 1.0 |
+| `tank_plastic.jpg`: stains of `white_plaster_02` in cream; the dirt is drawn by the script | see above | CC0 1.0 |
 | `sign_flammable.png`: ISO 7010 W021, made with `rsvg-convert` from the SVG file | https://commons.wikimedia.org/wiki/File:ISO_7010_W021.svg | Public domain, as the file page says |
 | `sign_electricity.png`: ISO 7010 W012, made with `rsvg-convert` from the SVG file | https://commons.wikimedia.org/wiki/File:ISO_7010_W012.svg | Public domain, as the file page says |
 | `sign_no_flame.png`: ISO 7010 P003, made with `rsvg-convert` from the SVG file | https://commons.wikimedia.org/wiki/File:ISO_7010_P003.svg | Public domain, as the file page says |
@@ -54,8 +54,8 @@ In `ws/src/ros2_car_description/models/`, made by `scripts/prepare_models.py`: m
 
 | Model | Source | Licence |
 |---|---|---|
-| `pump` | "Pump" by Ian Chen, Open Robotics, its colours made darker and duller: https://app.gazebosim.org/OpenRobotics/fuel/models/Pump | CC BY 4.0 |
-| `generator` | "Generator" by Cole Biesemeyer, Open Robotics, made smaller (0.24 of its size) and painted blue: https://app.gazebosim.org/OpenRobotics/fuel/models/Generator | CC BY 4.0 |
+| `pump` | "Pump" by Ian Chen, Open Robotics, its colours made darker and duller, with dust, rust and oil painted by `scripts/dirt.py`: https://app.gazebosim.org/OpenRobotics/fuel/models/Pump | CC BY 4.0 |
+| `generator` | "Generator" by Cole Biesemeyer, Open Robotics, made smaller (0.24 of its size), painted blue, with dust and rust painted by `scripts/dirt.py`: https://app.gazebosim.org/OpenRobotics/fuel/models/Generator | CC BY 4.0 |
 | `valve` | "Valve", Open Robotics, made half as big: https://app.gazebosim.org/OpenRobotics/fuel/models/Valve | CC0 1.0 |
 | `console` | "Control Console" by Nate Koenig and Cole Biesemeyer, Open Robotics, made smaller (0.75 of its size): https://app.gazebosim.org/OpenRobotics/fuel/models/Control%20Console | CC0 1.0 |
 | `pipe_metal_*` and `pipe_pvc_*`, single pieces (`meshes/pipes_metal.glb`, `meshes/pipes_pvc.glb`) | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
@@ -66,7 +66,7 @@ In `ws/src/ros2_car_description/models/`, made by `scripts/prepare_models.py`: m
 | `pump_cables` and `wall_cables`, pieces of `cable_*` put together | https://polyhaven.com/a/modular_electric_cables | CC0 1.0 |
 | `pump_cover` (repainted yellow) and `pump_fan_cover` (repainted blue), single pieces in another size | https://polyhaven.com/a/modular_airduct_circular_01 | CC0 1.0 |
 | `pipe_hanger`, a larger `pipe_metal_support` | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
-| `blue_*`, the flanged pieces painted blue, some in another size (`meshes/pipes_blue.glb`) | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 1.0 |
+| `blue_*`, the flanged pieces painted blue, with rust; the picture of the straight pipes is drawn by `scripts/dirt.py`; some in another size (`meshes/pipes_blue.glb`) | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 1.0 |
 | `cable_*`, single pieces, 1.6 or 1.9 times as large (`meshes/cables.glb`) | https://polyhaven.com/a/modular_electric_cables | CC0 1.0 |
 | `ceiling_pipes`, pieces put together | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
 | `duct`, pieces put together, wider and flatter, painted light grey | https://polyhaven.com/a/modular_airduct_rectangular_01 | CC0 1.0 |

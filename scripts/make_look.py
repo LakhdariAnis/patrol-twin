@@ -5,17 +5,20 @@ Reads data/candidates/textures and the room size, windows and door in worlds/pum
 Also makes the shapes of the ceiling: corrugated steel sheet and I-beams.
 
 Usage, on the laptop:
-  docker run --rm -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/make_look.py
+  docker run --rm -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/make_look.py [name ...]
+Names are the functions listed at the end, for example `tank zinc`; without names it makes everything (1.5 minutes).
 The colours and sizes at the top are the look of the whole room. Build again afterwards.
 """
 import math
 import pathlib
 import re
+import sys
 
 import cv2
 import numpy as np
 import yaml
 
+from dirt import BARE, DUST, EARTH, GRIME, RUST
 from panel_labels import CELLS, LABELS, NAMES
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -46,15 +49,13 @@ BASE = 172                  # average brightness of the concrete of the pump bas
 SIZE = 2048                 # pixels, both sides
 
 # Dirt, painted into the pictures of the walls, the floor and the concrete bases. Dry and dull: nothing may look wet.
-# Colours, red green blue:
-GRIME = (82, 74, 64)        # dark greasy dirt: low on the walls, where people walk
-DUST = (170, 162, 147)      # grey dust that nobody sweeps up
-EARTH = (110, 91, 71)       # brown dried dirt: runs, old stains, patches at the bases
-BARE = (148, 145, 138)      # the wall where the paint is gone
+# Its colours are in dirt.py, because the machines use them too.
 # How much of the paint they cover at most, 0 to 1:
 WALL_DIRT = {'foot': 0.35, 'haze': 0.42, 'run': 0.75, 'worn': 0.75}
 FLOOR_DIRT = {'path': 0.30, 'dust': 0.5, 'edge': 0.5, 'patch': 0.9, 'stain': 0.5}
 BASE_DIRT = {'foot': 0.75, 'run': 0.6}
+TANK_DIRT = {'foot': 0.8, 'run': 0.55, 'haze': 0.35, 'line': 0.6, 'dust': 0.45}
+SMALL_DIRT = {'dust': 0.35, 'rust': 0.75, 'panel': 0.16}  # dark pipes and yellow rails, steel posts, electrical panels
 # Where it lies, in world metres. Pipes on the walls that drip: wall, from, to (x or y), height of their underside.
 DRIPS = [('north', -2.2, 1.3, 1.85), ('north', 1.8, 6.4, 2.03), ('south', 0.2, 6.8, 2.35), ('west', 1.4, 6.0, 2.35), ('east', -2.0, 4.6, 2.87)]
 # Concrete bases on the floor: x from, to, y from, to. As in pump_room.sdf.
@@ -406,17 +407,50 @@ def tags():
 
 
 def tank():
-    """Cream plastic that lets a little light through: darker up to the water level. One picture is as high as the tank."""
+    """Cream plastic that lets a little light through: darker up to the water level. One picture goes once around the tank and
+    is as high as the tank. tank_1 shows one half of it in front, tank_2 the other half, so they have different dirt."""
+    high, long = 1024, 2048
     stains = read('white_plaster_02', 'color', (1024, 1024), grey=True)
-    stains = blur(stains, 8) / stains.mean() - 1
-    height = (1023 - np.mgrid[0:1024, 0:1024][0]) / 1024 * 2.15  # m
+    stains = np.tile(blur(stains, 8) / stains.mean() - 1, (1, 2))
+    scale = high / 2.15  # pixels per m
+    height = (high - 1 - np.arange(high, dtype=np.float32))[:, None] / scale
     water = 1 / (1 + np.exp((height - 1.25) / 0.02))
     shade = (1 + 0.16 * stains) * (1 - 0.03 * water) * (1 - 0.18 * np.exp(-height / 0.05))
-    write('tank_plastic.jpg', shade[:, :, None] * np.array(TANK[::-1]) * (1 - water[:, :, None] * np.array([0.02, 0, 0.005])))
+    clean = shade[:, :, None] * np.array(TANK[::-1]) * (1 - water[:, :, None] * np.array([0.02, 0, 0.005]))
+    rng = np.random.default_rng(202)
+    rough, soft, wide = (noise((high, long), size * scale, seed) for size, seed in ((0.015, 21), (0.08, 22), (0.35, 23)))
+    foot = TANK_DIRT['foot'] * np.exp(-height / (0.07 * np.clip(1 + 0.5 * wide + 0.3 * soft, 0.3, 2.5))) * (1 + 0.2 * rough)
+    haze = TANK_DIRT['haze'] * np.clip(np.exp(-height / 0.5) + 0.3 * wide + 0.2 * soft, 0, 1.2)
+    line = TANK_DIRT['line'] * np.exp(-0.5 * ((height - 1.25) / 0.009) ** 2) * np.clip(0.6 + 0.6 * soft, 0, 1)  # dried edge at the water level
+    runs = np.zeros((high, long), np.float32)
+    for k in range(22):  # from the shoulder and the ribs, down
+        column, start = (k + rng.uniform(0, 1)) / 22 * long, rng.choice((1.85, 1.75, 1.04))
+        for _ in range(rng.integers(2, 6)):
+            add_run(runs, column + rng.normal(0, 0.02) * scale, high - start * scale, rng.uniform(0.2, 0.9) * scale,
+                    rng.uniform(0.003, 0.012) * scale, rng.uniform(0.4, 1))
+    dust = TANK_DIRT['dust'] * np.clip((height - 1.80) / 0.1, 0, 1) * np.clip(0.8 + 0.3 * soft, 0, 1)
+    write('tank_plastic.jpg', cover(clean, [(dust, DUST), (haze, EARTH), (line, EARTH), (runs * TANK_DIRT['run'], EARTH), (foot, GRIME)]))
     picture = np.zeros((256, 1024, 4), np.uint8)
     picture[:] = (28, 28, 28, 0)
     cv2.putText(picture, 'W A T E R', (50, 180), cv2.FONT_HERSHEY_DUPLEX, 5.6, (28, 28, 28, 255), 34, cv2.LINE_AA)
     cv2.imwrite(str(PACKAGE / 'textures/tank_label.png'), picture)
+
+
+def small_parts():
+    """Dark plastic pipes and yellow paint, each with thin dust and scratches. 1 m of the part per picture."""
+    n = 512
+    fine, soft, wide = cloud_small(n, 1.5, 31), cloud_small(n, 9, 32), cloud_small(n, 45, 33)
+    dust = SMALL_DIRT['dust'] * np.clip(0.45 + 0.35 * wide + 0.25 * soft + 0.12 * fine, 0, 1)
+    spots = np.clip(1.2 * soft + 0.8 * fine + 0.5 * wide - 2.6, 0, 1)
+    for name, colour, layers in (('dark_plastic', (78, 80, 83), [(dust, DUST)]),
+                                 ('yellow_paint', (231, 195, 40), [(0.7 * dust, GRIME), (0.8 * spots, RUST)])):
+        write(f'{name}.jpg', cover(np.ones((n, n, 1)) * np.array(colour[::-1], np.float32) * (1 + 0.03 * soft[:, :, None]), layers))
+
+
+def cloud_small(n, sigma, seed):
+    """Seamless soft random blobs for a picture of n pixels, average 0, spread 1."""
+    blobs = blur(np.random.default_rng(seed).normal(0, 1, (n, n)).astype(np.float32), sigma)
+    return (blobs - blobs.mean()) / blobs.std()
 
 
 def text(picture, words, middle, high, colour, thick=2):
@@ -501,7 +535,8 @@ def panel_paints():
     stains = read('white_plaster_02', 'color', (1024, 1024), grey=True)
     stains = blur(stains, 2) / stains.mean() - 1
     grain = np.random.default_rng(113).normal(0, 1, (1024, 1024)).astype(np.float32)
-    write('panel_paint.jpg', (1 + 0.22 * stains + 0.012 * grain)[:, :, None] * np.array(PANEL[::-1]))
+    smudges = SMALL_DIRT['panel'] * np.clip(0.4 + 0.5 * cloud_small(1024, 90, 34) + 0.3 * cloud_small(1024, 20, 35), 0, 1)  # nearly clean
+    write('panel_paint.jpg', cover((1 + 0.22 * stains + 0.012 * grain)[:, :, None] * np.array(PANEL[::-1]), [(smudges, GRIME)]))
     streaks = cv2.GaussianBlur(cv2.copyMakeBorder(grain, 0, 0, 200, 200, cv2.BORDER_WRAP), (0, 0), sigmaX=60, sigmaY=0.7)[:, 200:-200]
     clouds = blur(cv2.GaussianBlur(cv2.copyMakeBorder(grain, 60, 60, 400, 400, cv2.BORDER_WRAP), (0, 0), sigmaX=130, sigmaY=16)[60:-60, 400:-400], 2)
     write('brushed_steel.jpg', (176 + 2.5 * streaks / streaks.std() + 6 * clouds / clouds.std() + 30 * stains)[:, :, None] * np.array([1, 0.99, 0.98]))
@@ -549,14 +584,20 @@ def strut():
     for k in range(22):
         y = round((k + 0.5) * 2048 / 22)
         cv2.line(picture, (32, y - 16), (32, y + 16), (38, 38, 38), 20, cv2.LINE_AA)
-    write('strut_color.png', picture)
+    write('strut_clean_color.png', picture)  # for the upper half of a tall post: no foot, so no rust
+    height = (2047 - np.arange(2048, dtype=np.float32))[:, None] / 2048 * 1.1  # m above the foot
+    spots = noise((2048, 64), 12, 41)
+    rust = np.clip(1.4 * np.exp(-height / 0.05) - 0.35 + 0.35 * spots, 0, 1) + np.clip(0.8 * spots - 1.7, 0, 0.5)
+    write('strut_color.png', cover(picture, [(0.3 * np.exp(-height / 0.25), GRIME), (SMALL_DIRT['rust'] * rust, RUST)]))
 
 
 def zinc():
     """Zinc-coated steel: light grey with soft spots."""
     noise = np.random.default_rng(112).normal(0, 1, (512, 512))
     spots = [cv2.GaussianBlur(noise, (0, 0), s) * s for s in (3, 14)]
-    write('zinc_color.jpg', np.repeat((158 + 26 * spots[0] + 22 * spots[1])[:, :, None], 3, axis=2))
+    grey = np.repeat((158 + 26 * spots[0] + 22 * spots[1])[:, :, None], 3, axis=2)
+    rust = np.clip(0.9 * cloud_small(512, 5, 42) + 0.7 * cloud_small(512, 30, 43) - 2.3, 0, 1)
+    write('zinc_color.jpg', cover(grey, [(SMALL_DIRT['rust'] * rust, RUST)]))
 
 
 def edge():
@@ -728,10 +769,16 @@ def room_shapes():
             shape(f'room_floor_{k}.obj', [([(x, y, 0), (x + a, y, 0), (x + a, y + b, 0), (x, y + b, 0)], uv)], f'Floor slab, picture {k}.')
 
 
-if __name__ == '__main__':
-    wall(), floor(), base(), yard(), sky(), deck(), sign(), tags(), tank(), strut(), zinc(), panel_labels(), panel_paints(), screen_plant(), edge(), room_shapes()
+def blocks():
     for k in range(3):  # each its own piece of the picture
         block(f'pump_base_{k + 1}.obj', 1.8, 0.75, 0.25, shift=0.55 * k)
     block('generator_base.obj', 2.76, 1.12, 0.15)
     block('tank_base.obj', 4.3, 1.24, 0.10)
     block('pipe_foot.obj', 0.34, 0.34, 0.1637)
+
+
+if __name__ == '__main__':
+    everything = {f.__name__: f for f in (wall, floor, base, yard, sky, deck, sign, tags, tank, small_parts, strut, zinc, panel_labels,
+                                          panel_paints, screen_plant, edge, room_shapes, blocks)}
+    for name in sys.argv[1:] or everything:
+        everything[name]()
