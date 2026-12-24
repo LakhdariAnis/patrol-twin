@@ -38,7 +38,7 @@ SECONDS=0
 # The video stays outside the run folder, so it is gone when the work folder is.
 mv "$work/$name/colour.mkv" "$work/colour.mkv"
 ffmpeg -v error -i "$work/colour.mkv" -f rawvideo -pix_fmt rgb24 - \
-  | docker run --rm -i --network none --entrypoint= -u "$(id -u):$(id -g)" -v "$PWD/scripts:/scripts:ro" \
+  | docker run --rm ${NIGHT:+--label patrol-night} -i --network none --entrypoint= -u "$(id -u):$(id -g)" -v "$PWD/scripts:/scripts:ro" \
       -v "$PWD/$work:/run_folder" ros2_car:jazzy python3 /scripts/run_pictures.py write "/run_folder/$name" "${options[@]}" \
   || stop "Making the pictures failed."
 echo "Pictures made: $SECONDS s"

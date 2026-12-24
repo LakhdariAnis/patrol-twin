@@ -197,7 +197,7 @@ One command drives a run of `config/run_list.yaml` with Nav2, records it in high
 QUALITY=low ROUTE=short_route RECORDINGS=ws/data/trial ./scripts/patrol.sh tune_healthy try1   # a quick check, about 2 minutes
 ```
 
-The folder in `RECORDINGS` must exist. The robot steers by its own idea of where it is: the lidar, the map and its wheels (AMCL). Gazebo's exact position is written down only for scoring. The script first checks the frozen room and that the route of the run is free. The recording also holds `slam_poses.txt` (where the robot believes the camera was, for every picture), `run.yaml`, `quality.yaml`, `world.sdf`, the logs, and `patrol.yaml` with the git commit, the checksum of the room, the peak GPU memory and the time.
+The folder in `RECORDINGS` must exist. The robot steers by its own idea of where it is: the lidar, the map and its wheels (AMCL). Gazebo's exact position is written down only for scoring. The script first checks the frozen room and that the route of the run is free. In the first seconds it also checks the world that Gazebo got: a healthy run with a fault in it is stopped, and does not reach the drive. The recording also holds `slam_poses.txt` (where the robot believes the camera was, for every picture), `run.yaml`, `quality.yaml`, `world.sdf`, the logs, and `patrol.yaml` with the git commit, the checksum of the room, the peak GPU memory and the time.
 
 It ends with 0 when all is good, 2 when the robot did not arrive, 3 when pictures are missing, 4 when the room is not the frozen one or the route is not free, 5 when a disk is full or gone or packing failed, and 1 for anything else. After an error in the drive or the recording, what was recorded stays in `ws/data/<name>/`.
 
@@ -213,16 +213,31 @@ docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy pyt
 
 To send the robot to a spot yourself, with windows: `ros2 launch ros2_car_bringup nav.launch.py`, then "Nav2 Goal" in RViz. Nav2 then plans its own way; it does not know the low things.
 
+## Record all runs in one night
+
+First the 3D map is trained, then every run of `config/run_list.yaml` is recorded, one after another:
+
+```
+./scripts/night.sh --check          # starts nothing: is all ready, what is left, how long will it take
+./scripts/night.sh                  # start; Ctrl-C stops it
+./scripts/night.sh learn_same_3     # only this run
+cat ws/data/night/status.md         # how far it is
+```
+
+Start it again with the same command: runs that are complete on the drive are skipped. The laptop stays awake as long as it runs, also with the lid closed.
+
+A run that fails, or takes longer than 26 minutes (twice the measured time), does not stop the night. Its files go to `failed/` next to the recordings, the reason to `ws/data/night/night.log`, and it gets one second try with the same seed after all others. Before each run there must be 15 GB free on the laptop and 10 GB on the drive, and the laptop must be on its charger. If not, the night stops there, never in the middle of a run.
+
 ## Make the 3D map of the room
 
 The 3D map is made of about a million small soft coloured blobs ("3D Gaussian splatting"). It can draw the picture the camera should see from any place. It learns from one recording, the run `map`: normal light, nothing moved, two laps, the second one 10 cm further in. The map uses the robot's own idea of its place and corrects it a little while it learns; Gazebo's exact position is not used.
 
 ```
 ./scripts/patrol.sh map                                      # record it, about 20 minutes
-./scripts/unpack_run.sh map --every 4                        # all pictures would not fit in the memory
-gs/run.sh python3 gs/train.py --config config/map.yaml       # the full map, in the image of gs/build.sh
-gs/run.sh python3 gs/score_map.py --run ws/data/map --map ws/data/map/gs
+./scripts/train_map.sh                                       # the full map and its score, in the image of gs/build.sh
 ```
+
+The map lands in `ws/data/map_gs/`. It learns from every 4th picture, because all of them would not fit in the memory. The pictures are unpacked for the training and deleted afterwards; the run stays on the drive.
 
 `patrol.sh` sets 1 of 6 pictures of this run aside before any training, 3 seconds of every 18, and lists them in `heldout.txt`. The map never learns from them. `score_map.py` compares them with what the map draws at the same place: the likeness of the colours (PSNR, in dB, higher is better) and the error in depth, also for each wall, the floor and the ceiling.
 

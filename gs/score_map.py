@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scores a 3D map on the pictures that were set aside (heldout.txt): the map never trained on them.
 
-    gs/run.sh python3 gs/score_map.py --run ws/data/map --map ws/data/map/gs [--show <stamp> ...]
+    gs/run.sh python3 gs/score_map.py --run ws/data/map --map ws/data/map_gs [--show <stamp> ...]
     gs/run.sh python3 gs/score_map.py --selftest
 
 Each picture is drawn at the robot's own idea of its place (slam_poses.txt), moved onto the map with the depth picture
