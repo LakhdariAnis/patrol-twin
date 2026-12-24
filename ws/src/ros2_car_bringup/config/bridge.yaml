@@ -58,10 +58,13 @@
 
 # True position of the car, straight from Gazebo (not from the wheels).
 # Only for checks like turn_check.py: a real car has no such topic.
+# Long queue as for the pictures: every recorded picture needs its position.
 - topic_name: /ground_truth
   ros_type_name: nav_msgs/msg/Odometry
   gz_type_name: gz.msgs.Odometry
   direction: GZ_TO_ROS
+  subscriber_queue: 100
+  publisher_queue: 100
 
 # How far each wheel has turned, so robot_state_publisher can place the
 # wheels and RViz can draw them.

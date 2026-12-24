@@ -1,6 +1,7 @@
 """Start Gazebo with a world and put the car in it. gui:=false runs without a window.
 
 quality:=low|high picks the camera settings and the shadows from config/quality.yaml.
+fps:=10 changes the camera pictures per second; 0 (the default) keeps those of the mode.
 world:= picks another file in worlds/; the default is the pump room.
 x:=, y:=, yaw:= set where the car starts (default: the world origin).
 """
@@ -40,10 +41,10 @@ def start_world(context):
 
 def generate_launch_description():
     world_name = LaunchConfiguration('world')
-    quality = LaunchConfiguration('quality')
+    quality, fps = LaunchConfiguration('quality'), LaunchConfiguration('fps')
     model = os.path.join(get_package_share_directory('ros2_car_description'),
                          'urdf', 'ros2_car.urdf.xacro')
-    robot_description = ParameterValue(Command(['xacro ', model, ' quality:=', quality]), value_type=str)
+    robot_description = ParameterValue(Command(['xacro ', model, ' quality:=', quality, ' fps:=', fps]), value_type=str)
     bridge = os.path.join(get_package_share_directory('ros2_car_bringup'),
                           'config', 'bridge.yaml')
     rviz_config = os.path.join(get_package_share_directory('ros2_car_bringup'),
@@ -57,6 +58,8 @@ def generate_launch_description():
                               description='world file name in worlds/, without .sdf'),
         DeclareLaunchArgument('quality', default_value='low', choices=['low', 'high'],
                               description='low = fast, for checks; high = for all we record or show'),
+        DeclareLaunchArgument('fps', default_value='0',
+                              description='camera pictures per second, 0 = as the quality mode says'),
         DeclareLaunchArgument('gui', default_value='true',
                               description='false = no Gazebo window'),
         DeclareLaunchArgument('x', default_value='0.0', description='car start x in the world (m)'),
@@ -65,10 +68,10 @@ def generate_launch_description():
         DeclareLaunchArgument('rviz', default_value='false',
                               description='true = also open RViz with the sensor view'),
         OpaqueFunction(function=start_world),
-        # Tells the recorders which mode runs, so every recording can save it.
+        # Tells the recorders which mode and fps run, so every recording can save them.
         ExecuteProcess(cmd=['ros2', 'topic', 'pub', '--rate', '0.2',
                             '--qos-durability', 'transient_local', '--qos-reliability', 'reliable',
-                            '/quality', 'std_msgs/msg/String', ['{data: ', quality, '}']]),
+                            '/quality', 'std_msgs/msg/String', ['{data: ', quality, ' ', fps, '}']]),
         # The window (-g) is a separate program, so if it crashes the simulation
         # keeps running.
         ExecuteProcess(cmd=['gz', 'sim', '-g'],

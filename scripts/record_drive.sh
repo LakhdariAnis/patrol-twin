@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 # Records a scripted drive without a window: every colour and depth picture, the true path and
 # the path the robot thinks it drove. Prints the picture count, the time and the peak GPU memory.
-# Usage: ./scripts/record_drive.sh <name> [low|high] [seconds] [route]
+# Usage: ./scripts/record_drive.sh <name> [low|high] [seconds] [route] [fps]
 #   name     new folder in ws/data/
 #   seconds  simulated seconds to record; default 0 = until the route is done
 #   route    a list in worlds/pump_room.yaml, default short_route
+#   fps      pictures per simulated second; default record_fps of the mode in config/quality.yaml.
+#            30 is for smooth videos.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-name=${1:?Usage: ./scripts/record_drive.sh <name> [low|high] [seconds] [route]}
+name=${1:?Usage: ./scripts/record_drive.sh <name> [low|high] [seconds] [route] [fps]}
 quality=${2:-low}
 seconds=${3:-0}
 route=${4:-short_route}
+fps=${5:-}
 # The room is frozen: every recording must show the same one.
 sha256sum -c --quiet config/room.sha256 || { echo "The room is not the frozen one, so nothing is recorded." >&2; exit 1; }
 [ -f ws/install/setup.bash ] || { echo "Build first: ./run.sh colcon build --symlink-install" >&2; exit 1; }
@@ -21,8 +24,12 @@ echo "Quality: $quality"
 status=0
 ./run.sh bash -c '
   source /opt/ros/jazzy/setup.bash && source ~/ws/install/setup.bash
-  name=$1 quality=$2 seconds=$3 route=$4
-  ros2 launch ros2_car_bringup sim.launch.py gui:=false quality:=$quality >/tmp/sim.log 2>&1 &
+  name=$1 quality=$2 seconds=$3 route=$4 fps=$5
+  [ -n "$fps" ] || fps=$(python3 -c "
+import os, sys, yaml
+mode = yaml.safe_load(open(os.path.expanduser(\"~/config/quality.yaml\")))[sys.argv[1]]
+print(mode.get(\"record_fps\", mode[\"fps\"]))" "$quality")
+  ros2 launch ros2_car_bringup sim.launch.py gui:=false quality:=$quality fps:=$fps >/tmp/sim.log 2>&1 &
   # Started directly, not with "ros2 run", so the stop signal reaches the recorder itself.
   ~/ws/install/ros2_car_bringup/lib/ros2_car_bringup/record_drive.py --ros-args \
     -p out:=$HOME/ws/data/$name -p seconds:=$(printf %.1f $seconds) &
@@ -35,6 +42,6 @@ status=0
   # Ends when the drive is done, or at once when the recorder gives up.
   if [ $seconds = 0 ]; then wait -n $drive $recorder || true; kill -INT $recorder 2>/dev/null || true; fi
   wait $recorder || { tail -20 /tmp/sim.log; exit 1; }
-' _ "$name" "$quality" "$seconds" "$route" || status=$?
+' _ "$name" "$quality" "$seconds" "$route" "$fps" || status=$?
 print_gpu_peak
 exit $status
