@@ -15,18 +15,18 @@ runs:
 - {name: learn_light_4, kind: learn_light, seed: 10, twin: null}
 - {name: learn_light_5, kind: learn_light, seed: 11, twin: null}
 - {name: tune_healthy, kind: tune, seed: 12, twin: null}
-- {name: tune_faults, kind: tune, seed: 14, twin: tune_faults_twin, faults: []}
+- {name: tune_faults, kind: tune, seed: 14, twin: tune_faults_twin, faults: [island_wheel_4, wall_valve_east]}
 - {name: tune_faults_twin, kind: tune, seed: 14, twin: tune_faults}
 - {name: test_healthy_1, kind: test, seed: 65, twin: null}
 - {name: test_healthy_2, kind: test, seed: 66, twin: null}
 - {name: test_healthy_3, kind: test, seed: 94, twin: null}
 - {name: test_healthy_4, kind: test, seed: 96, twin: null}
 - {name: test_healthy_5, kind: test, seed: 104, twin: null}
-- {name: test_missing_1, kind: test, seed: 118, twin: test_missing_1_twin, faults: []}
+- {name: test_missing_1, kind: test, seed: 118, twin: test_missing_1_twin, faults: [pump_3_short_pipe, pump_1_inlet_wheel, wall_valve_south, panel_lever_3]}
 - {name: test_missing_1_twin, kind: test, seed: 118, twin: test_missing_1}
-- {name: test_missing_2, kind: test, seed: 121, twin: test_missing_2_twin, faults: []}
+- {name: test_missing_2, kind: test, seed: 121, twin: test_missing_2_twin, faults: [pump_2_cover, pump_3_fan_cover, panel_switch_2]}
 - {name: test_missing_2_twin, kind: test, seed: 121, twin: test_missing_2}
-- {name: test_missing_3, kind: test, seed: 126, twin: test_missing_3_twin, faults: []}
+- {name: test_missing_3, kind: test, seed: 126, twin: test_missing_3_twin, faults: [island_switch, fire_extinguisher, jerrycan_west]}
 - {name: test_missing_3_twin, kind: test, seed: 126, twin: test_missing_3}
 - {name: test_tool_1, kind: test, seed: 133, twin: test_tool_1_twin, faults: []}
 - {name: test_tool_1_twin, kind: test, seed: 133, twin: test_tool_1}

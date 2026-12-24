@@ -2,10 +2,14 @@
 """Writes the run file of one run: its seed and every value that the seed picked.
 
   make_run.py --seed 12 --kind learn_light    writes ws/data/runs/learn_light_12.yaml
+  make_run.py --seed 121 --kind test --faults pump_2_cover panel_switch_2
+                                              the same run with these faults, in test_121_faults.yaml
   make_run.py --selftest
 
 kind: learn_same, learn_light, tune, test or map. Seed 0 and the kind map give the frozen room, unchanged,
 with the normal route and speed and camera noise of middle strength.
+Faults are chosen by name from config/faults.yaml, only for the kinds test and tune. The healthy twin of a run
+with faults has the same seed and kind, and the same run file without `faults`.
 The ranges are in config/runs.yaml. Values that are only for testing are refused for every other kind.
 Needs the image ros2_car:jazzy, see README.md. sim.launch.py run:=<file> puts the values into the room.
 """
@@ -137,6 +141,19 @@ def make_run(seed, kind, config):
     return run
 
 
+def with_faults(run, names):
+    """The same run with these faults of config/faults.yaml in it. Without names the run stays as it is."""
+    if not names:
+        return run
+    known = {f['name']: f for f in yaml.safe_load((ROOT / 'config/faults.yaml').read_text())['faults']}
+    if len(set(names)) < len(names) or set(names) - set(known):
+        raise SystemExit(f'Not in config/faults.yaml, or twice: {", ".join(names)}. Known: {", ".join(known)}')
+    wrong = [n for n in names if known[n]['use'] != run['kind']]
+    if wrong:
+        raise SystemExit(f'Not for a run of the kind {run["kind"]}: {", ".join(wrong)}')
+    return {**run, 'faults': [known[n] for n in names]}
+
+
 def text(run):
     return yaml.safe_dump(run, sort_keys=False)
 
@@ -201,7 +218,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--seed', type=int)
     parser.add_argument('--kind', choices=KINDS)
-    parser.add_argument('--out', type=pathlib.Path, help='default: ws/data/runs/<kind>_<seed>.yaml')
+    parser.add_argument('--faults', nargs='+', default=[], metavar='NAME', help='names from config/faults.yaml')
+    parser.add_argument('--out', type=pathlib.Path, help='default: ws/data/runs/<kind>_<seed>.yaml, or ..._faults.yaml')
     parser.add_argument('--selftest', action='store_true')
     args = parser.parse_args()
     config = yaml.safe_load((ROOT / 'config/runs.yaml').read_text())
@@ -212,8 +230,8 @@ def main():
         return
     if args.seed is None or args.kind is None:
         parser.error('give --seed and --kind')
-    run = make_run(args.seed, args.kind, config)
-    out = args.out or ROOT / f'ws/data/runs/{args.kind}_{args.seed}.yaml'
+    run = with_faults(make_run(args.seed, args.kind, config), args.faults)
+    out = args.out or ROOT / f'ws/data/runs/{args.kind}_{args.seed}{"_faults" if args.faults else ""}.yaml'
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text(run))
     print(f'{out}\n{text(run)}', end='')

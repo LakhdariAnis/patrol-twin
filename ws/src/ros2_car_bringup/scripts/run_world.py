@@ -1,4 +1,5 @@
-"""Changes the frozen room as a run file says: the lamps, the loose things and the dry marks on the floor.
+"""Changes the frozen room as a run file says: the lamps, the loose things, the dry marks on the
+floor, and the faults of a test or tuning run.
 
 The room files stay as they are; only the finished world in memory changes. scripts/make_run.py writes run files.
 """
@@ -49,12 +50,21 @@ def move(world, name, x=0, y=0, turn=0):
         poses[part].text = ' '.join(f'{v:.4f}' for v in new)
 
 
+def add_fault(world, fault):
+    if fault['type'] != 'missing':
+        raise ValueError(f'unknown type of fault: {fault}')
+    part, = (i for i in world.iterfind('include') if i.findtext('name') == fault['name'])
+    world.remove(part)
+
+
 def change(world, run):
     set_light(world, run['light']['brightness'], run['light']['lamp_off'])
     for name, how in run['things'].items():
         move(world, name, **how)
     for i, mark in enumerate(run['marks']):
         world.append(ET.fromstring(MARK.format(name=f'dry_mark_{i + 1}', files=FILES, **mark)))
+    for fault in run.get('faults', []):
+        add_fault(world, fault)
 
 
 def load(path, run_file=''):
