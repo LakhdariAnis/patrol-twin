@@ -4,6 +4,7 @@
   make_run.py --seed 12 --kind learn_light    writes ws/data/runs/learn_light_12.yaml
   make_run.py --seed 121 --kind test --faults pump_2_cover panel_switch_2
                                               the same run with these faults, in test_121_faults.yaml
+  make_run.py --name test_missing_2           a run of config/run_list.yaml, in ws/data/runs/test_missing_2.yaml
   make_run.py --selftest
 
 kind: learn_same, learn_light, tune, test or map. Seed 0 and the kind map give the frozen room, unchanged,
@@ -219,6 +220,7 @@ def main():
     parser.add_argument('--seed', type=int)
     parser.add_argument('--kind', choices=KINDS)
     parser.add_argument('--faults', nargs='+', default=[], metavar='NAME', help='names from config/faults.yaml')
+    parser.add_argument('--name', help='a run of config/run_list.yaml; gives seed, kind and faults')
     parser.add_argument('--out', type=pathlib.Path, help='default: ws/data/runs/<kind>_<seed>.yaml, or ..._faults.yaml')
     parser.add_argument('--selftest', action='store_true')
     args = parser.parse_args()
@@ -228,10 +230,18 @@ def main():
         from test_run_world import test_world
         test_world(config)
         return
+    if args.name:
+        if args.seed is not None or args.kind or args.faults:
+            parser.error('--name gives seed, kind and faults already')
+        runs = {r['name']: r for r in yaml.safe_load((ROOT / 'config/run_list.yaml').read_text())['runs']}
+        if args.name not in runs:
+            parser.error(f'{args.name} is not in config/run_list.yaml')
+        args.seed, args.kind, args.faults = (runs[args.name].get(k, []) for k in ('seed', 'kind', 'faults'))
     if args.seed is None or args.kind is None:
         parser.error('give --seed and --kind')
     run = with_faults(make_run(args.seed, args.kind, config), args.faults)
-    out = args.out or ROOT / f'ws/data/runs/{args.kind}_{args.seed}{"_faults" if args.faults else ""}.yaml'
+    name = f'{args.kind}_{args.seed}{"_faults" if args.faults else ""}'
+    out = args.out or ROOT / f'ws/data/runs/{args.name or name}.yaml'
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text(run))
     print(f'{out}\n{text(run)}', end='')
