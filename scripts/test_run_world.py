@@ -15,7 +15,7 @@ from scipy.sparse.csgraph import connected_components
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'ws/src/ros2_car_bringup/scripts'))
-from check_route import matrix, shapes  # noqa: E402
+from check_route import RUN_LIMIT, matrix, nearest, route_points, shapes  # noqa: E402
 from run_world import CART, TOOLS, change, load  # noqa: E402
 from test_models import BUILDING  # noqa: E402
 
@@ -124,6 +124,29 @@ def test_world(config):
     for kind in KINDS:
         assert ET.tostring(world_of(make_run(0, kind, config)).getroot()) == frozen, f'seed 0, {kind}: not the frozen room'
     assert ET.tostring(world_of(make_run(7, 'map', config)).getroot()) == frozen, 'map: not the frozen room'
+
+    # The route check must see an added thing, a moved thing and a moved corner. pick_seeds() must then take another seed.
+    def closest(run, added=''):
+        world = world_of(run).find('world')
+        world.extend([ET.fromstring(added)] if added else [])
+        return nearest(world, str(PACKAGE / 'models'), route_points(run['drive']['route']))[0]
+    run = make_run(7, 'test', config)
+    place = '<include><uri>model://ros2_car_description/models/toolbox</uri><name>lost</name><pose>3.5 {} 0 0 0 0</pose></include>'
+    assert closest(run)[0] >= RUN_LIMIT
+    for y, least, most in ((0, 0, 0), (0.7, 0.3, RUN_LIMIT)):
+        metres, name = closest(run, place.format(y))
+        assert name.startswith('lost') and least <= metres <= most, (metres, name)
+    cart, corner = copy.deepcopy(run), copy.deepcopy(run)
+    cart['things'][CART]['y'] = 0.6
+    corner['drive']['route'][1]['y'] += 0.5
+    assert closest(cart)[1].startswith(CART) and max(closest(cart)[0], closest(corner)[0]) < RUN_LIMIT
+
+    from make_run_list import pick_seeds
+    blocked = 4
+    found = pick_seeds(config, lambda run: (0.5 if run['seed'] == blocked else 1, 'lost', RUN_LIMIT))
+    assert blocked in found['thrown_away'][f'lost closer than {RUN_LIMIT} m to its route']
+    assert blocked not in {run['seed'] for run in found['runs']}
+    print('ok    the route check sees an added thing, a moved thing and a moved corner; a seed that fails is thrown away')
 
     problems = {}
     seeds = range(1, 301)

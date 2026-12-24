@@ -15,7 +15,7 @@ What works today:
 Known limits:
 
 - It does not patrol by itself yet: a script steers it by Gazebo's exact position. There is no map of this room and no change detection in it yet.
-- Nothing moves while the robot drives. Light, loose things and dry marks can differ from run to run, but not during one.
+- Nothing moves while the robot drives. Light, loose things, dry marks, route, speed and camera noise can differ from run to run, but not during one.
 - Reflections are a fixed picture of another room. Light does not bounce off floor and walls as it does in reality.
 - High quality runs about 5 to 7 times slower than real life on a laptop with a GTX 1650 (4 GB), depending on what else runs, and uses about 3.2 GB of its memory. Low quality uses about 2.5 GB and runs at up to 0.88 of real speed (measured on a busy laptop).
 - The robot can bump only into simple boxes and cylinders around the machines, not into their exact shapes.
@@ -62,14 +62,22 @@ Record a scripted drive, without a window. It saves the colour and depth picture
 
 `groundtruth.txt` in that folder is Gazebo's exact position of the camera. It is only for scoring; the detector must never use it.
 
-Make each run a little different. One number, the seed, picks the light, how the loose things stand (bucket, broom, hose, tool cart) and whether there is a dry scuff or dust on the floor. The same seed gives the same room again:
+Make each run a little different. One number, the seed, picks the light, how the loose things stand (bucket, broom, hose, tool cart), whether there is a dry scuff or dust on the floor, the route (each corner moves at most 10 cm), the speed and the strength of the camera noise. The same seed gives the same run file again:
 
 ```
 docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/make_run.py --seed 12 --kind learn_light
 RUN=ws/data/runs/learn_light_12.yaml ./scripts/record_drive.sh drive12 high
 ```
 
-The first line writes the run file with every chosen value, the second records with it and saves it as `run.yaml` in the recording. For your own start: `sim.launch.py run:=/home/dev/ws/data/runs/learn_light_12.yaml`. The kinds are `learn_same`, `learn_light`, `tune`, `test` and `map`; the ranges are in `config/runs.yaml`. Some values are only for `test`: the script refuses them for every other kind. Seed 0, the kind `map` and no run file give the frozen room. `python3 scripts/make_run.py --selftest`, in the same container, checks 1000 seeds and puts 300 of them into the world file (about 25 seconds).
+The first line writes the run file with every chosen value, the second drives the run's own patrol route at its own speed, records it and saves the file as `run.yaml` in the recording. For your own start: `sim.launch.py run:=/home/dev/ws/data/runs/learn_light_12.yaml`. The kinds are `learn_same`, `learn_light`, `tune`, `test` and `map`; the ranges are in `config/runs.yaml`. Some values are only for `test`: the script refuses them for every other kind. Seed 0, the kind `map` and no run file give the frozen room and the normal route. `python3 scripts/make_run.py --selftest`, in the same container, checks 1000 seeds and puts 300 of them into the world file (about 25 seconds).
+
+All 37 runs of the project, with their kind, seed and twin, are in `config/run_list.yaml`. Check the route and the values of every one (about 10 seconds):
+
+```
+docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/make_run_list.py --check
+```
+
+Without `--check` it makes a new list when there is none. It takes the next number as a seed and throws it away when its values do not fit the run or when something stands too close to its route; the reasons are at the end of the list.
 
 Move a recording to the external drive, and bring it back (needs `ffmpeg` on the laptop):
 
@@ -82,7 +90,7 @@ Move a recording to the external drive, and bring it back (needs `ffmpeg` on the
 
 The colour pictures become one lossless video, and the whole run one tar file. The local folder is deleted only when every pixel and the checksum read back from the drive are right. Another folder than the drive of this laptop: `RECORDINGS=<folder> ./scripts/pack_run.sh patrol1`.
 
-Gazebo's pictures are stored clean. Camera noise is made up and added afterwards, when a run is unpacked, if the run has a `run.yaml` with `seed: 12` and `noise: {colour: 2.0, depth: 0.005}`. The same seed gives the same noise. `make_run.py` does not write `noise` yet, so today recordings come back without it.
+Gazebo's pictures are stored clean. The camera noise is not from Gazebo: it is made up and added afterwards, when a run is unpacked. Its strength is in the `run.yaml` of the run, as `noise: {colour: 2.0, depth: 0.002}`: the standard deviation, for colour of 255 and for depth as a share of the distance. The same seed gives exactly the same noise. A recording without a run file comes back without noise.
 
 The room is frozen, so that all recordings show the same one. `config/room.sha256` holds a checksum of every file of the worlds, meshes, textures and models. Every recording checks it first and stops when a file is changed or missing; new files are allowed. Check it yourself (no output means unchanged):
 
@@ -121,6 +129,8 @@ Check that nothing stands closer than 0.9 m to the patrol route, and that the zo
 ```
 ./run.sh bash -c 'source ~/ws/install/setup.bash && ros2 run ros2_car_bringup check_route.py'
 ```
+
+With a run file behind it (`check_route.py ~/ws/data/runs/learn_light_12.yaml`) it checks the world and the shifted route of that run. The limit is then 0.8 m.
 
 The look of the whole room is in `ws/src/ros2_car_description/worlds/look.xacro` (lamps, light, materials) and at the top of `scripts/make_look.py` (colours, block size). The room size, the windows and the door are in `worlds/pump_room.yaml`; the collision boxes, the roof, the duct, the pipes and the lamps in `pump_room.sdf` do not follow them. The room is frozen, so a change also needs a new `config/room.sha256`. After a change in `make_look.py` or the yaml, make the pictures again (needs `data/candidates/`) and build:
 

@@ -3,7 +3,9 @@
 
 Reads loop_route (or the list named by the route parameter) from
 worlds/<world>.yaml and visits each point in order: turn on the spot to face
-it, then drive straight to it. Slow and with short stops, like the keyboard
+it, then drive straight to it. With the run parameter, a run file of
+scripts/make_run.py gives the driving and turning speed, and its own shifted
+corner points when route is not given. Slow and with short stops, like the keyboard
 rule "short moves, slow turns, stop between". A point with spin: true gets one
 slow full turn on the spot once the car is there.
 
@@ -14,6 +16,7 @@ lidar and the odometry, the same as when you drive by hand.
 Run with sim.launch.py already started:
   ros2 run ros2_car_bringup drive_route.py
   ros2 run ros2_car_bringup drive_route.py --ros-args -p route:=short_route
+  ros2 run ros2_car_bringup drive_route.py --ros-args -p run:=/home/dev/ws/data/runs/test_7.yaml
 """
 import math
 import os
@@ -41,12 +44,20 @@ class DriveRoute(Node):
     def __init__(self):
         super().__init__('drive_route', parameter_overrides=[Parameter('use_sim_time', value=True)])
         world = self.declare_parameter('world', 'pump_room').value
-        self.v = self.declare_parameter('speed', 0.3).value  # m/s
-        self.w = self.declare_parameter('turn_speed', 0.4).value  # rad/s, slow so scans keep up
-        route = self.declare_parameter('route', 'loop_route').value
-        with open(os.path.join(get_package_share_directory('ros2_car_description'),
-                               'worlds', f'{world}.yaml')) as f:
-            points = yaml.safe_load(f)[route]
+        run = self.declare_parameter('run', '').value
+        drive = {'speed': 0.3, 'turn_speed': 0.4}
+        if run:
+            with open(run) as f:
+                drive = yaml.safe_load(f)['drive']
+        self.v = self.declare_parameter('speed', drive['speed']).value  # m/s
+        self.w = self.declare_parameter('turn_speed', drive['turn_speed']).value  # rad/s, slow so scans keep up
+        route = self.declare_parameter('route', '').value
+        if run and not route:
+            points = drive['route']
+        else:
+            with open(os.path.join(get_package_share_directory('ros2_car_description'),
+                                   'worlds', f'{world}.yaml')) as f:
+                points = yaml.safe_load(f)[route or 'loop_route']
         self.route = [(p['x'], p['y']) for p in points]
         self.spin = [p.get('spin', False) for p in points]
         self.turned = 0.0  # rad turned so far in a spin

@@ -4,7 +4,8 @@
   make_run.py --seed 12 --kind learn_light    writes ws/data/runs/learn_light_12.yaml
   make_run.py --selftest
 
-kind: learn_same, learn_light, tune, test or map. Seed 0 and the kind map give the frozen room, unchanged.
+kind: learn_same, learn_light, tune, test or map. Seed 0 and the kind map give the frozen room, unchanged,
+with the normal route and speed and camera noise of middle strength.
 The ranges are in config/runs.yaml. Values that are only for testing are refused for every other kind.
 Needs the image ros2_car:jazzy, see README.md. sim.launch.py run:=<file> puts the values into the room.
 """
@@ -17,6 +18,7 @@ import random
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROUTE = yaml.safe_load((ROOT / 'ws/src/ros2_car_description/worlds/pump_room.yaml').read_text())['loop_route']
 KINDS = ('learn_same', 'learn_light', 'tune', 'test', 'map')
 
 
@@ -75,7 +77,26 @@ def pick_marks(rng, kind, config):
     return found
 
 
-def refuse_test_only(run, config):
+def pick_drive(rng, kind, config):
+    setting = rng.choice(config['kinds'][kind]['speed'])
+    ranges = config['test_only']['drive'] if setting == 'test_only' else config['drive'][setting]
+    drive = {name: round(rng.uniform(*limits), 3) for name, limits in ranges.items()}
+    drive['route'], most = [], config['drive']['corner_moved']
+    while len(drive['route']) < len(ROUTE):
+        x, y = (round(rng.uniform(-most, most), 3) for _ in 'xy')
+        if math.hypot(x, y) <= most:
+            corner = ROUTE[len(drive['route'])]
+            drive['route'].append({**corner, 'x': round(corner['x'] + x, 3), 'y': round(corner['y'] + y, 3)})
+    return drive
+
+
+def pick_noise(rng, kind, config):
+    setting = rng.choice(config['kinds'][kind]['noise'])
+    ranges = config['test_only']['noise'] if setting == 'test_only' else config['noise'][setting]
+    return {name: round(rng.uniform(*limits), 4) for name, limits in ranges.items()}
+
+
+def test_only_values(run, config):
     """Looks at the values themselves, so a wrong line in the config cannot let one through."""
     only, light, found = config['test_only'], run['light'], []
     low, high = only['light']['brightness']
@@ -88,8 +109,13 @@ def refuse_test_only(run, config):
     near = config['marks']['shift'] + 0.001
     found += [f'a mark at {x}, {y}' for x, y in only['marks']['places'] for m in run['marks']
               if abs(m['x'] - x) <= near and abs(m['y'] - y) <= near]
-    if found:
-        raise SystemExit(f'Seed {run["seed"]}, {run["kind"]}: only for testing: {", ".join(found)}')
+    if run['drive']['speed'] < only['drive']['speed'][1]:
+        found.append(f'speed {run["drive"]["speed"]}')
+    if run['noise']['colour'] > only['noise']['colour'][0]:
+        found.append(f'colour noise {run["noise"]["colour"]}')
+    if run['noise']['depth'] > only['noise']['depth'][0]:
+        found.append(f'depth noise {run["noise"]["depth"]}')
+    return found
 
 
 def make_run(seed, kind, config):
@@ -99,12 +125,15 @@ def make_run(seed, kind, config):
 
     run = {'seed': seed, 'kind': kind, 'light': {'setting': 'normal', 'brightness': 1.0, 'lamp_off': None},
            'things': {name: {k: 0.0 for k in ('x', 'y', 'turn') if k in limits or (k == 'y' and 'leans' in limits)}
-                      for name, limits in config['things'].items()}, 'marks': []}
+                      for name, limits in config['things'].items()}, 'marks': [],
+           'drive': {**config['drive']['normal'], 'route': copy.deepcopy(ROUTE)}, 'noise': dict(config['noise']['normal'])}
     if seed != 0 and kind != 'map':
         run.update(light=pick_light(rng('light'), kind, config), things=pick_things(rng('things'), config),
-                   marks=pick_marks(rng('marks'), kind, config))
-    if kind != 'test':
-        refuse_test_only(run, config)
+                   marks=pick_marks(rng('marks'), kind, config), drive=pick_drive(rng('drive'), kind, config),
+                   noise=pick_noise(rng('noise'), kind, config))
+    found = test_only_values(run, config)
+    if found and kind != 'test':
+        raise SystemExit(f'Seed {seed}, {kind}: only for testing: {", ".join(found)}')
     return run
 
 
@@ -127,6 +156,13 @@ def test_values(config):
             assert len(run['marks']) <= {'test': 2, 'map': 0}.get(kind, 1), run
             for how in run['things'].values():
                 assert math.hypot(how['x'], how.get('y', 0)) <= 0.15 and abs(how['turn']) <= 20, run
+            drive, noise = run['drive'], run['noise']
+            slowest, noisiest, deepest = (0.20, 3.5, 0.004) if kind == 'test' else (0.25, 2.5, 0.002)
+            assert slowest <= drive['speed'] <= 0.32 and 0.35 <= drive['turn_speed'] <= 0.45, run
+            assert 1 <= noise['colour'] <= noisiest and 0.002 <= noise['depth'] <= deepest, run
+            moved = [math.dist((a['x'], a['y']), (b['x'], b['y'])) for a, b in zip(drive['route'], ROUTE, strict=True)]
+            assert all(p['spin'] for p in drive['route']) and max(moved) <= 0.1 + 1e-9, run
+            assert (max(moved) == 0) == (kind == 'map'), run
     assert learned == {None, 1, 2, 5}, learned
     share = {kind: sum(bool(make_run(s, kind, config)['marks']) for s in range(1, 1001)) / 1000 for kind in ('learn_same', 'test')}
     assert abs(share['learn_same'] - 0.25) < 0.05 and abs(share['test'] - 0.5) < 0.05, share
@@ -146,6 +182,9 @@ def test_values(config):
     assert not let_in(lambda c: c['light']['different'].update(brightness=[0.6, 1.15])), 'test-only brightness'
     assert not let_in(lambda c: c['light']['different']['one_off'].append(3)), 'test-only lamp'
     assert not let_in(lambda c: c['kinds']['learn_same'].update(marks='test_only')), 'test-only marks'
+    assert not let_in(lambda c: c['kinds']['tune']['speed'].append('test_only')), 'test-only speed'
+    assert not let_in(lambda c: c['kinds']['tune']['noise'].append('test_only')), 'test-only noise'
+    assert not let_in(lambda c: c['noise']['usual'].update(depth=[0.002, 0.003])), 'test-only depth noise'
 
     # A new choice in one group leaves the others alone.
     other = copy.deepcopy(config)
@@ -154,7 +193,8 @@ def test_values(config):
     for seed in range(1, 50):
         a, b = make_run(seed, 'learn_light', config), make_run(seed, 'learn_light', other)
         assert a['light'] == b['light'] and b['marks'] and a['things'] != b['things']
-    print('ok    1000 seeds of each kind: same file again, no test-only value outside `test`, at most 15 cm and 20 degrees')
+        assert (a['drive'], a['noise']) == (b['drive'], b['noise'])
+    print('ok    1000 seeds of each kind: same file again, no test-only value outside `test`, at most 15 cm and 20 degrees, corners at most 10 cm')
 
 
 def main():
