@@ -67,6 +67,42 @@ def nearest(items, t, tol):
     return best if best is not None and abs(best[0] - t) <= tol else None
 
 
+def tf_pose(tf):
+    """(position, xyzw quaternion) of a TransformStamped."""
+    t, r = tf.transform.translation, tf.transform.rotation
+    return np.array([t.x, t.y, t.z]), np.array([r.x, r.y, r.z, r.w])
+
+
+def odom_pose(msg):
+    """(position, xyzw quaternion) of an Odometry message."""
+    p, o = msg.pose.pose.position, msg.pose.pose.orientation
+    return np.array([p.x, p.y, p.z]), np.array([o.x, o.y, o.z, o.w])
+
+
+def optical_pose(base, cam_offset):
+    """Pose of the camera optical frame, from the pose of base_link and base_link -> camera_link."""
+    return compose(*compose(*base, *cam_offset), [0, 0, 0], OPTICAL)
+
+
+def save_camera(msg, out):
+    """Write camera.yaml from a CameraInfo message, once."""
+    import yaml
+    path = os.path.join(out, 'camera.yaml')
+    if not os.path.exists(path):
+        with open(path, 'w') as f:
+            yaml.safe_dump({'fx': float(msg.k[0]), 'fy': float(msg.k[4]), 'cx': float(msg.k[2]),
+                            'cy': float(msg.k[5]), 'width': msg.width, 'height': msg.height,
+                            'depth_scale': 1000.0}, f)
+
+
+def association_line(name):
+    return f'{name} rgb/{name}.png {name} depth/{name}.png\n'
+
+
+def pose_line(name, p, q):
+    return name + ' ' + ' '.join(f'{v:.6f}' for v in (*p, *q)) + '\n'
+
+
 def selftest():
     # camera_link looking along +x: the optical z axis must point along +x, optical y down.
     p, q = compose([1.0, 2.0, 0.0], [0, 0, 0, 1], [0, 0, 0], OPTICAL)
@@ -96,7 +132,6 @@ def selftest():
 def main():
     import cv2
     import rclpy
-    import yaml
     from cv_bridge import CvBridge
     from nav_msgs.msg import Odometry
     from rclpy.executors import ExternalShutdownException
@@ -110,10 +145,6 @@ def main():
 
     def stamp(msg):
         return msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
-
-    def tf_pose(tf):
-        t, r = tf.transform.translation, tf.transform.rotation
-        return np.array([t.x, t.y, t.z]), np.array([r.x, r.y, r.z, r.w])
 
     class Recorder(Node):
         def __init__(self):
@@ -146,21 +177,12 @@ def main():
             self.count = 0
             self.create_subscription(Image, f'{cam}/image_raw', lambda m: self.on_image(m, self.rgb, self.depth), 10)
             self.create_subscription(Image, f'{cam}/depth/image_raw', lambda m: self.on_image(m, self.depth, self.rgb), 10)
-            self.create_subscription(CameraInfo, f'{cam}/camera_info', self.on_info, 1)
+            self.create_subscription(CameraInfo, f'{cam}/camera_info', lambda m: save_camera(m, self.out), 1)
             self.create_subscription(Odometry, '/ground_truth', self.on_truth, 50)
             self.create_timer(0.05, self.flush)
 
-        def on_info(self, msg):
-            path = os.path.join(self.out, 'camera.yaml')
-            if not os.path.exists(path):
-                with open(path, 'w') as f:
-                    yaml.safe_dump({'fx': float(msg.k[0]), 'fy': float(msg.k[4]), 'cx': float(msg.k[2]),
-                                    'cy': float(msg.k[5]), 'width': msg.width, 'height': msg.height,
-                                    'depth_scale': 1000.0}, f)
-
         def on_truth(self, msg):
-            p, o = msg.pose.pose.position, msg.pose.pose.orientation
-            self.truth.append((stamp(msg), (np.array([p.x, p.y, p.z]), np.array([o.x, o.y, o.z, o.w]))))
+            self.truth.append((stamp(msg), odom_pose(msg)))
 
         def on_image(self, msg, mine, other):
             t = stamp(msg)
@@ -196,8 +218,7 @@ def main():
                 if self.last is not None and not moved_enough(*self.last, *slam, self.dist, self.deg):
                     continue
                 self.last = slam
-                cam = compose(*truth[1], *self.cam_offset)
-                self.save(t, rgb, depth, slam, compose(*cam, [0, 0, 0], OPTICAL))
+                self.save(t, rgb, depth, slam, optical_pose(truth[1], self.cam_offset))
 
         def save(self, t, rgb, depth, slam, truth):
             name = f'{t:.6f}'
@@ -208,9 +229,9 @@ def main():
             f = self.files
             f['rgb'].write(f'{name} rgb/{name}.png\n')
             f['depth'].write(f'{name} depth/{name}.png\n')
-            f['associations'].write(f'{name} rgb/{name}.png {name} depth/{name}.png\n')
+            f['associations'].write(association_line(name))
             for key, (p, q) in (('slam_poses', slam), ('groundtruth', truth)):
-                f[key].write(name + ' ' + ' '.join(f'{v:.6f}' for v in (*p, *q)) + '\n')
+                f[key].write(pose_line(name, p, q))
             for fh in f.values():
                 fh.flush()
             self.count += 1

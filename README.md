@@ -51,13 +51,16 @@ The script steers by Gazebo's exact position. That is only to repeat the same dr
 
 `quality:=low` (the default) is fast and only for checks. `quality:=high` is for everything that is recorded or shown. All settings of both are in `config/quality.yaml`.
 
-Record a scripted drive, without a window. It saves every colour and depth picture and the quality mode in `ws/data/<name>/`, and counts the pictures:
+Record a scripted drive, without a window. It saves the colour and depth pictures, the lens, the quality mode and the paths in `ws/data/<name>/`, in the layout that `gs/train.py` reads. High mode takes 10 pictures per second. A missing picture ends it with an error:
 
 ```
 ./scripts/record_drive.sh drive1 high        # the small square
 ./scripts/record_drive.sh test1 high 10      # only 10 simulated seconds
 ./scripts/record_drive.sh patrol1 high 0 loop_route   # the whole patrol route
+./scripts/record_drive.sh video1 high 0 short_route 30   # 30 pictures per second, for a smooth video
 ```
+
+`groundtruth.txt` in that folder is Gazebo's exact position of the camera. It is only for scoring; the detector must never use it.
 
 The room is frozen, so that all recordings show the same one. `config/room.sha256` holds a checksum of every file of the worlds, meshes, textures and models. Every recording checks it first and stops when a file is changed or missing; new files are allowed. Check it yourself (no output means unchanged):
 
