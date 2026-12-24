@@ -8,6 +8,7 @@ Exit code 1 when something is too close. --limit <metres> asks for another dista
 It looks at the world file, not at the running simulation: every shape to bump into, and every plain visible
 box or cylinder, between 2 cm and 1.2 m above the floor (the robot is 0.7 m tall). The route and the walls come
 from worlds/pump_room.yaml, and the zones there must fill the room. Visible downloaded shapes count only through their collision shape.
+A puddle is flat, so it may lie closer: at least 0.55 m, so that the robot does not drive through it.
 """
 import argparse
 import itertools
@@ -23,6 +24,7 @@ STEP = 0.02  # m between the points of the route that are checked
 # Metres. A corner of a run moves up to 0.1 m, and the nearest thing is at 0.93 m from the normal route.
 # 0.8 m is the robot's circle of 0.42 m, and the rest is for driving errors.
 NORMAL_LIMIT, RUN_LIMIT = 0.9, 0.8
+PUDDLE_LIMIT = 0.55  # the same circle and the largest measured driving error, 9 cm, and a little more
 
 
 def matrix(pose):
@@ -111,6 +113,17 @@ def nearest(world, models, route):
     return sorted((metres, name) for name, metres in found.items())
 
 
+def nearest_puddles(world, route):
+    """(metres, name) of every puddle: the only flat shapes drawn with an outline (<polyline>)."""
+    found = []
+    for model in world.iterfind('model'):
+        x, y = matrix(model.find('pose'))[:2, 3]
+        for outline in model.iter('polyline'):
+            points = [[float(v) for v in p.text.split()] for p in outline.iterfind('point')]
+            found.append((distance(route, [(x + a, y + b, 0) for a, b in points]), model.get('name')))
+    return sorted(found)
+
+
 def check_zones(facts):
     """The quiet and noisy zones must cover the whole room, without overlap."""
     room, zones = facts['room'], facts['zones']
@@ -130,6 +143,10 @@ def selftest():
     loop = [{'x': 0, 'y': 0}, {'x': 2, 'y': 0}, {'x': 2, 'y': 2}]
     assert min(math.dist(p, (1, 1)) for p in route_points(loop)) < 0.02  # the way back to the start counts
     assert min(math.dist(p, (0, 1)) for p in route_points(loop, {'x': 0, 'y': 2})) < 0.02  # and the way to corner 1
+    oil = ET.fromstring('<world><model name="oil"><pose>5 1 0 0 0 0</pose><polyline><point>-1 -1</point><point>1 -1</point>'
+                        '<point>0 1</point></polyline></model></world>')
+    (metres, name), = nearest_puddles(oil, [(1, 0)])
+    assert name == 'oil' and abs(metres - 3) < 1e-6
 
 
 def main():
@@ -149,13 +166,15 @@ def main():
         with open(args.run) as f:
             corners = yaml.safe_load(f)['drive']['route']
     limit = args.limit or (NORMAL_LIMIT if corners == facts['loop_route'] else RUN_LIMIT)
-    found = nearest(load(f'{share}/worlds/pump_room.sdf', args.run).find('world'), f'{share}/models',
-                    route_points(corners, facts['robot_start']))
-    for metres, name in found[:8]:
-        print(f'{"FAIL" if metres < limit else "ok  "}  {metres:.3f} m  {name}')
+    world, route = load(f'{share}/worlds/pump_room.sdf', args.run).find('world'), route_points(corners, facts['robot_start'])
+    found, puddles = nearest(world, f'{share}/models', route), nearest_puddles(world, route)
+    for metres, name, least in (*((*f, limit) for f in found[:8]), *((*f, PUDDLE_LIMIT) for f in puddles)):
+        print(f'{"FAIL" if metres < least else "ok  "}  {metres:.3f} m  {name}')
     bad = sum(metres < limit for metres, _ in found)
-    print(f'{len(found)} shapes at robot height, {bad} closer than {limit} m to the patrol route')
-    return 1 if bad else 0
+    wet = sum(metres < PUDDLE_LIMIT for metres, _ in puddles)
+    print(f'{len(found)} shapes at robot height, {bad} closer than {limit} m to the patrol route; '
+          f'{len(puddles)} puddles, {wet} closer than {PUDDLE_LIMIT} m')
+    return 1 if bad or wet else 0
 
 
 if __name__ == '__main__':

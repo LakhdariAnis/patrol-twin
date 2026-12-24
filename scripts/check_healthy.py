@@ -21,7 +21,7 @@ import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'ws/src/ros2_car_bringup/scripts'))
-from run_world import CART, TOOLS, change, load  # noqa: E402
+from run_world import CART, TOOLS, add_fault, change, load  # noqa: E402
 
 WORLD = str(ROOT / 'ws/src/ros2_car_description/worlds/pump_room.sdf')
 LOOSE = {'bucket', 'broom', 'hose', CART, *TOOLS}
@@ -84,14 +84,32 @@ def selftest():
         change(world, run)
         return ET.fromstring(ET.tostring(world))  # through text, as in a file
 
-    # place and size in config/faults.yaml, against the shape of the part
-    for fault in (f for f in faults if f['type'] == 'missing'):
-        part, = (i for i in room.iterfind('include') if i.findtext('name') == fault['name'])
+    def box(world, name):
+        """Middle and size of the part as it stands in this world."""
+        part, = (i for i in world if name in (i.get('name'), i.findtext('name')))
         turn = matrix(part.find('pose'))
-        points = np.concatenate(mesh_pieces(part.findtext('uri').split('/')[-1])) @ turn[:3, :3].T + turn[:3, 3]
+        if part.tag == 'model':  # a puddle
+            points = np.array([[*map(float, p.text.split()), 0] for p in part.iter('point')])
+        else:
+            points = np.concatenate(mesh_pieces(part.findtext('uri').split('/')[-1]))
+        points = points @ turn[:3, :3].T + turn[:3, 3]
         low, high = points.min(axis=0), points.max(axis=0)
-        assert np.allclose((low + high) / 2, fault['place'], atol=0.011) and np.allclose(high - low, fault['size'], atol=0.011), fault
-        assert low[2] < 1.6, f'{fault["name"]}: too high for the camera'
+        return (low + high) / 2, high - low
+
+    # place and size in config/faults.yaml, against the shape of the part
+    how = {}
+    for fault in faults:
+        world = copy.deepcopy(room)
+        if fault['type'] != 'missing':
+            add_fault(world, fault)
+        middle, size = box(world, fault['name'])
+        assert np.allclose(middle, fault['place'], atol=0.011) and np.allclose(size, fault['size'], atol=0.011), (fault, middle, size)
+        assert -0.01 < middle[2] - size[2] / 2 < 1.6, f'{fault["name"]}: in the floor, or too high for the camera'
+        if fault['type'] == 'tool':
+            assert ('was' in fault) != ('model' in fault), f'{fault["name"]}: either new or moved'
+        if 'was' in fault:
+            assert np.allclose(box(room, fault['name'])[0], fault['was'], atol=0.011), fault
+        how[fault['name']] = {'missing': 'missing', 'puddle': 'added'}.get(fault['type'], 'added' if 'model' in fault else 'changed')
 
     healthy = 0
     for name, entry in runs.items():
@@ -100,7 +118,7 @@ def selftest():
         if entry.get('faults'):
             twin, ill = run, with_faults(run, entry['faults'])
             assert {k: v for k, v in ill.items() if k != 'faults'} == twin and 'faults' not in twin
-            assert differences(world_of(ill), world) == {n: 'missing' for n in entry['faults']}, f'{name}: more differs than the faults'
+            assert differences(world_of(ill), world) == {n: how[n] for n in entry['faults']}, f'{name}: more differs than the faults'
             assert set(entry['faults']) <= set(problems(world_of(ill), ill, room)), f'{name}: passes with its faults'
         elif 'faults' not in entry:
             assert problems(world, run, room) == {}, f'{name}: {problems(world, run, room)}'
@@ -110,15 +128,15 @@ def selftest():
     for fault in faults:  # each alone, and the run file says nothing about it
         run = make_run(runs[fault['run']]['seed'], fault['use'], config)
         found = problems(world_of(with_faults(run, [fault['name']])), run, room)
-        assert found == {fault['name']: 'missing'}, found
+        assert found == {fault['name']: how[fault['name']]}, found
     print(f'ok    each of the {len(faults)} faults alone makes the check fail, also when the run file does not name it')
 
     run = make_run(runs['test_healthy_4']['seed'], 'test', config)
     assert run['marks'], 'this test needs a run with a mark'
 
-    def spoiled(how):
+    def spoiled(spoil):
         world = world_of(run)
-        how(world)
+        spoil(world)
         return set(problems(world, run, room))
 
     def find(world, name):
