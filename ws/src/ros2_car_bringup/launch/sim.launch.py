@@ -6,11 +6,13 @@ world:= picks another file in worlds/; the default is the pump room.
 run:=<file> changes the light, the loose things and the marks on the floor as a run file of scripts/make_run.py says,
 and puts its faults in (parts gone, tools, puddles); without it the room is the frozen one. The room files themselves never change.
 world_out:=<folder> keeps the finished world file there, for scripts/check_healthy.py.
+gravity:=false: the robot stays exactly where it is put, only for comparing pictures (scripts/check_visible.py).
 x:=, y:=, yaw:= set where the car starts (default: the world origin).
 """
 import os
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 
 import yaml
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
@@ -39,6 +41,8 @@ def start_world(context):
     if not settings['shadows']:
         for tag in (*world.iter('cast_shadows'), *world.iter('shadows')):
             tag.text = 'false'
+    if LaunchConfiguration('gravity').perform(context) == 'false':
+        ET.SubElement(world.find('world'), 'gravity').text = '0 0 0'
     folder = LaunchConfiguration('world_out').perform(context) or tempfile.mkdtemp()
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, os.path.basename(path))
@@ -72,6 +76,8 @@ def generate_launch_description():
                               description='run file of scripts/make_run.py; empty = the frozen room'),
         DeclareLaunchArgument('world_out', default_value='',
                               description='folder for the finished world file; empty = a temporary one'),
+        DeclareLaunchArgument('gravity', default_value='true', choices=['true', 'false'],
+                              description='false = nothing falls or drives, for exact camera places'),
         DeclareLaunchArgument('gui', default_value='true',
                               description='false = no Gazebo window'),
         DeclareLaunchArgument('x', default_value='0.0', description='car start x in the world (m)'),
