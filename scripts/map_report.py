@@ -141,9 +141,10 @@ def pictures(name, out, drives):
             t = rows[d][:, 0] - rows[d][0, 0]
             ax.plot(t, e, color=colour, lw=2, label=d)
             ax.set_ylabel(f'error ({unit})', color=INK)
-            ax.set_ylim(bottom=0)
             ax.grid(axis='y', color='#e5e5e5')
             ax.spines[['top', 'right', 'left']].set_visible(False)
+    for ax in both:  # after both drives, or the scale would fit only the first
+        ax.set_ylim(bottom=0)
     both[1].set_xlabel('time since the start of the drive (s)', color=INK)
     both[0].legend(loc='lower center', bbox_to_anchor=(0.5, 1), ncol=2, frameon=False, fontsize=12)
     fig.savefig(out / 'errors.png', bbox_inches='tight')
