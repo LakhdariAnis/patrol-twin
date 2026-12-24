@@ -18,7 +18,7 @@ import cv2
 import numpy as np
 import yaml
 
-from dirt import BARE, DUST, EARTH, GRIME, RUST
+from dirt import BARE, DUST, EARTH, GRIME, RustPhoto, specks
 from panel_labels import CELLS, LABELS, NAMES
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -419,8 +419,10 @@ def tank():
     clean = shade[:, :, None] * np.array(TANK[::-1]) * (1 - water[:, :, None] * np.array([0.02, 0, 0.005]))
     rng = np.random.default_rng(202)
     rough, soft, wide = (noise((high, long), size * scale, seed) for size, seed in ((0.015, 21), (0.08, 22), (0.35, 23)))
-    foot = TANK_DIRT['foot'] * np.exp(-height / (0.07 * np.clip(1 + 0.5 * wide + 0.3 * soft, 0.3, 2.5))) * (1 + 0.2 * rough)
-    haze = TANK_DIRT['haze'] * np.clip(np.exp(-height / 0.5) + 0.3 * wide + 0.2 * soft, 0, 1.2)
+    grain = read('concrete_floor_worn_001', 'color', (512, 512), grey=True)
+    grain = np.tile(np.clip(1 - 4 * (grain / blur(grain, 12) - 1), 0.4, 1.6), (2, 4))  # fine marks of a real surface
+    foot = grain * TANK_DIRT['foot'] * np.exp(-height / (0.07 * np.clip(1 + 0.5 * wide + 0.3 * soft, 0.3, 2.5))) * (1 + 0.2 * rough)
+    haze = grain * TANK_DIRT['haze'] * np.clip(np.exp(-height / 0.5) + 0.3 * wide + 0.2 * soft, 0, 1.2)
     line = TANK_DIRT['line'] * np.exp(-0.5 * ((height - 1.25) / 0.009) ** 2) * np.clip(0.6 + 0.6 * soft, 0, 1)  # dried edge at the water level
     runs = np.zeros((high, long), np.float32)
     for k in range(22):  # from the shoulder and the ribs, down
@@ -436,15 +438,30 @@ def tank():
     cv2.imwrite(str(PACKAGE / 'textures/tank_label.png'), picture)
 
 
+def rust_photo():
+    return RustPhoto(*(read(name, 'color', (SIZE, SIZE))[:, :, ::-1] / 255 for name in ('rusty_metal_02', 'rust_coarse_01')))
+
+
+def real_rust(picture, much, size):
+    """Rust from a photo on this share (0 to 1) of each place. size: m that the picture is wide and high."""
+    high, wide = picture.shape[:2]
+    up, across = np.mgrid[0:high, 0:wide].astype(np.float32)
+    grow, rusty = rust_photo().at(across / wide * size[0], up / high * size[1])
+    amount = SMALL_DIRT['rust'] * specks(much, grow)[:, :, None]
+    return picture * (1 - amount) + amount * rusty[:, :, ::-1] * 255
+
+
 def small_parts():
     """Dark plastic pipes and yellow paint, each with thin dust and scratches. 1 m of the part per picture."""
-    n = 512
-    fine, soft, wide = cloud_small(n, 1.5, 31), cloud_small(n, 9, 32), cloud_small(n, 45, 33)
-    dust = SMALL_DIRT['dust'] * np.clip(0.45 + 0.35 * wide + 0.25 * soft + 0.12 * fine, 0, 1)
-    spots = np.clip(1.2 * soft + 0.8 * fine + 0.5 * wide - 2.6, 0, 1)
-    for name, colour, layers in (('dark_plastic', (78, 80, 83), [(dust, DUST)]),
-                                 ('yellow_paint', (231, 195, 40), [(0.7 * dust, GRIME), (0.8 * spots, RUST)])):
-        write(f'{name}.jpg', cover(np.ones((n, n, 1)) * np.array(colour[::-1], np.float32) * (1 + 0.03 * soft[:, :, None]), layers))
+    n = 1024
+    marks = read('painted_worn_brick', 'color', (n, n), grey=True)
+    marks = np.clip(marks / blur(marks, 25) - 1, -0.3, 0.3)  # real scratches
+    wide = cloud_small(n, 90, 33)
+    dust = SMALL_DIRT['dust'] * np.clip(0.3 + 0.2 * wide - 2.5 * marks, 0, 1)
+    def painted(colour, layers):
+        return cover(np.ones((n, n, 1)) * np.array(colour[::-1], np.float32) * (1 + 0.25 * marks[:, :, None]), layers)
+    write('dark_plastic.jpg', painted((78, 80, 83), [(dust, DUST)]))
+    write('yellow_paint.jpg', real_rust(painted((231, 195, 40), [(0.5 * dust, GRIME)]), 0.05 + 0.04 * wide, (1, 1)))
 
 
 def cloud_small(n, sigma, seed):
@@ -587,8 +604,8 @@ def strut():
     write('strut_clean_color.png', picture)  # for the upper half of a tall post: no foot, so no rust
     height = (2047 - np.arange(2048, dtype=np.float32))[:, None] / 2048 * 1.1  # m above the foot
     spots = noise((2048, 64), 12, 41)
-    rust = np.clip(1.4 * np.exp(-height / 0.05) - 0.35 + 0.35 * spots, 0, 1) + np.clip(0.8 * spots - 1.7, 0, 0.5)
-    write('strut_color.png', cover(picture, [(0.3 * np.exp(-height / 0.25), GRIME), (SMALL_DIRT['rust'] * rust, RUST)]))
+    much = np.clip(0.9 * np.exp(-height / 0.08) * (1 + 0.3 * spots) + 0.03, 0, 1)
+    write('strut_color.png', real_rust(cover(picture, [(0.3 * np.exp(-height / 0.25), GRIME)]), much, (0.041, 1.1)))
 
 
 def zinc():
@@ -596,8 +613,8 @@ def zinc():
     noise = np.random.default_rng(112).normal(0, 1, (512, 512))
     spots = [cv2.GaussianBlur(noise, (0, 0), s) * s for s in (3, 14)]
     grey = np.repeat((158 + 26 * spots[0] + 22 * spots[1])[:, :, None], 3, axis=2)
-    rust = np.clip(0.9 * cloud_small(512, 5, 42) + 0.7 * cloud_small(512, 30, 43) - 2.3, 0, 1)
-    write('zinc_color.jpg', cover(grey, [(SMALL_DIRT['rust'] * rust, RUST)]))
+    much = cv2.resize(np.clip(0.02 + 0.05 * cloud_small(512, 30, 43), 0, 1), (1024, 1024))
+    write('zinc_color.jpg', real_rust(cv2.resize(grey.astype(np.float32), (1024, 1024), interpolation=cv2.INTER_CUBIC), much, (1, 1)))
 
 
 def edge():
