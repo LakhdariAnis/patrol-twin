@@ -1,6 +1,6 @@
 # patrol-twin
 
-A robot that patrols a simulated room and finds unusual changes. Simulation only: there is no real robot. Work in progress.
+A robot that patrols a simulated industrial pump room and finds unusual changes. Simulation only: there is no real robot. Work in progress.
 
 ![The pump room, seen by the robot's camera in high quality](docs/pump_room.jpg)
 
@@ -19,6 +19,7 @@ Known limits:
 - Reflections are a fixed picture of another room. Light does not bounce off floor and walls as it does in reality.
 - High quality runs about 5 to 7 times slower than real life on a laptop with a GTX 1650 (4 GB), depending on what else runs, and uses about 3.2 GB of its memory. Low quality uses about 2.5 GB and runs at up to 0.88 of real speed (measured on a busy laptop).
 - The robot can bump only into simple boxes and cylinders around the machines, not into their exact shapes.
+- "The robot did not touch anything" is calculated from the driven path and these simple shapes. No sensor measures it.
 
 ## Start it
 
@@ -58,6 +59,12 @@ Record a scripted drive, without a window. It saves every colour and depth pictu
 ./scripts/record_drive.sh patrol1 high 0 loop_route   # the whole patrol route
 ```
 
+The room is frozen, so that all recordings show the same one. `config/room.sha256` holds a checksum of every file of the worlds, meshes, textures and models. Every recording checks it first and stops when a file is changed or missing; new files are allowed. Check it yourself (no output means unchanged):
+
+```
+sha256sum -c --quiet config/room.sha256
+```
+
 Measure the speed and the GPU memory, without a window (about 90 seconds):
 
 ```
@@ -90,7 +97,7 @@ Check that nothing stands closer than 0.9 m to the patrol route, and that the zo
 ./run.sh bash -c 'source ~/ws/install/setup.bash && ros2 run ros2_car_bringup check_route.py'
 ```
 
-The look of the whole room is in `ws/src/ros2_car_description/worlds/look.xacro` (lamps, light, materials) and at the top of `scripts/make_look.py` (colours, block size). The room size, the windows and the door are in `worlds/pump_room.yaml`; the collision boxes, the roof, the duct, the pipes and the lamps in `pump_room.sdf` do not follow them. After a change in `make_look.py` or the yaml, make the pictures again (needs `data/candidates/`) and build:
+The look of the whole room is in `ws/src/ros2_car_description/worlds/look.xacro` (lamps, light, materials) and at the top of `scripts/make_look.py` (colours, block size). The room size, the windows and the door are in `worlds/pump_room.yaml`; the collision boxes, the roof, the duct, the pipes and the lamps in `pump_room.sdf` do not follow them. The room is frozen, so a change also needs a new `config/room.sha256`. After a change in `make_look.py` or the yaml, make the pictures again (needs `data/candidates/`) and build:
 
 ```
 docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/make_look.py
