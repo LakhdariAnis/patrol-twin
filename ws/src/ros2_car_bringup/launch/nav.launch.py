@@ -1,10 +1,9 @@
 """Start the simulation, find the car on the map, and let Nav2 drive it to a goal.
 
 Same arguments as sim.launch.py: gui:=false hides Gazebo, rviz:=false hides RViz.
-The map of the pump room does not exist yet (sprint 2 makes it), so this does not start before then.
-After it starts: click "2D Pose Estimate" in RViz at the car's real spot, then
-"Nav2 Goal" at the spot you want. It opens the pump room and its
-saved map; the car starts at the map origin, facing +x. Without a terminal:
+It opens the pump room and its saved map; the car starts at the map origin,
+facing +x, and AMCL knows that. Click "Nav2 Goal" in RViz at the spot you want.
+Without RViz, from a terminal:
   ros2 action send_goal /navigate_to_pose nav2_msgs/action/NavigateToPose \
     "{pose: {header: {frame_id: map}, pose: {position: {x: 1.0, y: 0.0}, orientation: {w: 1.0}}}}"
 """

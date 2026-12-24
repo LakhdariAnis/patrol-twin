@@ -19,7 +19,8 @@ amcl:
     # Start with a first guess at the map origin, where Gazebo spawns the car
     # (the map was recorded from there). Without it AMCL publishes nothing
     # until you click "2D Pose Estimate", and Nav2's costmaps give up waiting.
-    # Clicking still works and overrides this guess.
+    # Clicking still works and overrides this guess. localization.launch.py
+    # puts the start place of the run here (its x, y and yaw).
     set_initial_pose: true
     initial_pose: {x: 0.0, y: 0.0, z: 0.0, yaw: 0.0}
 
