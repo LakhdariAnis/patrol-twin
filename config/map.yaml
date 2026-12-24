@@ -1,0 +1,18 @@
+# The full 3D map of the pump room, from the map run. Step 214 trains it at the start of the night:
+#   ./scripts/unpack_run.sh map --every 4
+#   gs/run.sh python3 gs/train.py --config config/map.yaml
+# Measured: it needs 6.9 GB of memory. Expected from the quick map, not measured: 60 to 90 minutes.
+# Settings of the garage map; what differs says why.
+run: ws/data/map
+poses: slam_poses.txt           # the robot's own idea of its place, never Gazebo's
+out: ws/data/map/gs
+heldout: heldout.txt            # 1 of 6 pictures never trains the map
+iters: 60000
+init_stride: 8
+init_points: 300000
+init_size: 0.01
+max_depth: 10.0                 # the garage had 6. Quick maps of this room: ceiling 47 cm wrong with 6, 9 cm with 10
+depth_weight: 0.1
+pose_lr: 0.001
+reset_every: 3000
+refine_stop: 0.5
