@@ -19,8 +19,8 @@ OUTLINE = [(0, 0), (0.545, 0), (0.56, 0.02), (0.56, 1.02), (0.553, 1.03), (0.553
            (0.235, 2.075), (0.235, 2.11), (0.21, 2.13), (0, HIGH)]
 
 
-def revolve(outline, sides=48, high=1.0, around=2):
-    """A round shape from its outline (radius, height). The picture goes `around` times around it and is `high` m tall."""
+def revolve(outline, sides=48, high=1.0, around=2, start=0):
+    """A round shape from its outline (radius, height). The picture goes `around` times around it, from `start` (0 to 1), and is `high` m tall."""
     mesh = bmesh.new()
     layer = mesh.loops.layers.uv.verify()
     rings = [[mesh.verts.new((r * math.cos(2 * math.pi * k / sides), r * math.sin(2 * math.pi * k / sides), z)) for k in range(sides if r else 1)]
@@ -32,7 +32,7 @@ def revolve(outline, sides=48, high=1.0, around=2):
             face = mesh.faces.new([ring[j % len(ring)] for ring, j, _ in corners])
             face.smooth = True
             for loop, (_, j, (_, z)) in zip(face.loops, corners):
-                loop[layer].uv = (around * j / sides, z / high)
+                loop[layer].uv = (around * j / sides + start, z / high)
     mesh.normal_update()
     for edge in mesh.edges:
         edge.smooth = len(edge.link_faces) == 2 and edge.calc_face_angle(0) < 0.7
@@ -60,14 +60,19 @@ def flange(centre, radius, axis):
     return round_part(centre, radius, 0.022, axis, 24)
 
 
-def tank():
-    """A plastic tank of 1.12 x 2.15 m. Its pipes are tank_fittings."""
+def tank(start=0):
+    """A plastic tank of 1.12 x 2.15 m. Its pipes are tank_fittings. start: where around it the picture begins."""
     ears = []
     for a in (30, 120, 210, 300):  # lifting ears on the shoulder, along its edge
         ear = box((-0.075, 0.47, 1.84), (0.075, 0.525, 2.02), 0.02, HIGH)
         ear.data.transform(Matrix.Rotation(math.radians(a), 4, 'Z'))
         ears.append(ear)
-    return {'tank': [revolve(OUTLINE, high=HIGH), *ears], 'tank_label': [curved_label(RADIUS + 0.002, 0.46, 1.40, 0.115)]}
+    return {'tank': [revolve(OUTLINE, high=HIGH, around=1, start=start), *ears], 'tank_label': [curved_label(RADIUS + 0.002, 0.46, 1.40, 0.115)]}
+
+
+def tank_2():
+    """The same tank with the other half of the picture in front, so the two tanks have different dirt."""
+    return tank(0.5)
 
 
 def tank_fittings():
@@ -207,11 +212,11 @@ def south_conduits():
     return looks
 
 
-BUILT = {f.__name__: f for f in (tank, tank_fittings, tank_outlet, tank_switches, tank_piping, tank_platform, bucket, floor_cable, south_conduits)}
-ROUND = {'tank', 'bucket'}  # these get a cylinder to bump into
+BUILT = {f.__name__: f for f in (tank, tank_2, tank_fittings, tank_outlet, tank_switches, tank_piping, tank_platform, bucket, floor_cable, south_conduits)}
+ROUND = {'tank', 'tank_2', 'bucket'}  # these get a cylinder to bump into
 LOOKS = {'tank': material('tank_plastic.jpg', rough=0.42, shine=0.4), 'tank_label': material('tank_label.png', rough=0.5),
          'pipe': material('brushed_steel.jpg', rough=0.4, metal=0.5, shine=0.6),
-         'dark': material(colour='0.075 0.08 0.085', rough=0.5), 'red': material(colour='0.62 0.04 0.03', rough=0.45),
-         'yellow': material(colour='0.80 0.55 0.02', rough=0.4), 'grating': material(colour='0.10 0.30 0.20', rough=0.7),
+         'dark': material('dark_plastic.jpg', rough=0.55), 'red': material(colour='0.62 0.04 0.03', rough=0.45),
+         'yellow': material('yellow_paint.jpg', rough=0.45), 'grating': material(colour='0.10 0.30 0.20', rough=0.7),
          'brass': material(colour='0.62 0.48 0.20', rough=0.35, metal=0.5),
          'orange': material(colour='0.80 0.20 0.04', rough=0.45)}
