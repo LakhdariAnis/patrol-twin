@@ -5,6 +5,7 @@
 #   QUALITY=low in front      only for checks; default high
 #   ROUTE=short_route         a list in worlds/pump_room.yaml instead of the run's own route; only for checks
 #   RECORDINGS=<folder>       packs to another folder than the external drive
+#   NIGHT=1                   marks the containers, so that night.sh finds the ones it started
 # Exit codes, for scripts that run many patrols:
 #   0  recorded, checked and packed
 #   2  the robot did not arrive
@@ -24,7 +25,7 @@ LAPTOP_GB=8 STORE_GB=3  # a run is about 3.5 GB as pictures, and 2 GB packed; bo
 [ "$run" != map ] || LAPTOP_GB=12 STORE_GB=5  # two laps
 began=$(date +%s)
 stop() { echo "FAIL  $2" >&2; exit "$1"; }
-python_in_image() { docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/work" -w /work ros2_car:jazzy python3 "$@"; }
+python_in_image() { docker run --rm ${NIGHT:+--label patrol-night} -u "$(id -u):$(id -g)" -v "$PWD:/work" -w /work ros2_car:jazzy python3 "$@"; }
 free_gb() { df -BG --output=avail "$1" | tail -1 | tr -dc 0-9; }
 
 [[ $name =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || stop 1 "'$name' is not a good name: use letters, digits, _ . and -."
@@ -60,7 +61,8 @@ print(mode.get(\"record_fps\", mode[\"fps\"]))" $quality)
   $bin/record_drive.py --ros-args -p out:=$out -p own_place:=true >$out/recorder.log 2>&1 &
   recorder=$!
   while [ -z "$(ls $out/rgb 2>/dev/null)" ] && kill -0 $recorder 2>/dev/null; do sleep 0.5; done
-  cp /tmp/world/pump_room.sdf $out/world.sdf
+  # In one move: the check outside waits for this file.
+  cp /tmp/world/pump_room.sdf $out/.world.sdf && mv $out/.world.sdf $out/world.sdf
   $bin/patrol_route.py --ros-args -p run:=$run ${route:+-p route:=$route} >$out/drive.log 2>&1 &
   drive=$! arrived=0
   # Ends when the drive ends, or at once when the recorder gives up.
@@ -76,14 +78,21 @@ print(mode.get(\"record_fps\", mode[\"fps\"]))" $quality)
 ' _ "$run" "$name" "$quality" "${ROUTE:-}" &
 container=$!
 trap 'kill -TERM $container 2>/dev/null; wait $container; echo "Stopped." >&2; exit 1' INT TERM HUP
+# Healthy or not says the frozen list, never the run file. The check takes the world that Gazebo got, in the first
+# seconds of the recording: a healthy run with a fault in it is stopped there.
+if ! grep -q "name: $run,.*faults:" config/run_list.yaml; then
+  while [ ! -f "$out/world.sdf" ] && kill -0 $container 2>/dev/null; do sleep 1; done
+  if [ -f "$out/world.sdf" ] && ! python_in_image scripts/check_healthy.py "$out"; then
+    kill -TERM $container 2>/dev/null || true
+    wait $container || true
+    stop 4 "$name is not a healthy run."
+  fi
+fi
 status=0
 wait $container || status=$?
 print_gpu_peak
 [ $status = 0 ] || exit $status
 
-if ! grep -q '^faults:' "$out/run.yaml"; then
-  python_in_image scripts/check_healthy.py "$out" || stop 4 "$name is not a healthy run."
-fi
 if [ "$run" = map ]; then
   python_in_image scripts/set_aside.py "$out" || stop 1 "No list of the pictures that are set aside."
 fi

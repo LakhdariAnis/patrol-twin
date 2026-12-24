@@ -30,7 +30,7 @@ echo "Graphics: $graphics" >&2
 # The two LOCALHOST settings keep them off your Wi-Fi. The domain and the partition
 # keep them apart from other ROS 2 and Gazebo projects on this laptop.
 # --init passes a stop signal on, so a stopped run leaves nothing behind.
-exec docker run --rm "${tty_flag[@]}" "${gpu[@]}" \
+exec docker run --rm ${NIGHT:+--label patrol-night} "${tty_flag[@]}" "${gpu[@]}" \
   --init --net=host --ipc=host \
   -e DISPLAY="${DISPLAY:-:0}" \
   -e ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST \

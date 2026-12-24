@@ -47,7 +47,7 @@ echo "Video made: $SECONDS s"
 
 SECONDS=0
 ffmpeg -v error -i "$work/$name/colour.mkv" -f rawvideo -pix_fmt rgb24 - \
-  | docker run --rm -i --network none --entrypoint= -u "$(id -u):$(id -g)" -v "$PWD:/work:ro" -w /work \
+  | docker run --rm ${NIGHT:+--label patrol-night} -i --network none --entrypoint= -u "$(id -u):$(id -g)" -v "$PWD:/work:ro" -w /work \
       ros2_car:jazzy python3 scripts/run_pictures.py compare "$run" \
   || stop "The video is not the same as the pictures."
 echo "Pixels compared: $SECONDS s"
