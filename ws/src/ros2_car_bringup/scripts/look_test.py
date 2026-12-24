@@ -3,7 +3,8 @@
 
   look_test.py world <setting> <in.sdf> <out.sdf>   write the world with these lamps
   look_test.py shots <world name> <folder> [<name>:<x>,<y>,<yaw> ...]
-                                                    move the robot to each spot, save colour and depth
+                                                    move the robot to each spot, save colour and depth.
+                                                    FIXED=1: for a world without gravity (sim.launch.py gravity:=false)
   look_test.py turn                                 turn on the spot, to measure a recording
 """
 import math
@@ -66,6 +67,7 @@ def shots(world, folder, *spots):
     import cv2
     import numpy as np
     import rclpy
+    from nav_msgs.msg import Odometry
     from sensor_msgs.msg import Image
 
     os.makedirs(folder, exist_ok=True)
@@ -74,6 +76,7 @@ def shots(world, folder, *spots):
     last = {}
     node.create_subscription(Image, '/camera/image_raw', lambda m: last.update(rgb=m), 10)
     node.create_subscription(Image, '/camera/depth/image_raw', lambda m: last.update(depth=m), 10)
+    node.create_subscription(Odometry, '/ground_truth', lambda m: last.update(truth=m), 10)
 
     def wait(simulated, limit=60):
         """Let the pictures run on for some simulated seconds. False when none come."""
@@ -87,13 +90,33 @@ def shots(world, folder, *spots):
                     return True
         return False
 
+    fixed = bool(os.environ.get('FIXED'))
+    z = 0.06 if fixed else 0.065  # without gravity the robot hangs 1 mm above the floor
+
+    def seconds(m):
+        return m.header.stamp.sec + m.header.stamp.nanosec * 1e-9
+
+    def wait_there(x, y, half, limit=60):
+        """Until colour and depth of one moment come, 0.1 s after Gazebo says that the robot is there. False when not."""
+        since, end = None, time.monotonic() + limit
+        while time.monotonic() < end:
+            rclpy.spin_once(node, timeout_sec=0.2)
+            if since is None and 'truth' in last:
+                p, q = last['truth'].pose.pose.position, last['truth'].pose.pose.orientation
+                if max(abs(p.x - x), abs(p.y - y)) < 1e-4 and abs(q.z * math.cos(half) - q.w * math.sin(half)) < 1e-4:
+                    since = seconds(last['truth'])
+            elif since is not None and 'rgb' in last and 'depth' in last:
+                if seconds(last['rgb']) == seconds(last['depth']) >= since + 0.1:
+                    return True
+        return False
+
     if not wait(2):
         print('FAIL  no pictures from the robot')
         return 1
     wanted = {name: [float(v) for v in place.split(',')] for name, place in (s.split(':') for s in spots)} or SPOTS
     for name, (x, y, yaw) in wanted.items():
         half = math.radians(yaw) / 2
-        request = (f'name: "ros2_car", position: {{x: {x}, y: {y}, z: 0.065}}, '
+        request = (f'name: "ros2_car", position: {{x: {x}, y: {y}, z: {z}}}, '
                    f'orientation: {{z: {math.sin(half)}, w: {math.cos(half)}}}')
         done = subprocess.run(['gz', 'service', '-s', f'/world/{world}/set_pose', '--reqtype', 'gz.msgs.Pose',
                                '--reptype', 'gz.msgs.Boolean', '--timeout', '5000', '--req', request],
@@ -102,7 +125,7 @@ def shots(world, folder, *spots):
             print(f'FAIL  could not move the robot to {name}: {done.stdout} {done.stderr}')
             return 1
         last.clear()
-        if not wait(1.5):
+        if not (wait_there(x, y, half) if fixed else wait(1.5)):
             print(f'FAIL  no picture at {name}')
             return 1
         rgb, depth = last['rgb'], last['depth']

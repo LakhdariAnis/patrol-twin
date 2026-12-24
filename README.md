@@ -94,6 +94,15 @@ docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy pyt
 
 Without `--check` it makes a new list when there is none. It takes the next number as a seed and throws it away when its values do not fit the run or when something stands too close to its route; the reasons are at the end of the list.
 
+Prove that the camera can see every fault from the route of its own run (about 25 minutes, one start of Gazebo after the other):
+
+```
+./scripts/check_visible.sh               # all runs with faults
+./scripts/check_visible.sh test_tool_2   # take the pictures of one run again, then print the whole table
+```
+
+It puts the camera on up to 12 places per fault along the route, also in the full turns, once with and once without the faults. The pixels that differ and lie at the place of the fault are what the camera sees of it. A fault passes when it is at least 20 pixels wide and 200 in total from at least 3 places, 20 cm or 10 degrees apart. A toolbox behind the generator tests the check itself: from the south side it must fail. The page with the best view of each fault is `ws/data/room/s210_all_faults.jpg`.
+
 Move a recording to the external drive, and bring it back (needs `ffmpeg` on the laptop):
 
 ```
@@ -107,7 +116,7 @@ The colour pictures become one lossless video, and the whole run one tar file. T
 
 Gazebo's pictures are stored clean. The camera noise is not from Gazebo: it is made up and added afterwards, when a run is unpacked. Its strength is in the `run.yaml` of the run, as `noise: {colour: 2.0, depth: 0.002}`: the standard deviation, for colour of 255 and for depth as a share of the distance. The same seed gives exactly the same noise. A recording without a run file comes back without noise.
 
-The room is frozen, so that all recordings show the same one. `config/room.sha256` holds a checksum of every file of the worlds, meshes, textures and models. Every recording checks it first and stops when a file is changed or missing; new files are allowed. Check it yourself (no output means unchanged):
+The room is frozen, so that all recordings show the same one. `config/room.sha256` holds a checksum of every file of the worlds, meshes, textures and models, and of the lists `config/faults.yaml` and `config/run_list.yaml`. Every recording checks it first and stops when a file is changed or missing; new files are allowed. Check it yourself (no output means unchanged):
 
 ```
 sha256sum -c --quiet config/room.sha256
