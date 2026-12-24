@@ -62,6 +62,19 @@ Record a scripted drive, without a window. It saves the colour and depth picture
 
 `groundtruth.txt` in that folder is Gazebo's exact position of the camera. It is only for scoring; the detector must never use it.
 
+Move a recording to the external drive, and bring it back (needs `ffmpeg` on the laptop):
+
+```
+./scripts/pack_run.sh patrol1            # to the drive; then deletes ws/data/patrol1
+./scripts/unpack_run.sh patrol1          # back to ws/data/patrol1; the drive keeps its copy
+./scripts/unpack_run.sh patrol1 --clean  # without camera noise
+./scripts/test_pack.sh                   # tests both with a small made-up run
+```
+
+The colour pictures become one lossless video, and the whole run one tar file. The local folder is deleted only when every pixel and the checksum read back from the drive are right. Another folder than the drive of this laptop: `RECORDINGS=<folder> ./scripts/pack_run.sh patrol1`.
+
+Gazebo's pictures are stored clean. Camera noise is made up and added afterwards, when a run is unpacked, if the run has a `run.yaml` with `seed: 12` and `noise: {colour: 2.0, depth: 0.005}`. The same seed gives the same noise. Recordings do not have this file yet, so today they come back without noise.
+
 The room is frozen, so that all recordings show the same one. `config/room.sha256` holds a checksum of every file of the worlds, meshes, textures and models. Every recording checks it first and stops when a file is changed or missing; new files are allowed. Check it yourself (no output means unchanged):
 
 ```
