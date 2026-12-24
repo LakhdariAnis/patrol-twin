@@ -22,7 +22,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts'))
 sys.path.insert(0, str(ROOT / 'ws/src/ros2_car_bringup/scripts'))
 from check_position import driving, errors, wrap  # noqa: E402
-from check_route import distance, nearest, nearest_puddles, route_points  # noqa: E402
+from check_route import nearest, nearest_puddles, route_points  # noqa: E402
 
 MODELS = str(ROOT / 'ws/src/ros2_car_description/models')
 CAMERA_AHEAD = 0.24  # m, camera_joint in ros2_car.urdf.xacro
@@ -82,7 +82,7 @@ def numbers(folders):
 
 
 def draw_map(ax):
-    from map_report import axes_with_map, read_map, show_map  # noqa: F401
+    from map_report import read_map, show_map
     show_map(ax, *read_map('pump_room'))
     ax.set(xlim=(-2.4, 10), ylim=(-2.4, 8.2), aspect='equal')
     ax.axis('off')
@@ -157,7 +157,6 @@ def selftest():
         assert np.allclose(place, [[1, 2, yaw]]), place
     a, b = np.array([[0, 0.1], [1, 0.3]]), np.array([[-1, 0], [0.9, 0], [2, 0.0]])
     assert np.allclose(apart(a, b), [0.1, 0.3])
-    assert abs(distance(np.array([[0, 0]]), np.array([[1, -1, 0], [1, 1, 0], [2, 1, 0], [2, -1, 0]])) - 1) < 1e-9
     print('selftest ok')
 
 
