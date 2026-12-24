@@ -8,7 +8,7 @@
   make_run.py --selftest
 
 kind: learn_same, learn_light, tune, test or map. Seed 0 and the kind map give the frozen room, unchanged,
-with the normal route and speed and camera noise of middle strength.
+with the normal route and speed and camera noise of middle strength. The kind map drives a second lap, 10 cm further in.
 Faults are chosen by name from config/faults.yaml, only for the kinds test and tune. The healthy twin of a run
 with faults has the same seed and kind, and the same run file without `faults`.
 The ranges are in config/runs.yaml. Values that are only for testing are refused for every other kind.
@@ -95,6 +95,12 @@ def pick_drive(rng, kind, config):
     return drive
 
 
+def second_lap(inside):
+    """The normal route with every corner `inside` metres nearer to the middle of the room, along x and along y."""
+    middle = {k: sum(p[k] for p in ROUTE) / len(ROUTE) for k in 'xy'}
+    return [{**p, **{k: round(p[k] + math.copysign(inside, middle[k] - p[k]), 3) for k in 'xy'}} for p in ROUTE]
+
+
 def pick_noise(rng, kind, config):
     setting = rng.choice(config['kinds'][kind]['noise'])
     ranges = config['test_only']['noise'] if setting == 'test_only' else config['noise'][setting]
@@ -136,6 +142,8 @@ def make_run(seed, kind, config):
         run.update(light=pick_light(rng('light'), kind, config), things=pick_things(rng('things'), config),
                    marks=pick_marks(rng('marks'), kind, config), drive=pick_drive(rng('drive'), kind, config),
                    noise=pick_noise(rng('noise'), kind, config))
+    if kind == 'map':
+        run['drive']['route'] += second_lap(config['drive']['map_second_lap'])
     found = test_only_values(run, config)
     if found and kind != 'test':
         raise SystemExit(f'Seed {seed}, {kind}: only for testing: {", ".join(found)}')
@@ -178,10 +186,14 @@ def test_values(config):
             slowest, noisiest, deepest = (0.20, 3.5, 0.004) if kind == 'test' else (0.25, 2.5, 0.002)
             assert slowest <= drive['speed'] <= 0.32 and 0.35 <= drive['turn_speed'] <= 0.45, run
             assert 1 <= noise['colour'] <= noisiest and 0.002 <= noise['depth'] <= deepest, run
+            if kind == 'map':
+                assert drive['route'] == ROUTE + second_lap(0.1), run
+                continue
             moved = [math.dist((a['x'], a['y']), (b['x'], b['y'])) for a, b in zip(drive['route'], ROUTE, strict=True)]
             assert all(p['spin'] for p in drive['route']) and max(moved) <= 0.1 + 1e-9, run
-            assert (max(moved) == 0) == (kind == 'map'), run
+            assert max(moved) > 0, run
     assert learned == {None, 1, 2, 5}, learned
+    assert [(p['x'], p['y']) for p in second_lap(0.1)] == [(7.0, 0.1), (7.0, 5.6), (0.1, 5.6), (0.1, 0.1)]
     share = {kind: sum(bool(make_run(s, kind, config)['marks']) for s in range(1, 1001)) / 1000 for kind in ('learn_same', 'test')}
     assert abs(share['learn_same'] - 0.25) < 0.05 and abs(share['test'] - 0.5) < 0.05, share
 

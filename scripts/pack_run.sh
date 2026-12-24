@@ -14,6 +14,7 @@ stop() { echo "$* Nothing is deleted from ws/data/." >&2; exit 1; }
 [[ $name =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]] || stop "'$name' is not a good run name: use letters, digits, _ . and -."
 [ -f "$run/associations.txt" ] || stop "$run/associations.txt is missing, so this is not a finished recording."
 [ ! -e "$run/noise_added.txt" ] || stop "$run was unpacked with noise. Only clean pictures are stored."
+[ ! -e "$run/part_of_run.txt" ] || stop "$run holds only a part of its pictures."
 # The folder is never made here: without the drive it would land on the laptop.
 [ -d "$store" ] || stop "$store is not there. Is the external drive connected?"
 [ -w "$store" ] || stop "$store is read-only."

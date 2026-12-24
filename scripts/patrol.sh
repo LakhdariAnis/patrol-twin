@@ -21,6 +21,7 @@ quality=${QUALITY:-high}
 store=${RECORDINGS:-/run/media/bothius/mm/patrol-twin/recordings}
 out=ws/data/$name
 LAPTOP_GB=8 STORE_GB=3  # a run is about 3.5 GB as pictures, and 2 GB packed; both are on the laptop for a moment
+[ "$run" != map ] || LAPTOP_GB=12 STORE_GB=5  # two laps
 began=$(date +%s)
 stop() { echo "FAIL  $2" >&2; exit "$1"; }
 python_in_image() { docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/work" -w /work ros2_car:jazzy python3 "$@"; }
@@ -82,6 +83,9 @@ print_gpu_peak
 
 if ! grep -q '^faults:' "$out/run.yaml"; then
   python_in_image scripts/check_healthy.py "$out" || stop 4 "$name is not a healthy run."
+fi
+if [ "$run" = map ]; then
+  python_in_image scripts/set_aside.py "$out" || stop 1 "No list of the pictures that are set aside."
 fi
 # What cannot be found again later. dirty: files of the repo were changed after that commit.
 cat >"$out/patrol.yaml" <<END

@@ -6,12 +6,14 @@
     python3 gs/train.py --selftest
 
 The poses are input, not estimated: this is not SLAM. With --pose-lr > 0 the map also nudges each
-training pose to fit the pictures better (pose refinement); it still needs the input poses to start. Every --test-every-th frame is held out to score.
+training pose to fit the pictures better (pose refinement); it still needs the input poses to start. Every --test-every-th frame is held out to score,
+or the frames listed in --heldout. A held-out frame never trains the map, also not as a source of first Gaussians.
 Writes point_cloud.ply (standard 3DGS layout), traj.txt (the poses used, TUM format),
 stats.json and render_<stamp>.png (camera | render | depth) for one held-out frame.
 """
 import argparse
 import json
+import resource
 import time
 from pathlib import Path
 
@@ -85,11 +87,19 @@ def load_run(run, poses_name):
     return cam, frames
 
 
-def split(n, n_main, test_every):
-    """Held-out and training frame indices: every test_every-th frame of the main run is held out,
-    extra runs (indices n_main..n-1) only train."""
-    test = list(range(0, n_main, test_every))
-    return test, [i for i in range(n) if i >= n_main or i % test_every]
+def split(n, n_main, test_every, heldout=None, stamps=()):
+    """Held-out and training frame indices: every test_every-th frame of the main run is held out, or the
+    ones whose stamp is in `heldout`. Extra runs (indices n_main..n-1) only train."""
+    test = [i for i in range(n_main) if (i % test_every == 0 if heldout is None else stamps[i] in heldout)]
+    if not 0 < len(test) < n_main:
+        raise SystemExit(f'{len(test)} of {n_main} frames are held out: at least one must be, and not all')
+    held = set(test)
+    return test, [i for i in range(n) if i not in held]
+
+
+def read_stamps(path):
+    """The first word of every line that is not a comment."""
+    return {line.split()[0] for line in Path(path).read_text().splitlines() if line.strip() and not line.startswith('#')}
 
 
 def write_ply(path, means, scales_log, quats_wxyz, opacity_logit, sh0):
@@ -122,14 +132,15 @@ def train(a):
     # all used to train, never held out and never pose-refined.
     for extra in a.extra_runs:
         frames += load_run(Path(extra), a.poses)[1]
-    test_i, train_i = split(len(frames), n_main, a.test_every)
+    test_i, train_i = split(len(frames), n_main, a.test_every, read_stamps(run / a.heldout) if a.heldout else None,
+                            [f[0] for f in frames])
     test, trainf = [frames[i] for i in test_i], [frames[i] for i in train_i]
     W, H = int(cam['width']), int(cam['height'])
     K = np.array([[cam['fx'], 0, cam['cx']], [0, cam['fy'], cam['cy']], [0, 0, 1]])
     dev = 'cuda'
 
     def load(f):
-        rgb = np.asarray(Image.open(f[1]).convert('RGB'))
+        rgb = np.array(Image.open(f[1]).convert('RGB'))
         depth = np.asarray(Image.open(f[2]), np.uint16).copy()
         depth[depth > a.max_depth * cam['depth_scale']] = 0
         return rgb, depth
@@ -138,7 +149,7 @@ def train(a):
     data = [load(f) for f in frames]
     # Start from the depth pictures: one Gaussian per sampled pixel, coloured by that pixel.
     pts, cols = [], []
-    for f, (rgb, depth) in zip(frames, data):
+    for f, (rgb, depth) in ((frames[i], data[i]) for i in train_i):
         p, v, u = backproject(depth / cam['depth_scale'], K, f[3], a.init_stride)
         pts.append(p)
         cols.append(rgb[v, u] / 255)
@@ -174,8 +185,11 @@ def train(a):
     pose_opt = torch.optim.Adam([delta], lr=a.pose_lr) if a.pose_lr > 0 else None
     if pose_opt:
         scheds.append(torch.optim.lr_scheduler.ExponentialLR(pose_opt, 0.1 ** (1 / a.iters)))
-    # A held-out frame never learns its own correction: it borrows the one of the frame before it.
-    src = [i if i % a.test_every else max(i - 1, 0) if i else min(1, len(frames) - 1) for i in range(len(frames))]
+    # A held-out frame never learns its own correction: it borrows the one of the nearest training frame of the run.
+    mine = [i for i in train_i if i < n_main]
+    src = list(range(len(frames)))
+    for i in test_i:
+        src[i] = min(mine, key=lambda j: abs(j - i))
 
     def c2w(i):
         return c2ws[i] @ se3_exp(delta[src[i]]) if pose_opt and i < n_main else c2ws[i]
@@ -210,7 +224,7 @@ def train(a):
             sc.step()
         strategy.step_post_backward(params, opts, state, step, info, packed=False)
         if step % 500 == 0 or step == a.iters - 1:
-            print(f'step {step:5d}  loss {loss.item():.4f}  gaussians {len(params["means"])}')
+            print(f'step {step:5d}  loss {loss.item():.4f}  gaussians {len(params["means"])}  {time.time() - t0:.0f} s', flush=True)
     train_s = time.time() - t0
 
     psnr, depth_err = [], []
@@ -240,12 +254,13 @@ def train(a):
                   + '\n' for f, m in zip(frames, final)))
     shift = np.linalg.norm([m[:3, 3] - f[3][:3, 3] for f, m in zip(frames, final)], axis=1)
     stats = dict(method='3D Gaussian mapping with SLAM poses (gsplat)' + (', poses refined' if pose_opt else ''),
-                 poses=a.poses, extra_runs=a.extra_runs, extra_frames=len(frames) - n_main, iters=a.iters, test_every=a.test_every, pose_lr=a.pose_lr,
+                 poses=a.poses, extra_runs=a.extra_runs, extra_frames=len(frames) - n_main, iters=a.iters, test_every=None if a.heldout else a.test_every, heldout=a.heldout, pose_lr=a.pose_lr,
                  pose_shift_cm_mean_max=[round(float(shift.mean()) * 100, 2), round(float(shift.max()) * 100, 2)],
                  train_frames=len(trainf), test_frames=len(test), gaussians=len(params['means']),
                  seconds=round(train_s, 1), test_psnr_db=round(float(np.mean(psnr)), 2),
                  test_depth_err_m=round(float(np.mean(depth_err)), 4),
-                 peak_vram_mb=round(torch.cuda.max_memory_allocated() / 2 ** 20))
+                 peak_vram_mb=round(torch.cuda.max_memory_allocated() / 2 ** 20),
+                 peak_ram_mb=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024))
     (out / 'stats.json').write_text(json.dumps(stats, indent=1))
     print(json.dumps(stats))
 
@@ -275,6 +290,8 @@ def selftest():
     assert torch.isfinite(d.grad).all()
     test, tr = split(25, 20, 10)
     assert test == [0, 10] and len(tr) == 23 and 20 in tr and 24 in tr and 10 not in tr
+    test, tr = split(6, 5, 2, {'1.0', '3.0', '9.0'}, ['0.0', '1.0', '2.0', '3.0', '4.0', '1.0'])
+    assert test == [1, 3] and tr == [0, 2, 4, 5]  # 5 is of an extra run: it trains, whatever its stamp
     print('selftest ok')
 
 
@@ -292,6 +309,7 @@ def main():
     ap.add_argument('--max-depth', type=float, default=5.0, help='ignore depth beyond this (m)')
     ap.add_argument('--depth-weight', type=float, default=0.1)
     ap.add_argument('--test-every', type=int, default=8, help='hold out every n-th frame to score')
+    ap.add_argument('--heldout', help='file in the run folder with the stamps to hold out, instead of --test-every')
     ap.add_argument('--pose-lr', type=float, default=0.0, help='pose refinement step (0 = poses fixed)')
     ap.add_argument('--reset-every', type=int, default=10 ** 9, help='opacity reset period (steps)')
     ap.add_argument('--refine-stop', type=float, default=0.7, help='stop adding/removing Gaussians at this share of steps')
