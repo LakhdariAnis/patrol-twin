@@ -21,7 +21,7 @@ route=${4:-}
 [ -n "$route${RUN:-}" ] || route=short_route
 fps=${5:-}
 # The room is frozen: every recording must show the same one.
-sha256sum -c --quiet config/room.sha256 || { echo "The room is not the frozen one, so nothing is recorded." >&2; exit 1; }
+sha256sum -c --quiet config/room.sha256 || { echo "The room, or the list of faults or runs, is not the frozen one, so nothing is recorded." >&2; exit 1; }
 [ -z "${RUN:-}" ] || { [[ $RUN == ws/* ]] && [ -f "$RUN" ]; } || { echo "RUN must be a file in ws/, seen from here: $RUN" >&2; exit 1; }
 [ -f ws/install/setup.bash ] || { echo "Build first: ./run.sh colcon build --symlink-install" >&2; exit 1; }
 nvidia-smi -L >/dev/null || { echo "No Nvidia card found, so GPU memory cannot be measured." >&2; exit 1; }

@@ -182,7 +182,7 @@ def main():
     first = pathlib.Path(sys.argv[1])
     world, run = (first, sys.argv[2]) if len(sys.argv) == 3 else (first / 'world.sdf', first / 'run.yaml')
     if not frozen():
-        raise SystemExit('FAIL  the room files are not the frozen ones')
+        raise SystemExit('FAIL  the room files, or the lists of faults and runs, are not the frozen ones')
     found = problems(ET.parse(world).find('world'), yaml.safe_load(pathlib.Path(run).read_text()), load(WORLD).find('world'))
     for name, how in found.items():
         print(f'FAIL  {name}: {how}')
