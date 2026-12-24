@@ -140,7 +140,7 @@ def train(a):
     dev = 'cuda'
 
     def load(f):
-        rgb = np.asarray(Image.open(f[1]).convert('RGB'))
+        rgb = np.array(Image.open(f[1]).convert('RGB'))
         depth = np.asarray(Image.open(f[2]), np.uint16).copy()
         depth[depth > a.max_depth * cam['depth_scale']] = 0
         return rgb, depth
@@ -224,7 +224,7 @@ def train(a):
             sc.step()
         strategy.step_post_backward(params, opts, state, step, info, packed=False)
         if step % 500 == 0 or step == a.iters - 1:
-            print(f'step {step:5d}  loss {loss.item():.4f}  gaussians {len(params["means"])}')
+            print(f'step {step:5d}  loss {loss.item():.4f}  gaussians {len(params["means"])}  {time.time() - t0:.0f} s', flush=True)
     train_s = time.time() - t0
 
     psnr, depth_err = [], []
