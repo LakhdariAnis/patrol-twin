@@ -15,7 +15,7 @@ What works today:
 Known limits:
 
 - It does not patrol by itself yet: a script steers it by Gazebo's exact position. There is no map of this room and no change detection in it yet.
-- Nothing in the room moves, and the light is always the same.
+- Nothing moves while the robot drives. Light, loose things and dry marks can differ from run to run, but not during one.
 - Reflections are a fixed picture of another room. Light does not bounce off floor and walls as it does in reality.
 - High quality runs about 5 to 7 times slower than real life on a laptop with a GTX 1650 (4 GB), depending on what else runs, and uses about 3.2 GB of its memory. Low quality uses about 2.5 GB and runs at up to 0.88 of real speed (measured on a busy laptop).
 - The robot can bump only into simple boxes and cylinders around the machines, not into their exact shapes.
@@ -62,6 +62,15 @@ Record a scripted drive, without a window. It saves the colour and depth picture
 
 `groundtruth.txt` in that folder is Gazebo's exact position of the camera. It is only for scoring; the detector must never use it.
 
+Make each run a little different. One number, the seed, picks the light, how the loose things stand (bucket, broom, hose, tool cart) and whether there is a dry scuff or dust on the floor. The same seed gives the same room again:
+
+```
+docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/make_run.py --seed 12 --kind learn_light
+RUN=ws/data/runs/learn_light_12.yaml ./scripts/record_drive.sh drive12 high
+```
+
+The first line writes the run file with every chosen value, the second records with it and saves it as `run.yaml` in the recording. For your own start: `sim.launch.py run:=/home/dev/ws/data/runs/learn_light_12.yaml`. The kinds are `learn_same`, `learn_light`, `tune`, `test` and `map`; the ranges are in `config/runs.yaml`. Some values are only for `test`: the script refuses them for every other kind. Seed 0, the kind `map` and no run file give the frozen room. `python3 scripts/make_run.py --selftest`, in the same container, checks 1000 seeds and puts 300 of them into the world file (about 25 seconds).
+
 Move a recording to the external drive, and bring it back (needs `ffmpeg` on the laptop):
 
 ```
@@ -73,7 +82,7 @@ Move a recording to the external drive, and bring it back (needs `ffmpeg` on the
 
 The colour pictures become one lossless video, and the whole run one tar file. The local folder is deleted only when every pixel and the checksum read back from the drive are right. Another folder than the drive of this laptop: `RECORDINGS=<folder> ./scripts/pack_run.sh patrol1`.
 
-Gazebo's pictures are stored clean. Camera noise is made up and added afterwards, when a run is unpacked, if the run has a `run.yaml` with `seed: 12` and `noise: {colour: 2.0, depth: 0.005}`. The same seed gives the same noise. Recordings do not have this file yet, so today they come back without noise.
+Gazebo's pictures are stored clean. Camera noise is made up and added afterwards, when a run is unpacked, if the run has a `run.yaml` with `seed: 12` and `noise: {colour: 2.0, depth: 0.005}`. The same seed gives the same noise. `make_run.py` does not write `noise` yet, so today recordings come back without it.
 
 The room is frozen, so that all recordings show the same one. `config/room.sha256` holds a checksum of every file of the worlds, meshes, textures and models. Every recording checks it first and stops when a file is changed or missing; new files are allowed. Check it yourself (no output means unchanged):
 
@@ -128,7 +137,7 @@ The models are already in the repository. To make them again from the downloads 
 - `ws/src/ros2_car_description`: the robot and the room (`worlds/pump_room.sdf`, its look in `worlds/look.xacro`, its size, windows, door, robot start, routes and quiet and noisy zones in `pump_room.yaml`)
 - `ws/src/ros2_car_description/models`: the machines, pipe pieces, furniture and tools
 - `ws/src/ros2_car_bringup`: launch files, settings and scripts
-- `config/`: the quality modes and the detector's settings
+- `config/`: the quality modes, what may differ from run to run, and the detector's settings
 - `gs/`: the 3D map and the change detectors, tried on older recordings
 - `CREDITS.md`: third-party models and their licences
 
