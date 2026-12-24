@@ -111,6 +111,7 @@ Move a recording to the external drive, and bring it back (needs `ffmpeg` on the
 ./scripts/pack_run.sh patrol1            # to the drive; then deletes ws/data/patrol1
 ./scripts/unpack_run.sh patrol1          # back to ws/data/patrol1; the drive keeps its copy
 ./scripts/unpack_run.sh patrol1 --clean  # without camera noise
+./scripts/unpack_run.sh patrol1 --every 4   # only every 4th picture, for a laptop without much room
 ./scripts/test_pack.sh                   # tests both with a small made-up run
 ```
 
@@ -211,6 +212,19 @@ docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy pyt
 "Nearest distance" is calculated from the driven path and the simple shapes of the world file. No sensor measures it.
 
 To send the robot to a spot yourself, with windows: `ros2 launch ros2_car_bringup nav.launch.py`, then "Nav2 Goal" in RViz. Nav2 then plans its own way; it does not know the low things.
+
+## Make the 3D map of the room
+
+The 3D map is made of about a million small soft coloured blobs ("3D Gaussian splatting"). It can draw the picture the camera should see from any place. It learns from one recording, the run `map`: normal light, nothing moved, two laps, the second one 10 cm further in. The map uses the robot's own idea of its place and corrects it a little while it learns; Gazebo's exact position is not used.
+
+```
+./scripts/patrol.sh map                                      # record it, about 20 minutes
+./scripts/unpack_run.sh map --every 4                        # all pictures would not fit in the memory
+gs/run.sh python3 gs/train.py --config config/map.yaml       # the full map, in the image of gs/build.sh
+gs/run.sh python3 gs/score_map.py --run ws/data/map --map ws/data/map/gs
+```
+
+`patrol.sh` sets 1 of 6 pictures of this run aside before any training, 3 seconds of every 18, and lists them in `heldout.txt`. The map never learns from them. `score_map.py` compares them with what the map draws at the same place: the likeness of the colours (PSNR, in dB, higher is better) and the error in depth, also for each wall, the floor and the ceiling.
 
 ## What is where
 
