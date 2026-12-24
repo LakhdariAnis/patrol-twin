@@ -14,7 +14,8 @@ What works today:
 
 Known limits:
 
-- It does not patrol by itself yet: a script steers it by Gazebo's exact position. There is no map of this room and no change detection in it yet.
+- It does not patrol by itself yet: a script steers it by Gazebo's exact position. It has a map and knows where it is on it, but does not steer by that yet. There is no change detection in this room yet.
+- The lidar looks at one height, 0.68 m. Lower things, such as the concrete bases, the tool chest and a part of the generator, are free floor on the map.
 - Nothing moves while the robot drives. Light, loose things, dry marks, route, speed and camera noise can differ from run to run, but not during one.
 - Reflections are a fixed picture of another room. Light does not bounce off floor and walls as it does in reality.
 - High quality runs about 5 to 7 times slower than real life on a laptop with a GTX 1650 (4 GB), depending on what else runs, and uses about 3.2 GB of its memory. Low quality uses about 2.5 GB and runs at up to 0.88 of real speed (measured on a busy laptop).
@@ -142,6 +143,24 @@ python3 scripts/test_models.py         # checks size, collision shape and credit
 ./scripts/show_models.sh               # about 1 minute; add `shots` for only the pictures
 ```
 
+The map of the room is `maps/pump_room`, drawn by slam_toolbox from the lidar while the robot drove the patrol route. Test how well the robot finds itself on it: it drives the route in low quality, without a window, and AMCL compares the lidar with the map. The script prints the distance to Gazebo's true position, which is used only for this score and to steer the drive (about 5 minutes):
+
+```
+./scripts/room_map.sh check normal                                          # the frozen room
+RUN=ws/data/runs/tune_12.yaml ./scripts/room_map.sh check seed12            # the room, route and speed of a run
+./scripts/room_map.sh make <new name>                                       # draws another map; never replaces one
+```
+
+See what the map does not show, make the pictures of the map and the errors, or the pictures of a video (in the container, a few seconds, the video about a minute):
+
+```
+docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/map_report.py missing
+docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/map_report.py pictures ws/data/room_map/pictures normal seed12
+docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/map_report.py frames ws/data/room_map/frames normal
+```
+
+Watch it with windows: `ros2 launch ros2_car_bringup localization.launch.py`. A new map file is found after a new build.
+
 Take pictures of the pump room at any spot, with the robot's camera in high quality (x, y in metres, heading in degrees). They land in `ws/data/room/<name>/`:
 
 ```
@@ -172,7 +191,8 @@ The models are already in the repository. To make them again from the downloads 
 - `ws/src/ros2_car_description/models`: the machines, pipe pieces, furniture and tools
 - `ws/src/ros2_car_bringup`: launch files, settings and scripts
 - `config/`: the quality modes, what may differ from run to run, the faults, the list of runs, and the detector's settings
+- `maps/`: the flat maps drawn from the lidar: the pump room, and the garage of the older recordings
 - `gs/`: the 3D map and the change detectors, tried on older recordings
 - `CREDITS.md`: third-party models and their licences
 
-The robot and its settings come from an earlier project, ros2_car. Step numbers in their comments belong to that project. `localization.launch.py` and `nav.launch.py` need a map of this room, which does not exist yet.
+The robot and its settings come from an earlier project, ros2_car. Step numbers in their comments belong to that project. `nav.launch.py` was not tried in the pump room yet.
