@@ -27,11 +27,15 @@ LOOSE = ('bucket', 'broom', 'hose', CART, *TOOLS)
 TOUCH = 1e-4  # m2, less overlap than this is only touching
 
 
-def mesh_pieces(model):
-    """The points of every loose piece of the model's mesh (one pipe, one clamp), in the model's own axes."""
-    folder, pieces = PACKAGE / 'models' / model, []
-    for mesh in ET.parse(folder / 'model.sdf').getroot().iterfind('.//visual/geometry/mesh'):
+def mesh_triangles(model):
+    """(points, corner numbers of each triangle) of every part of the model's mesh, in the model's own axes."""
+    folder, parts = PACKAGE / 'models' / model, []
+    for visual in ET.parse(folder / 'model.sdf').getroot().iterfind('.//visual'):
+        mesh, place = visual.find('geometry/mesh'), matrix(visual.find('pose'))
+        if mesh is None:
+            continue
         uri, wanted = mesh.findtext('uri'), mesh.findtext('submesh/name')
+        scale = [float(v) for v in mesh.findtext('scale', '1 1 1').split()]
         data = (PACKAGE.parent / uri[8:] if uri.startswith('model://') else folder / uri).read_bytes()
         size = struct.unpack('<I', data[12:16])[0]
         g, binary = json.loads(data[20:20 + size]), data[28 + size:]
@@ -50,13 +54,21 @@ def mesh_pieces(model):
             for part in g['meshes'][node['mesh']]['primitives']:
                 points = values(part['attributes']['POSITION'], np.float32, 3) * node.get('scale', [1, 1, 1]) + node.get('translation', [0, 0, 0])
                 kind = {5123: np.uint16, 5125: np.uint32}[g['accessors'][part['indices']]['componentType']]
-                points, same = np.unique(points.round(3), axis=0, return_inverse=True)  # to the millimetre
-                a, b, c = same.reshape(-1)[values(part['indices'], kind, 1).reshape(-1, 3)].T
-                links = coo_matrix((np.ones(2 * len(a)), (np.r_[a, b], np.r_[b, c])), shape=(len(points),) * 2)
-                piece = connected_components(links, directed=False)[1]
-                order = np.argsort(piece, kind='stable')
-                pieces += np.split(points[order], np.flatnonzero(np.diff(piece[order])) + 1)
-    assert pieces, f'no mesh of {model}'
+                parts.append(((points * scale) @ place[:3, :3].T + place[:3, 3], values(part['indices'], kind, 1).reshape(-1, 3)))
+    assert parts, f'no mesh of {model}'
+    return parts
+
+
+def mesh_pieces(model):
+    """The points of every loose piece of the model's mesh (one pipe, one clamp), in the model's own axes."""
+    pieces = []
+    for points, corners in mesh_triangles(model):
+        points, same = np.unique(points.round(3), axis=0, return_inverse=True)  # to the millimetre
+        a, b, c = same.reshape(-1)[corners].T
+        links = coo_matrix((np.ones(2 * len(a)), (np.r_[a, b], np.r_[b, c])), shape=(len(points),) * 2)
+        piece = connected_components(links, directed=False)[1]
+        order = np.argsort(piece, kind='stable')
+        pieces += np.split(points[order], np.flatnonzero(np.diff(piece[order])) + 1)
     return pieces
 
 
