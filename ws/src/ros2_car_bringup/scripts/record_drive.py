@@ -9,6 +9,7 @@ lose any. Writes:
   <out>/associations.txt   which colour and depth picture belong together
   <out>/camera.yaml        the lens: fx fy cx cy width height depth_scale
   <out>/groundtruth.txt    camera pose at each picture, Gazebo's true position (only to score)
+  <out>/slam_poses.txt     camera pose at each picture as the robot believes it (AMCL), only with own_place:=true
   <out>/odometry.txt       t x y yaw, where the robot itself thinks it is (wheels + IMU)
   <out>/quality.yaml       the quality mode and its settings
 
@@ -33,6 +34,9 @@ import yaml
 
 TRUTH_HEAD = '''# ONLY FOR SCORING: this is Gazebo's perfect position. The detector must never use it.
 # camera optical frame, Gazebo /ground_truth (world = map)
+# timestamp tx ty tz qx qy qz qw
+'''
+OWN_HEAD = '''# camera optical frame in map, where the robot thinks it is (AMCL, TF)
 # timestamp tx ty tz qx qy qz qw
 '''
 WRITERS = 4
@@ -136,14 +140,15 @@ def main():
     from gz.msgs10.image_pb2 import Image as GzImage
     from gz.transport13 import Node as GzNode
     from nav_msgs.msg import Odometry
+    from rclpy.duration import Duration
     from rclpy.parameter import Parameter
     from rclpy.signals import SignalHandlerOptions
     from rclpy.time import Time
     from sensor_msgs.msg import CameraInfo, Image
-    from tf2_ros import Buffer, TransformListener
+    from tf2_ros import Buffer, TransformException, TransformListener
 
     from drive_route import pose2d
-    from record_rgbd import (association_line, depth_to_mm, nearest, odom_pose, optical_pose, pose_line,
+    from record_rgbd import (OPTICAL, association_line, compose, depth_to_mm, nearest, odom_pose, optical_pose, pose_line,
                              save_camera, tf_pose)
 
     # A stop signal only ends the loop below: ROS 2 must stay up until the pictures are saved.
@@ -154,6 +159,7 @@ def main():
     node = rclpy.create_node('record_drive', parameter_overrides=[Parameter('use_sim_time', value=True)])
     out = node.declare_parameter('out', '/home/dev/ws/data/drive').value
     seconds = node.declare_parameter('seconds', 0.0).value
+    own_place = node.declare_parameter('own_place', False).value  # needs AMCL, see localization.launch.py
     if os.path.exists(os.path.join(out, 'rgb')):
         raise SystemExit(f'{out} already holds a recording. Choose another folder.')
     for d in ('rgb', 'depth'):
@@ -167,10 +173,14 @@ def main():
     first, end = [None], [None]  # stamps of the first and (after a stop) the last picture, ns
     seen = {}  # newest stamp of colour and depth before the recording starts
     started = [0.0]
+    # Real time. Before the first picture Gazebo has to load the room, and with own_place AMCL has to wake up.
     last_picture, last_save = [time.monotonic()], [0.0]
 
     def ns(stamp):
         return stamp.sec * 10**9 + stamp.nanosec
+
+    def knows_place(t):
+        return tf.can_transform('map', 'camera_link', Time(nanoseconds=t))
 
     def inside(t):
         """The recording runs from the first picture, `seconds` long."""
@@ -207,7 +217,8 @@ def main():
                 # Start at a new moment once both kinds, the lens and the true position come in, so
                 # that everything is there from the first picture on.
                 if (len(seen) == 2 and t > max(seen.values()) and truth and truth[0][0] <= t / 1e9
-                        and os.path.exists(os.path.join(out, 'camera.yaml'))):
+                        and os.path.exists(os.path.join(out, 'camera.yaml'))
+                        and (not own_place or knows_place(min(seen.values())))):
                     first[0], started[0] = t, time.monotonic()
                 seen[kind] = t
             if inside(t):
@@ -227,7 +238,7 @@ def main():
     gz.subscribe(GzImage, '/camera/depth_image', on_gz('depth'))
     time.sleep(1.0)
     truth = []  # (stamp in s, pose of base_link)
-    tf = Buffer()
+    tf = Buffer(cache_time=Duration(seconds=36000))  # the whole drive: the places are looked up at the end
     TransformListener(tf, node)
     odometry = open(os.path.join(out, 'odometry.txt'), 'w')
     node.create_subscription(Odometry, '/ground_truth',
@@ -242,7 +253,7 @@ def main():
     while not stop.is_set() and (seconds <= 0 or first[0] is None or
                                  node.get_clock().now().nanoseconds < first[0] + (seconds + 1) * 1e9):
         rclpy.spin_once(node, timeout_sec=0.1)
-        if time.monotonic() - last_picture[0] > 60:
+        if time.monotonic() - last_picture[0] > (60 if first[0] else 180):
             silent = True
             break
     # Stopped: pictures and the true position of the last moment may still be on their way.
@@ -250,7 +261,8 @@ def main():
     if first[0] is not None:
         end[0] = max(arrived['rgb'] | arrived['depth'])
         late = time.monotonic() + 10
-        while ((end[0] not in arrived['rgb'] & arrived['depth'] or truth[-1][0] < end[0] / 1e9)
+        while ((end[0] not in arrived['rgb'] & arrived['depth'] or truth[-1][0] < end[0] / 1e9
+                or (own_place and not knows_place(end[0])))
                and time.monotonic() < late):
             rclpy.spin_once(node, timeout_sec=0.1)
     writers.shutdown()  # waits until every picture is on the disk
@@ -309,6 +321,20 @@ def main():
                 poses += 1
     if poses != len(moments):
         faults.append(f'{len(moments) - poses} pictures without a true position')
+    if own_place:
+        known = 0
+        with open(os.path.join(out, 'slam_poses.txt'), 'w') as own_poses:
+            own_poses.write(OWN_HEAD)
+            for t in moments:
+                try:
+                    place = tf_pose(tf.lookup_transform('map', 'camera_link', Time(nanoseconds=round(t * 1e6) * 1000)))
+                except TransformException:
+                    continue
+                own_poses.write(pose_line(f'{t:.6f}', *compose(*place, [0, 0, 0], OPTICAL)))
+                known += 1
+        print(f'{known} of {len(moments)} pictures with the robot\'s own idea of its place')
+        if known != len(moments):
+            faults.append(f'{len(moments) - known} pictures without the robot\'s own place')
 
     print(f'{len(moments)} complete moments at {fps} per second, {poses} with a true position')
     print(f'{length:.2f} simulated seconds took {took:.1f} real seconds, saving included: '
