@@ -1,0 +1,24 @@
+# Every fault that is put into the room on purpose, for the test and for tuning.
+# ONLY FOR MAKING AND SCORING RUNS. THE DETECTOR NEVER READS THIS FILE, nor the `faults` in a run.yaml.
+#
+# name: for make_run.py --faults. For the type `missing` it is the name of the part in worlds/pump_room.sdf.
+# type: missing (a part is gone), tool or puddle.
+# use:  test or tune. A tuning fault is never in a test run, and a test fault never in a tuning run.
+# run:  the run in config/run_list.yaml that has it. Its healthy twin has the same seed and no fault.
+# place: the middle of the part, x, y, z in metres in the world. size: along x, y and z, in metres.
+# zone: quiet or noisy, from `zones` in worlds/pump_room.yaml.
+# Loose things (bucket, broom, hose, tool cart and its tools) are never a fault: they move in healthy runs too.
+# Check this list: scripts/check_healthy.py --selftest and scripts/make_run_list.py --check.
+faults:
+- {name: pump_3_short_pipe, type: missing, use: test, run: test_missing_1, zone: quiet, place: [4.92, 7.20, 1.20], size: [0.21, 0.21, 0.55]}
+- {name: pump_1_inlet_wheel, type: missing, use: test, run: test_missing_1, zone: quiet, place: [-0.48, 7.01, 0.62], size: [0.31, 0.17, 0.31]}
+- {name: wall_valve_south, type: missing, use: test, run: test_missing_1, zone: noisy, place: [6.80, -1.78, 1.15], size: [0.24, 0.46, 0.50]}
+- {name: panel_lever_3, type: missing, use: test, run: test_missing_1, zone: noisy, place: [9.34, 1.25, 0.30], size: [0.07, 0.21, 0.10]}
+- {name: pump_2_cover, type: missing, use: test, run: test_missing_2, zone: quiet, place: [2.96, 7.20, 0.62], size: [0.18, 0.25, 0.25]}
+- {name: pump_3_fan_cover, type: missing, use: test, run: test_missing_2, zone: quiet, place: [6.23, 7.20, 0.62], size: [0.04, 0.28, 0.28]}
+- {name: panel_switch_2, type: missing, use: test, run: test_missing_2, zone: noisy, place: [9.37, 2.02, 0.80], size: [0.17, 0.16, 0.31]}
+- {name: island_switch, type: missing, use: test, run: test_missing_3, zone: quiet, place: [4.75, 3.48, 0.99], size: [0.13, 0.10, 0.26]}
+- {name: fire_extinguisher, type: missing, use: test, run: test_missing_3, zone: noisy, place: [9.35, -1.75, 0.33], size: [0.28, 0.37, 0.66]}
+- {name: jerrycan_west, type: missing, use: test, run: test_missing_3, zone: noisy, place: [-1.25, 0.58, 0.23], size: [0.29, 0.38, 0.46]}
+- {name: island_wheel_4, type: missing, use: tune, run: tune_faults, zone: quiet, place: [3.75, 2.39, 0.70], size: [0.28, 0.13, 0.28]}
+- {name: wall_valve_east, type: missing, use: tune, run: tune_faults, zone: noisy, place: [9.58, 4.60, 1.05], size: [0.46, 0.24, 0.50]}

@@ -6,18 +6,20 @@
 
 Each run takes the next number as its seed. A seed is thrown away when its values do not fit the run, or when
 something stands too close to its route; the list keeps the reason. Needs the image ros2_car:jazzy, see
-README.md. About 10 seconds.
+README.md. About 10 seconds. --check also checks config/faults.yaml and that both lists name the same faults.
 """
 import argparse
 import copy
+import math
 import sys
+from collections import Counter
 
 import yaml
-from make_run import ROOT, ROUTE, make_run, test_only_values
+from make_run import ROOT, ROUTE, make_run, test_only_values, with_faults
 
 sys.path.insert(0, str(ROOT / 'ws/src/ros2_car_bringup/scripts'))
 from check_route import NORMAL_LIMIT, RUN_LIMIT, nearest, route_points  # noqa: E402
-from run_world import change, load  # noqa: E402
+from run_world import CART, TOOLS, change, load  # noqa: E402
 
 LIST = ROOT / 'config/run_list.yaml'
 PACKAGE = ROOT / 'ws/src/ros2_car_description'
@@ -46,7 +48,7 @@ class Room:
 
     def check(self, run):
         """(metres, name) of the thing nearest to the route of this run, and how near it may be."""
-        key = run['kind'], run['seed']
+        key = run['kind'], run['seed'], *(f['name'] for f in run.get('faults', []))
         if key not in self.known:
             world = copy.deepcopy(self.tree).find('world')
             change(world, run)
@@ -86,6 +88,29 @@ def pick_seeds(config, check):
     return {'runs': runs, 'thrown_away': thrown}
 
 
+def check_faults(runs, faults, zones):
+    """The numbers of the plan, the zones, and the same faults in config/faults.yaml and in the list of runs."""
+    assert len({f['name'] for f in faults}) == len(faults), 'a fault stands twice in config/faults.yaml'
+    for run in runs:
+        named = [f['name'] for f in faults if f['run'] == run['name']]
+        assert sorted(named) == sorted(run.get('faults', [])), f'{run["name"]}: other faults than in config/faults.yaml'
+    for fault in faults:
+        name, (x, y, _) = fault['name'], fault['place']
+        kind, = (z['kind'] for z in zones if z['x_min'] <= x < z['x_max'] and z['y_min'] <= y < z['y_max'])
+        assert fault['zone'] == kind, f'{name}: stands in a {kind} zone'
+        assert name not in ('bucket', 'broom', 'hose', CART, *TOOLS), f'{name}: a loose thing is never a fault'
+        wanted = 'tune_faults' if fault['use'] == 'tune' else f'test_{fault["type"]}_'
+        assert fault['use'] in ('tune', 'test') and fault['run'].startswith(wanted), f'{name}: wrong run or use'
+    for kind in {f['type'] for f in faults}:  # tools and puddles come in step 209
+        test = [f for f in faults if f['type'] == kind and f['use'] == 'test']
+        assert Counter(f['zone'] for f in test) == {'quiet': 5, 'noisy': 5}, f'{kind}: not 5 quiet and 5 noisy'
+        assert [sum(f['run'].endswith(f'_{i}') for f in test) for i in (1, 2, 3)] == [4, 3, 3], f'{kind}: not 4, 3 and 3'
+        assert sum(f['type'] == kind and f['use'] == 'tune' for f in faults) == 2, f'{kind}: not 2 for tuning'
+    near = [(a['name'], b['name']) for a in faults for b in faults
+            if a['use'] == 'tune' and b['use'] == 'test' and math.dist(a['place'], b['place']) < 1]
+    assert not near, f'tuning faults at the place of a test fault: {near}'
+
+
 def check_list(found, config, check):
     """Prints a line per run. False when a run is not good."""
     names = {run['name']: run for run in found['runs']}
@@ -99,7 +124,7 @@ def check_list(found, config, check):
         users.setdefault(entry['seed'], set()).add(name)
         if entry['twin']:
             assert names[entry['twin']]['twin'] == name and names[entry['twin']]['seed'] == entry['seed'], f'{name}: wrong twin'
-        run = make_run(entry['seed'], kind, config)
+        run = with_faults(make_run(entry['seed'], kind, config), entry.get('faults', []))
         why = misfit(run, light, unseen, config)
         assert not why, f'{name}, seed {entry["seed"]}: {why}'
         metres, thing, limit = check(run)
@@ -122,6 +147,9 @@ def main():
         raise SystemExit(f'{LIST} is there already. Delete it yourself to make a new one, or use --check.')
     room = Room()
     found = yaml.safe_load(LIST.read_text()) if args.check else pick_seeds(config, room.check)
+    if args.check:
+        check_faults(found['runs'], yaml.safe_load((ROOT / 'config/faults.yaml').read_text())['faults'],
+                     yaml.safe_load((PACKAGE / 'worlds/pump_room.yaml').read_text())['zones'])
     good = check_list(found, config, room.check)
     if not args.check:
         def line(value):

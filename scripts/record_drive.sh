@@ -10,6 +10,8 @@
 #   RUN=<file> in front uses a run file of make_run.py; it is saved with the recording as run.yaml
 #   and gives the speed too:
 #   RUN=ws/data/runs/test_7.yaml ./scripts/record_drive.sh test7 high
+# The finished world is saved as world.sdf. When the run file has no faults, scripts/check_healthy.py
+# must find none in that world, or this script ends with an error.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 name=${1:?Usage: ./scripts/record_drive.sh <name> [low|high] [seconds] [route] [fps]}
@@ -34,7 +36,7 @@ status=0
 import os, sys, yaml
 mode = yaml.safe_load(open(os.path.expanduser(\"~/config/quality.yaml\")))[sys.argv[1]]
 print(mode.get(\"record_fps\", mode[\"fps\"]))" "$quality")
-  ros2 launch ros2_car_bringup sim.launch.py gui:=false quality:=$quality fps:=$fps ${run:+run:=$run} >/tmp/sim.log 2>&1 &
+  ros2 launch ros2_car_bringup sim.launch.py gui:=false quality:=$quality fps:=$fps world_out:=/tmp/world ${run:+run:=$run} >/tmp/sim.log 2>&1 &
   # Started directly, not with "ros2 run", so the stop signal reaches the recorder itself.
   ~/ws/install/ros2_car_bringup/lib/ros2_car_bringup/record_drive.py --ros-args \
     -p out:=$HOME/ws/data/$name -p seconds:=$(printf %.1f $seconds) &
@@ -47,7 +49,12 @@ print(mode.get(\"record_fps\", mode[\"fps\"]))" "$quality")
   # Ends when the drive is done, or at once when the recorder gives up.
   if [ $seconds = 0 ]; then wait -n $drive $recorder || true; kill -INT $recorder 2>/dev/null || true; fi
   wait $recorder || { tail -20 /tmp/sim.log; exit 1; }
+  cp /tmp/world/pump_room.sdf ~/ws/data/$name/world.sdf
   if [ -n "$run" ]; then cp "$run" ~/ws/data/$name/run.yaml; fi
 ' _ "$name" "$quality" "$seconds" "$route" "$fps" "${RUN:-}" || status=$?
 print_gpu_peak
+if [ $status = 0 ] && [ -n "${RUN:-}" ] && ! grep -q '^faults:' "$RUN"; then
+  docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/work:ro" -w /work ros2_car:jazzy \
+    python3 scripts/check_healthy.py "ws/data/$name" || status=$?
+fi
 exit $status

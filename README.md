@@ -71,7 +71,22 @@ RUN=ws/data/runs/learn_light_12.yaml ./scripts/record_drive.sh drive12 high
 
 The first line writes the run file with every chosen value, the second drives the run's own patrol route at its own speed, records it and saves the file as `run.yaml` in the recording. For your own start: `sim.launch.py run:=/home/dev/ws/data/runs/learn_light_12.yaml`. The kinds are `learn_same`, `learn_light`, `tune`, `test` and `map`; the ranges are in `config/runs.yaml`. Some values are only for `test`: the script refuses them for every other kind. Seed 0, the kind `map` and no run file give the frozen room and the normal route. `python3 scripts/make_run.py --selftest`, in the same container, checks 1000 seeds and puts 300 of them into the world file (about 25 seconds).
 
-All 37 runs of the project, with their kind, seed and twin, are in `config/run_list.yaml`. Check the route and the values of every one (about 10 seconds):
+Take parts out of the room as a fault. `config/faults.yaml` lists the faults: 10 missing parts for the test and 2 for tuning, each with its place, size and zone. Choose them by name:
+
+```
+docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/make_run.py --seed 121 --kind test --faults pump_2_cover panel_switch_2
+```
+
+This writes `ws/data/runs/test_121_faults.yaml`. Without `--faults` the same seed gives the healthy twin, `test_121.yaml`: the same light, loose things, route and noise, and nothing missing. Test faults are refused for tuning, tuning faults for the test, and all faults for learning. The list is only for making and scoring runs; a detector must never read it, or the `run.yaml` of a recording.
+
+Every recording keeps the finished world file as `world.sdf`. When its run file has no faults, `record_drive.sh` checks that the world is the frozen room, changed only by the run's own values, and ends with an error when it is not. Do it yourself, or test the check with healthy worlds and with each fault (about 12 seconds):
+
+```
+docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/check_healthy.py ws/data/drive12
+docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/check_healthy.py --selftest
+```
+
+All 37 runs of the project, with their kind, seed, twin and faults, are in `config/run_list.yaml`. Check the route, the values and the faults of every one (about 10 seconds):
 
 ```
 docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/make_run_list.py --check
@@ -147,7 +162,7 @@ The models are already in the repository. To make them again from the downloads 
 - `ws/src/ros2_car_description`: the robot and the room (`worlds/pump_room.sdf`, its look in `worlds/look.xacro`, its size, windows, door, robot start, routes and quiet and noisy zones in `pump_room.yaml`)
 - `ws/src/ros2_car_description/models`: the machines, pipe pieces, furniture and tools
 - `ws/src/ros2_car_bringup`: launch files, settings and scripts
-- `config/`: the quality modes, what may differ from run to run, and the detector's settings
+- `config/`: the quality modes, what may differ from run to run, the faults, the list of runs, and the detector's settings
 - `gs/`: the 3D map and the change detectors, tried on older recordings
 - `CREDITS.md`: third-party models and their licences
 

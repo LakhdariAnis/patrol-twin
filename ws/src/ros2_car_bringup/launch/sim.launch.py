@@ -3,8 +3,9 @@
 quality:=low|high picks the camera settings and the shadows from config/quality.yaml.
 fps:=10 changes the camera pictures per second; 0 (the default) keeps those of the mode.
 world:= picks another file in worlds/; the default is the pump room.
-run:=<file> changes the light, the loose things and the marks on the floor as a run file of scripts/make_run.py says;
-without it the room is the frozen one. The room files themselves never change.
+run:=<file> changes the light, the loose things and the marks on the floor as a run file of scripts/make_run.py says,
+and leaves out the parts that are its faults; without it the room is the frozen one. The room files themselves never change.
+world_out:=<folder> keeps the finished world file there, for scripts/check_healthy.py.
 x:=, y:=, yaw:= set where the car starts (default: the world origin).
 """
 import os
@@ -38,7 +39,9 @@ def start_world(context):
     if not settings['shadows']:
         for tag in (*world.iter('cast_shadows'), *world.iter('shadows')):
             tag.text = 'false'
-    path = os.path.join(tempfile.mkdtemp(), os.path.basename(path))
+    folder = LaunchConfiguration('world_out').perform(context) or tempfile.mkdtemp()
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, os.path.basename(path))
     world.write(path)
     # -r starts the simulation running; -s runs only the simulation "server".
     return [ExecuteProcess(cmd=['gz', 'sim', '-r', '-s', path], output='screen')]
@@ -67,6 +70,8 @@ def generate_launch_description():
                               description='camera pictures per second, 0 = as the quality mode says'),
         DeclareLaunchArgument('run', default_value='',
                               description='run file of scripts/make_run.py; empty = the frozen room'),
+        DeclareLaunchArgument('world_out', default_value='',
+                              description='folder for the finished world file; empty = a temporary one'),
         DeclareLaunchArgument('gui', default_value='true',
                               description='false = no Gazebo window'),
         DeclareLaunchArgument('x', default_value='0.0', description='car start x in the world (m)'),
