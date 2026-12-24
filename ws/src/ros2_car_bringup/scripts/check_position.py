@@ -14,7 +14,9 @@ the drive; scripts/room_map.sh does all of it. A stop signal (Ctrl-C) ends it, p
 """
 import math
 import os
+import signal
 import sys
+import threading
 
 import numpy as np
 
@@ -67,10 +69,10 @@ def selftest():
 def main():
     import rclpy
     from nav_msgs.msg import OccupancyGrid, Odometry
-    from rclpy.executors import ExternalShutdownException
     from rclpy.node import Node
     from rclpy.parameter import Parameter
     from rclpy.qos import DurabilityPolicy, QoSProfile
+    from rclpy.signals import SignalHandlerOptions
     from rclpy.time import Time
     from sensor_msgs.msg import LaserScan
     from tf2_ros import Buffer, TransformException, TransformListener
@@ -79,7 +81,11 @@ def main():
 
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
-    rclpy.init()
+    # A stop signal only ends the loop below. With ROS 2's own handler a stop at a bad moment lost the whole drive.
+    stop = threading.Event()
+    signal.signal(signal.SIGINT, lambda *_: stop.set())
+    signal.signal(signal.SIGTERM, lambda *_: stop.set())
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
     node = Node('check_position', parameter_overrides=[Parameter('use_sim_time', value=True)])
     tf = Buffer()
     TransformListener(tf, node)
@@ -120,10 +126,8 @@ def main():
     node.create_subscription(Odometry, '/ground_truth', on_truth, 100)
     node.create_subscription(LaserScan, '/scan', on_scan, 10)
     node.create_subscription(OccupancyGrid, '/map', on_map, QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
-    try:
-        rclpy.spin(node)
-    except (KeyboardInterrupt, ExternalShutdownException):
-        pass
+    while not stop.is_set():
+        rclpy.spin_once(node, timeout_sec=0.5)
     drive = driving(rows) if len(rows) > 1 else []
     if not len(drive):
         print(f'FAIL  no drive with a known place on the map ({len(rows)} moments, {len(unknown)} without)')

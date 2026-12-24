@@ -27,9 +27,9 @@ from check_route import matrix, shapes  # noqa: E402
 from run_world import load  # noqa: E402
 
 PACKAGE = ROOT / 'ws/src/ros2_car_description'
-FLOOR, ROOF = 0.02, 0.80  # m; flatter things are paint, higher ones pass over the robot (0.7 m) with some room
+FLOOR, ROOF = 0.02, 0.78  # m; flatter things are paint, higher ones pass over the robot (0.7 m) with some room
 FINE = 5  # small squares per map square and side, so 1 cm
-FREE_AREA = 0.02  # m2; less white than this in an outline is only the edge of a map square
+FREE_AREA, FREE_SHARE = 0.02, 0.1  # m2, share of the outline; less white is only the edge of a map square
 INK, SOFT, BLUE, ORANGE = '#191919', '#666666', '#257de0', '#f47230'
 
 
@@ -77,7 +77,7 @@ def missing(name):
         for shape in flat:
             cv2.fillConvexPoly(inside, np.round((shape - corner) / size * FINE - 0.5).astype(np.int32), 1)
         free, area = (inside > 0) & white, (size / FINE) ** 2
-        if free.sum() * area > FREE_AREA:
+        if free.sum() * area > FREE_AREA and free.sum() / inside.sum() > FREE_SHARE:
             found.append((free.sum() * area, free.sum() / inside.sum(), thing, high, free))
     return sorted(found, key=lambda f: -f[0])
 

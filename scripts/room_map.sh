@@ -31,8 +31,9 @@ status=0
   ros2 launch ros2_car_bringup $launch.launch.py gui:=false rviz:=false map:=$map ${run:+run:=$run} >$out/sim.log 2>&1 &
   ~/ws/install/ros2_car_bringup/lib/ros2_car_bringup/check_position.py $out &
   check=$!
-  # Drive off only when the robot has a place on the map.
-  timeout 120 bash -c "until ros2 topic echo --once /map --field info >/dev/null 2>&1; do sleep 1; done" \
+  # Drive off only when there is a map. AMCL gets it only once, at the start: transient_local asks for that old message.
+  timeout 120 bash -c "until timeout 15 ros2 topic echo --once --qos-durability transient_local --qos-reliability reliable \
+    /map --field info >/dev/null 2>&1; do sleep 1; done" \
     || { echo "FAIL  no map after 120 s"; tail -20 $out/sim.log; exit 1; }
   sleep 5
   timeout 1500 ros2 run ros2_car_bringup drive_route.py --ros-args ${run:+-p run:=$run} >$out/drive.log 2>&1 \
