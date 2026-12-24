@@ -4,17 +4,19 @@
 # Usage: ./scripts/record_drive.sh <name> [low|high] [seconds] [route] [fps]
 #   name     new folder in ws/data/
 #   seconds  simulated seconds to record; default 0 = until the route is done
-#   route    a list in worlds/pump_room.yaml, default short_route
+#   route    a list in worlds/pump_room.yaml; default short_route, or with RUN the run's own patrol route
 #   fps      pictures per simulated second; default record_fps of the mode in config/quality.yaml.
 #            30 is for smooth videos.
-#   RUN=<file> in front uses a run file of make_run.py; it is saved with the recording as run.yaml:
+#   RUN=<file> in front uses a run file of make_run.py; it is saved with the recording as run.yaml
+#   and gives the speed too:
 #   RUN=ws/data/runs/test_7.yaml ./scripts/record_drive.sh test7 high
 set -euo pipefail
 cd "$(dirname "$0")/.."
 name=${1:?Usage: ./scripts/record_drive.sh <name> [low|high] [seconds] [route] [fps]}
 quality=${2:-low}
 seconds=${3:-0}
-route=${4:-short_route}
+route=${4:-}
+[ -n "$route${RUN:-}" ] || route=short_route
 fps=${5:-}
 # The room is frozen: every recording must show the same one.
 sha256sum -c --quiet config/room.sha256 || { echo "The room is not the frozen one, so nothing is recorded." >&2; exit 1; }
@@ -40,7 +42,7 @@ print(mode.get(\"record_fps\", mode[\"fps\"]))" "$quality")
   # A whole route: drive off only when the recording has started. A few seconds: drive at
   # once, so the robot moves in all of them.
   while [ $seconds = 0 ] && [ -z "$(ls ~/ws/data/$name/rgb 2>/dev/null)" ] && kill -0 $recorder 2>/dev/null; do sleep 0.5; done
-  ros2 run ros2_car_bringup drive_route.py --ros-args -p route:=$route >/tmp/drive.log 2>&1 &
+  ros2 run ros2_car_bringup drive_route.py --ros-args ${route:+-p route:=$route} ${run:+-p run:=$run} >/tmp/drive.log 2>&1 &
   drive=$!
   # Ends when the drive is done, or at once when the recorder gives up.
   if [ $seconds = 0 ]; then wait -n $drive $recorder || true; kill -INT $recorder 2>/dev/null || true; fi
