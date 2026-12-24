@@ -2,7 +2,9 @@
 """The picture work of pack_run.sh and unpack_run.sh. Raw colour pictures come in through stdin.
 
   run_pictures.py compare <run>          are they the same as the PNG files, pixel by pixel?
-  run_pictures.py write <run> [--clean]  write them as PNG files, with the camera noise of run.yaml
+  run_pictures.py write <run> [--clean] [--every <n>]
+                                         write them as PNG files, with the camera noise of run.yaml;
+                                         --every keeps only every n-th picture, with the same noise as in the whole run
 """
 import os
 import sys
@@ -43,6 +45,7 @@ def main():
     size = shape[0] * shape[1] * shape[2]
     with open(f'{run}/associations.txt') as f:
         rows = [line.split() for line in f if line.strip() and not line.startswith('#')]
+    every = int(options[options.index('--every') + 1]) if '--every' in options else 1
 
     seed, noise = 0, {}
     if mode == 'write':
@@ -59,6 +62,9 @@ def main():
         return None if same else rgb
 
     def write(number, rgb, depth, picture):
+        if number % every:
+            os.remove(f'{run}/{depth}')
+            return
         if noise.get('colour'):
             picture = with_noise(picture, noise['colour'], seed, COLOUR, number)
         save(f'{run}/{rgb}', picture[..., ::-1])
@@ -83,10 +89,15 @@ def main():
     wrong = [w for w in wrong if w]
     if wrong:
         raise SystemExit(f'{len(wrong)} of {len(rows)} pictures differ, the first is {wrong[0]}')
+    if every > 1:
+        with open(f'{run}/associations.txt', 'w') as f:
+            f.writelines(' '.join(row) + '\n' for row in rows[::every])
+        with open(f'{run}/part_of_run.txt', 'w') as f:
+            f.write(f'every {every}th picture of {len(rows)}\n')
     if noise:
         with open(f'{run}/noise_added.txt', 'w') as f:
             f.write(f'seed {seed}, noise {noise}\n')
-    print(f'{len(rows)} pictures: ' + ('identical' if mode == 'compare' else f'noise {noise or "none"}'))
+    print(f'{len(rows[::every])} pictures: ' + ('identical' if mode == 'compare' else f'noise {noise or "none"}'))
 
 
 if __name__ == '__main__':

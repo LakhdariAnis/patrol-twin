@@ -102,6 +102,14 @@ if ./scripts/pack_run.sh "$name" >"$tmp/log" 2>&1; then fail "a run with noise w
 echo "ok: noise in every picture, the same twice, and never packed"
 
 mv "$run" "$tmp/run3"
+./scripts/unpack_run.sh "$name" --every 3 >"$tmp/log" 2>&1 || fail "unpacking a part"
+[ "$(cat "$run"/associations.txt | wc -l) $(ls "$run/rgb" | wc -l) $(ls "$run/depth" | wc -l)" = "3 3 3" ] || fail "not 3 pictures of 8"
+[ -z "$(sums | grep png | sort | comm -23 - <(sort "$tmp/noisy1"))" ] || fail "a part has other pictures than the whole run"
+rm "$run/noise_added.txt"
+if RECORDINGS=$tmp/empty ./scripts/pack_run.sh "$name" >"$tmp/log" 2>&1; then fail "a part of a run was packed"; fi
+grep -q "only a part" "$tmp/log" || fail "a part of a run: another error than expected"
+echo "ok: every 3rd picture, the same as in the whole run, and never packed"
+rm -r "$run"
 printf X | dd of="$drive/$name.tar" bs=1 seek=20000 conv=notrunc status=none
 if ./scripts/unpack_run.sh "$name" >"$tmp/log" 2>&1; then fail "a damaged tar was unpacked"; fi
 [ ! -e "$run" ] || fail "a damaged run was left in ws/data"
