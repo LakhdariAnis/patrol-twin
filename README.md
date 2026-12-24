@@ -6,7 +6,7 @@ A robot that patrols a simulated industrial pump room and finds unusual changes.
 
 What works today:
 
-- The robot drives a scripted route through the finished pump room (12 x 10 m), with a camera, a depth camera, a lidar and an IMU, and everything can be recorded.
+- The robot patrols the finished pump room (12 x 10 m) by itself: Nav2 drives it along a fixed route, and it finds its place on a map with its lidar. Camera, depth camera, lidar and IMU are simulated, and one command records a whole patrol.
 - North: 3 pumps with their pipes and valves. Middle: a pipe island with a generator. West: two water tanks, a platform, a compressor and barrels. South: a rack, tools and power boxes. East: electrical panels, a desk with a screen, a console and a glossy cabinet.
 - Walls, floor and concrete bases have painted dirt: dust, dried runs, worn paint, old stains. It never repeats.
 - The machines look used: rust at flanges, bolts and low edges, dust on top sides, oil below the pumps' shafts, runs on the tanks. Copies of a part share their marks, so those are soft.
@@ -14,7 +14,8 @@ What works today:
 
 Known limits:
 
-- It does not patrol by itself yet: a script steers it by Gazebo's exact position. It has a map and knows where it is on it, but does not steer by that yet. There is no change detection in this room yet.
+- The patrol follows straight lines between fixed corners that were checked before. It does not plan its own way, because low things are free floor on its map. There is no change detection in this room yet.
+- Two patrols with the same seed are not exactly the same: Nav2 steers a little differently each time.
 - The lidar looks at one height, 0.68 m. Lower things, such as the concrete bases, the tool chest and a part of the generator, are free floor on the map.
 - Nothing moves while the robot drives. Light, loose things, dry marks, route, speed and camera noise can differ from run to run, but not during one.
 - Reflections are a fixed picture of another room. Light does not bounce off floor and walls as it does in reality.
@@ -48,7 +49,7 @@ ros2 run ros2_car_bringup drive_route.py                                    # th
 ros2 run ros2_car_bringup wasd_drive.py                                     # with the keyboard
 ```
 
-The script steers by Gazebo's exact position. That is only to repeat the same drive; the change detector never uses it.
+`drive_route.py` steers by Gazebo's exact position. That is only to repeat the same drive; the change detector never uses it.
 
 `quality:=low` (the default) is fast and only for checks. `quality:=high` is for everything that is recorded or shown. All settings of both are in `config/quality.yaml`.
 
@@ -185,6 +186,32 @@ The world file uses `look.xacro`, so `gz sim pump_room.sdf` alone does not work:
 
 The models are already in the repository. To make them again from the downloads (needs Blender 5.3 and `data/candidates/`, which is not in the repository): `python3 scripts/get_2k_models.py`, then `blender -b --python-exit-code 1 -P scripts/prepare_models.py`. The electrical panels are built in `scripts/panels.py`; their labels are listed in `scripts/panel_labels.py`. The tanks, the platform and the bucket are built in `scripts/tanks.py`. The colours and strengths of dust, rust and oil are at the top of `scripts/dirt.py`. The four ISO signs in `textures/` are made with `rsvg-convert`, see `CREDITS.md`.
 
+## Let the robot patrol by itself
+
+One command drives a run of `config/run_list.yaml` with Nav2, records it in high quality and moves it to the external drive:
+
+```
+./scripts/patrol.sh tune_healthy                 # the recording gets the name of the run
+./scripts/patrol.sh tune_healthy second_try      # or another name
+QUALITY=low ROUTE=short_route RECORDINGS=ws/data/trial ./scripts/patrol.sh tune_healthy try1   # a quick check, about 2 minutes
+```
+
+The folder in `RECORDINGS` must exist. The robot steers by its own idea of where it is: the lidar, the map and its wheels (AMCL). Gazebo's exact position is written down only for scoring. The script first checks the frozen room and that the route of the run is free. The recording also holds `slam_poses.txt` (where the robot believes the camera was, for every picture), `run.yaml`, `quality.yaml`, `world.sdf`, the logs, and `patrol.yaml` with the git commit, the checksum of the room, the peak GPU memory and the time.
+
+It ends with 0 when all is good, 2 when the robot did not arrive, 3 when pictures are missing, 4 when the room is not the frozen one or the route is not free, 5 when a disk is full or gone or packing failed, and 1 for anything else. After an error in the drive or the recording, what was recorded stays in `ws/data/<name>/`.
+
+Numbers, a picture of the paths, and the pictures of a video, from recordings that are unpacked again:
+
+```
+docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/patrol_report.py numbers ws/data/<one> ws/data/<two>
+docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/patrol_report.py picture paths.png ws/data/<one> ws/data/<two>
+docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/patrol_report.py frames ws/data/frames ws/data/<one>
+```
+
+"Nearest distance" is calculated from the driven path and the simple shapes of the world file. No sensor measures it.
+
+To send the robot to a spot yourself, with windows: `ros2 launch ros2_car_bringup nav.launch.py`, then "Nav2 Goal" in RViz. Nav2 then plans its own way; it does not know the low things.
+
 ## What is where
 
 - `ws/src/ros2_car_description`: the robot and the room (`worlds/pump_room.sdf`, its look in `worlds/look.xacro`, its size, windows, door, robot start, routes and quiet and noisy zones in `pump_room.yaml`)
@@ -195,4 +222,4 @@ The models are already in the repository. To make them again from the downloads 
 - `gs/`: the 3D map and the change detectors, tried on older recordings
 - `CREDITS.md`: third-party models and their licences
 
-The robot and its settings come from an earlier project, ros2_car. Step numbers in their comments belong to that project. `nav.launch.py` was not tried in the pump room yet.
+The robot and its settings come from an earlier project, ros2_car. Step numbers in their comments belong to that project.
