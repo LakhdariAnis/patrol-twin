@@ -3,15 +3,16 @@
 quality:=low|high picks the camera settings and the shadows from config/quality.yaml.
 fps:=10 changes the camera pictures per second; 0 (the default) keeps those of the mode.
 world:= picks another file in worlds/; the default is the pump room.
+run:=<file> changes the light, the loose things and the marks on the floor as a run file of scripts/make_run.py says;
+without it the room is the frozen one. The room files themselves never change.
 x:=, y:=, yaw:= set where the car starts (default: the world origin).
 """
 import os
+import sys
 import tempfile
-import xml.etree.ElementTree as ET
 
-import xacro
 import yaml
-from ament_index_python.packages import get_package_share_directory
+from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction
 from launch.conditions import IfCondition
@@ -19,17 +20,21 @@ from launch.substitutions import Command, LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
+sys.path.insert(0, os.path.join(get_package_prefix('ros2_car_bringup'), 'lib', 'ros2_car_bringup'))
+from run_world import load  # noqa: E402
+
 
 def start_world(context):
     """Start Gazebo with the world file, without its shadows when the quality mode says so.
 
-    The world goes through xacro first, so it can use the shared look in worlds/look.xacro.
+    load() puts it through xacro first, so it can use the shared look in worlds/look.xacro, and then applies
+    the run file.
     """
     with open(os.path.expanduser('~/config/quality.yaml')) as f:
         settings = yaml.safe_load(f)[LaunchConfiguration('quality').perform(context)]
     path = os.path.join(get_package_share_directory('ros2_car_description'), 'worlds',
                         LaunchConfiguration('world').perform(context) + '.sdf')
-    world = ET.ElementTree(ET.fromstring(xacro.process_file(path).toxml()))
+    world = load(path, os.path.expanduser(LaunchConfiguration('run').perform(context)))
     if not settings['shadows']:
         for tag in (*world.iter('cast_shadows'), *world.iter('shadows')):
             tag.text = 'false'
@@ -60,6 +65,8 @@ def generate_launch_description():
                               description='low = fast, for checks; high = for all we record or show'),
         DeclareLaunchArgument('fps', default_value='0',
                               description='camera pictures per second, 0 = as the quality mode says'),
+        DeclareLaunchArgument('run', default_value='',
+                              description='run file of scripts/make_run.py; empty = the frozen room'),
         DeclareLaunchArgument('gui', default_value='true',
                               description='false = no Gazebo window'),
         DeclareLaunchArgument('x', default_value='0.0', description='car start x in the world (m)'),
