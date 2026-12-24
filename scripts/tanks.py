@@ -192,11 +192,13 @@ def bucket():
 
 
 def floor_cable():
-    """A black cable from the electrical box on the south wall, in loops over the floor, up to the drill on the tool cart. World coordinates."""
-    x, y, z = 4.70, -1.93, 0.010
-    loops = [(4.78 + 0.20 * math.cos(a) + 0.012 * a, -1.20 + 0.15 * math.sin(a), z + 0.0015 * a) for a in (math.pi * k / 6 for k in range(3, 30))]
-    way = [(x, y, 1.21), (x, y, z), (x, -1.45, z), *loops, (4.60, -1.38, z), (4.62, -1.5, z), (4.62, -1.5, 0.93), (4.30, -1.5, 0.93)]
-    return {'black': [tube(way, 0.008, 0.03)]}
+    """A black cable from the electrical box on the south wall, in loops over the floor, with a plug at its end. World coordinates.
+    It stays clear of the tool cart, which stands a little different in every run."""
+    x, y, z = 4.80, -1.93, 0.010
+    loops = [(5.10 + 0.20 * math.cos(a) + 0.012 * a, -1.20 + 0.15 * math.sin(a), z + 0.0015 * a) for a in (math.pi * k / 6 for k in range(6, 30))]
+    way = [(x, y, 1.21), (x, y, z), (x, -1.45, z), *loops, (5.06, -1.44, z), (5.40, -1.46, z)]
+    plug = [(5.39, -1.4594, 0.018), (5.46, -1.4635, 0.018)]
+    return {'black': [tube(way, 0.008, 0.03), tube(plug, 0.018)]}
 
 
 def south_conduits():
