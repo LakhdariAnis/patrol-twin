@@ -9,7 +9,7 @@ kinds:
   learn_light: {light: [different], marks: usual, speed: [usual], noise: [usual]}
   tune: {light: [normal, different], marks: usual, speed: [usual], noise: [usual]}
   test: {light: [normal, different, test_only], marks: test_only, speed: [usual, test_only], noise: [usual, test_only]}
-  map: {light: [normal]}          # nothing moved, no mark, the normal route and speed, noise of middle strength
+  map: {light: [normal]}          # nothing moved, no mark, the normal speed, noise of middle strength, two laps
 
 light:                            # brightness: of all lamps, 1 = as in the frozen room. one_off: this lamp is off
   normal: {}
@@ -41,6 +41,9 @@ marks:                            # a dry scuff or dust on the floor
 drive:
   corner_moved: 0.10              # m, every corner point of loop_route moves at most this far
   normal: {speed: 0.3, turn_speed: 0.4}   # m/s, rad/s; for the map and for seed 0
+  # The map run drives the normal route, and then a second lap with every corner this much nearer to the middle of
+  # the room, along x and along y. So the 3D map also knows places beside the normal line.
+  map_second_lap: 0.10
   usual: {speed: [0.25, 0.32], turn_speed: [0.35, 0.45]}
 
 # Added by unpack_run.sh, never stored. Standard deviation. colour: of 255; depth: share of the distance.
