@@ -4,7 +4,7 @@ quality:=low|high picks the camera settings and the shadows from config/quality.
 fps:=10 changes the camera pictures per second; 0 (the default) keeps those of the mode.
 world:= picks another file in worlds/; the default is the pump room.
 run:=<file> changes the light, the loose things and the marks on the floor as a run file of scripts/make_run.py says,
-and leaves out the parts that are its faults; without it the room is the frozen one. The room files themselves never change.
+and puts its faults in (parts gone, tools, puddles); without it the room is the frozen one. The room files themselves never change.
 world_out:=<folder> keeps the finished world file there, for scripts/check_healthy.py.
 x:=, y:=, yaw:= set where the car starts (default: the world origin).
 """

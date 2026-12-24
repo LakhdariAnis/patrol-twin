@@ -18,7 +18,7 @@ import yaml
 from make_run import ROOT, ROUTE, make_run, test_only_values, with_faults
 
 sys.path.insert(0, str(ROOT / 'ws/src/ros2_car_bringup/scripts'))
-from check_route import NORMAL_LIMIT, RUN_LIMIT, nearest, route_points  # noqa: E402
+from check_route import NORMAL_LIMIT, PUDDLE_LIMIT, RUN_LIMIT, nearest, nearest_puddles, route_points  # noqa: E402
 from run_world import CART, TOOLS, change, load  # noqa: E402
 
 LIST = ROOT / 'config/run_list.yaml'
@@ -47,14 +47,16 @@ class Room:
         self.known = {}
 
     def check(self, run):
-        """(metres, name) of the thing nearest to the route of this run, and how near it may be."""
+        """(metres, name) of the thing with the least room to the route of this run, and how near it may be."""
         key = run['kind'], run['seed'], *(f['name'] for f in run.get('faults', []))
         if key not in self.known:
             world = copy.deepcopy(self.tree).find('world')
             change(world, run)
             corners = run['drive']['route']
-            self.known[key] = (*nearest(world, str(PACKAGE / 'models'), route_points(corners, self.start))[0],
-                               NORMAL_LIMIT if corners == ROUTE else RUN_LIMIT)
+            route, limit = route_points(corners, self.start), NORMAL_LIMIT if corners == ROUTE else RUN_LIMIT
+            found = [(*nearest(world, str(PACKAGE / 'models'), route)[0], limit)]
+            found += [(*puddle, PUDDLE_LIMIT) for puddle in nearest_puddles(world, route)]
+            self.known[key] = min(found, key=lambda f: f[0] - f[2])
         return self.known[key]
 
 
@@ -88,26 +90,37 @@ def pick_seeds(config, check):
     return {'runs': runs, 'thrown_away': thrown}
 
 
-def check_faults(runs, faults, zones):
-    """The numbers of the plan, the zones, and the same faults in config/faults.yaml and in the list of runs."""
+def check_faults(runs, faults, facts, marks):
+    """The numbers of the plan, the places, and the same faults in config/faults.yaml and in the list of runs.
+
+    marks: the places of the harmless dry marks; no puddle may lie there.
+    """
     assert len({f['name'] for f in faults}) == len(faults), 'a fault stands twice in config/faults.yaml'
     for run in runs:
         named = [f['name'] for f in faults if f['run'] == run['name']]
         assert sorted(named) == sorted(run.get('faults', [])), f'{run["name"]}: other faults than in config/faults.yaml'
     for fault in faults:
-        name, (x, y, _) = fault['name'], fault['place']
-        kind, = (z['kind'] for z in zones if z['x_min'] <= x < z['x_max'] and z['y_min'] <= y < z['y_max'])
+        name, (x, y, _), (sx, sy, _) = fault['name'], fault['place'], fault['size']
+        room = facts['room']  # 2 cm: a wall valve is let into its wall a little, and the numbers are rounded
+        assert room['x_min'] - 0.02 <= x - sx / 2 and x + sx / 2 <= room['x_max'] + 0.02 \
+            and room['y_min'] - 0.02 <= y - sy / 2 and y + sy / 2 <= room['y_max'] + 0.02, f'{name}: outside the room'
+        kind, = (z['kind'] for z in facts['zones'] if z['x_min'] <= x < z['x_max'] and z['y_min'] <= y < z['y_max'])
         assert fault['zone'] == kind, f'{name}: stands in a {kind} zone'
         assert name not in ('bucket', 'broom', 'hose', CART, *TOOLS), f'{name}: a loose thing is never a fault'
         wanted = 'tune_faults' if fault['use'] == 'tune' else f'test_{fault["type"]}_'
         assert fault['use'] in ('tune', 'test') and fault['run'].startswith(wanted), f'{name}: wrong run or use'
-    for kind in {f['type'] for f in faults}:  # tools and puddles come in step 209
+        if 'was' in fault:
+            assert math.dist(fault['was'][:2], (x, y)) >= 1, f'{name}: moved by less than 1 m'
+        if fault['type'] == 'puddle':
+            assert all(math.dist((x, y), m) - fault['long'] / 2 >= 0.6 for m in marks), f'{name}: at the place of a dry mark'
+    for kind in ('missing', 'tool', 'puddle'):
         test = [f for f in faults if f['type'] == kind and f['use'] == 'test']
         assert Counter(f['zone'] for f in test) == {'quiet': 5, 'noisy': 5}, f'{kind}: not 5 quiet and 5 noisy'
         assert [sum(f['run'].endswith(f'_{i}') for f in test) for i in (1, 2, 3)] == [4, 3, 3], f'{kind}: not 4, 3 and 3'
         assert sum(f['type'] == kind and f['use'] == 'tune' for f in faults) == 2, f'{kind}: not 2 for tuning'
-    near = [(a['name'], b['name']) for a in faults for b in faults
-            if a['use'] == 'tune' and b['use'] == 'test' and math.dist(a['place'], b['place']) < 1]
+    # A moved tool has two places: where it stands now, and where it is missing.
+    near = [(a['name'], b['name']) for a in faults for b in faults if a['use'] == 'tune' and b['use'] == 'test'
+            for p in (a['place'], a.get('was')) for q in (b['place'], b.get('was')) if p and q and math.dist(p, q) < 1]
     assert not near, f'tuning faults at the place of a test fault: {near}'
 
 
@@ -148,8 +161,11 @@ def main():
     room = Room()
     found = yaml.safe_load(LIST.read_text()) if args.check else pick_seeds(config, room.check)
     if args.check:
-        check_faults(found['runs'], yaml.safe_load((ROOT / 'config/faults.yaml').read_text())['faults'],
-                     yaml.safe_load((PACKAGE / 'worlds/pump_room.yaml').read_text())['zones'])
+        faults = yaml.safe_load((ROOT / 'config/faults.yaml').read_text())['faults']
+        marks = config['marks']['usual']['places'] + config['test_only']['marks']['places']
+        check_faults(found['runs'], faults, yaml.safe_load((PACKAGE / 'worlds/pump_room.yaml').read_text()), marks)
+        print(f'ok    {len(faults)} faults: ' + ', '.join(
+            f'{n} {use} {zone} {kind}' for (kind, use, zone), n in sorted(Counter((f['type'], f['use'], f['zone']) for f in faults).items())))
     good = check_list(found, config, room.check)
     if not args.check:
         def line(value):
