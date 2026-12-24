@@ -46,6 +46,7 @@ PANEL = (143, 146, 149)     # paint of the electrical panels, as in data/referen
 DESK = 96                   # average brightness of the shiny desk
 CABINET = (58, 70, 82)      # paint of the glossy cabinet
 BASE = 172                  # average brightness of the concrete of the pump bases
+DRY_MARK = (196, 187, 172)  # dry scuff and dust that only some runs have: lighter than the floor
 SIZE = 2048                 # pixels, both sides
 
 # Dirt, painted into the pictures of the walls, the floor and the concrete bases. Dry and dull: nothing may look wet.
@@ -600,6 +601,29 @@ def zinc():
     write('zinc_color.jpg', cover(grey, [(SMALL_DIRT['rust'] * rust, RUST)]))
 
 
+def dry_marks():
+    """A dry scuff (streaks of something dragged) and spilled dust, for some runs: config/runs.yaml.
+
+    Gazebo shows each point fully or not at all, so a soft edge is made of grains.
+    """
+    n = 1024
+    y, x = (np.mgrid[:n, :n] / n - 0.5).astype(np.float32)
+    grain, soft, wide = cloud_small(n, 1.6, 61), cloud_small(n, 12, 62), cloud_small(n, 60, 63)
+    # Scuff: streaks along a flat bow, each with its own strength, broken along the way.
+    along, across = x, y - 0.35 * x ** 2 + 0.03
+    lines = cv2.GaussianBlur(np.random.default_rng(64).normal(0, 1, (4 * n, 1)).astype(np.float32), (1, 0), 0, sigmaY=7)[:, 0]
+    streak = (lines / lines.std())[np.clip((across + 0.5) * n, 0, n - 1).astype(int)]
+    scuff = 1.5 * streak + 0.5 * soft + 0.7 * grain - 45 * np.abs(across) ** 1.5 - 60 * np.abs(along) ** 4
+    # Dust: thick in the middle, single grains outside.
+    away = np.hypot(1.15 * x + 0.05 * wide, 1.5 * y + 0.04 * wide)
+    dust = 1.3 * grain + 0.5 * soft + 2.0 - 11 * away
+    inside = np.hypot(x, y) < 0.49
+    for name, much in (('dry_scuff', scuff), ('dry_dust', dust)):
+        shown = (much > 0) & inside
+        colour = np.array(DRY_MARK[::-1], np.float32) * (1 + shown * (0.05 * soft + 0.04 * grain))[:, :, None]
+        write(f'{name}.png', np.dstack([colour, 255 * shown]))
+
+
 def edge():
     """Soft shade next to an edge, which Gazebo does not draw itself: dark at the left, clear at the right."""
     fade = (1 - (np.arange(256) + 0.5) / 256) ** 2.5 * EDGE[1] * 255
@@ -778,7 +802,7 @@ def blocks():
 
 
 if __name__ == '__main__':
-    everything = {f.__name__: f for f in (wall, floor, base, yard, sky, deck, sign, tags, tank, small_parts, strut, zinc, panel_labels,
+    everything = {f.__name__: f for f in (wall, floor, base, yard, sky, deck, sign, tags, tank, small_parts, strut, zinc, dry_marks, panel_labels,
                                           panel_paints, screen_plant, edge, room_shapes, blocks)}
     for name in sys.argv[1:] or everything:
         everything[name]()

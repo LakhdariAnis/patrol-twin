@@ -22,7 +22,7 @@ Copied from the project ros2_car, with its credits.
 
 ## Room
 
-All in `ws/src/ros2_car_description/textures/`, made from 1k downloads. `wall_*`, `floor_*`, `base_concrete_*`, `yard_*`, `deck_color`, `edge_shade` (computed, no source) and the sign are made by `scripts/make_look.py`.
+All in `ws/src/ros2_car_description/textures/`, made from 1k downloads. `wall_*`, `floor_*`, `base_concrete_*`, `yard_*`, `deck_color`, `edge_shade`, `dry_scuff` and `dry_dust` (computed, no source) and the sign are made by `scripts/make_look.py`.
 
 | What | Source | Licence |
 |---|---|---|
