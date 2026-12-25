@@ -89,9 +89,9 @@ def plate(x, y, wide, thick=0.010):
 
 
 def valve_foot():
-    """An adjustable foot: plate, pipe, threaded rod with two nuts, and a saddle below the inlet valve."""
+    """An adjustable foot: plate, threaded rod with two nuts, and a saddle below the inlet valve. Its pipe is in pump_small_pipes()."""
     x, y = VALVE_FOOT
-    parts = [round_part((x, y, 0.20), 0.030, 0.40, 'Z', 20), round_part((x, y, 0.40), 0.034, 0.02, 'Z', 20), round_part((x, y, 0.46), 0.013, 0.14, 'Z', 12),
+    parts = [round_part((x, y, 0.40), 0.034, 0.02, 'Z', 32), round_part((x, y, 0.46), 0.013, 0.14, 'Z', 12),
              round_part((x, y, 0.42), 0.026, 0.020, 'Z', 6), round_part((x, y, 0.505), 0.026, 0.020, 'Z', 6),
              box((x - 0.045, y - 0.055, 0.522), (x + 0.045, y + 0.055, 0.545), 0.003)]
     return plate(x, y, 0.15) + [('steel', o) for o in parts]

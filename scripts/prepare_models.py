@@ -114,6 +114,7 @@ THIN_PIECES = {**{f'straight_{n}': f'pipe_thin_{n}cm' for n in THIN_LENGTHS}, 't
                'tap_red': 'pipe_thin_valve_1', 'tap_lever': 'pipe_thin_valve_2', 'plug': 'pipe_thin_end', 'collar': 'pipe_to_thin',
                'holder': 'pipe_thin_support', 'holder_long': 'pipe_thin_support_long'}
 PIPES['pipes_metal.glb'][1].update({f'{size}_{piece}': f'{its}_metal' for size in THIN for piece, its in THIN_PIECES.items()})
+PIPES['pipes_metal.glb'][1]['foot_pipe'] = 'pipe_thin_40cm_metal'  # the foot below the inlet valve, 60 mm
 PIPES['cables.glb'][1]['cable_plug_covered'] = 'cable_plug_covered'
 SCALES = {**{m: s for m, (_, s) in BLUE.items()}, 'pipe_hanger': 1.45,  # fits around a flanged_* or blue_* pipe
           **{m: 1.6 for m in PIPES['cables.glb'][1]},  # 19 mm thick, like the cable pipes in the photos
@@ -352,7 +353,8 @@ def pump_small_pipes():
                    [('tap_lever', 2, 0.30, -Y)]) + [('small_holder', -0.76, dy, 0.248, *turned(x=X, y=-Z))] \
         + thin_run('tiny', [(-0.50, 7.10, 0.735), (-0.50, 7.10, 0.835), (-0.30, 7.10, 0.835), (-0.30, ROW, 0.835), (-0.30, ROW, 0.70)],
                    [('tap_lever', 1, 0.10, -Y)]) \
-        + [('tiny_plug', -0.69, ROW, 0.510)]
+        + [('tiny_plug', -0.69, ROW, 0.510)] \
+        + [('foot_pipe@0.3950', *fittings.VALVE_FOOT, 0.005, *turned(x=Z, z=X))]
 
 
 def pump_3_wall_pipes():
@@ -1007,7 +1009,7 @@ def pipes(file, wanted):
             set_length(o, LENGTHS[model])
         o.name = o.data.name = model
         chosen.append(o)
-        if model in wanted and not model.startswith((*THIN, 'cable_plug')):  # these are only used in joined shapes
+        if model in wanted and not model.startswith((*THIN, 'foot', 'cable_plug')):  # these are only used in joined shapes
             straight = 'cm' in model
             shapes = [model, f'{model}_tube'] if is_straight(model) else [model]
             visual = '\n'.join(mesh_visual(f'model://ros2_car_description/meshes/{file}', submesh=s, name='visual' if s == model else 'tube') for s in shapes)
