@@ -177,7 +177,7 @@ Check that nothing stands closer than 0.9 m to the patrol route, and that the zo
 
 With a run file behind it (`check_route.py ~/ws/data/runs/learn_light_12.yaml`) it checks the world and the shifted route of that run. The limit is then 0.8 m.
 
-The look of the whole room is in `ws/src/ros2_car_description/worlds/look.xacro` (lamps, light, materials) and at the top of `scripts/make_look.py` (colours, block size). The room size, the windows and the door are in `worlds/pump_room.yaml`; the collision boxes, the roof, the duct, the pipes and the lamps in `pump_room.sdf` do not follow them. The room is frozen, so a change also needs a new `config/room.sha256`. After a change in `make_look.py` or the yaml, make the pictures again (needs `data/candidates/`) and build:
+The look of the whole room is in `ws/src/ros2_car_description/worlds/look.xacro` (lamps, light, materials) and at the top of `scripts/make_look.py` (colours, block size). The walls and floor around pump 3 have more layers, with their own shine and bumps: `scripts/fine_look.py`. The room size, the windows and the door are in `worlds/pump_room.yaml`; the collision boxes, the roof, the duct, the pipes and the lamps in `pump_room.sdf` do not follow them. The room is frozen, so a change also needs a new `config/room.sha256`. After a change in `make_look.py` or the yaml, make the pictures again (needs `data/candidates/`) and build:
 
 ```
 docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/make_look.py

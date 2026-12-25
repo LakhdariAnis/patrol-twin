@@ -25,10 +25,16 @@
   </xacro:macro>
 
   <!-- Every piece n of wall and floor has its own colour picture with its own dirt. The shine and the bumps
-       have two versions, a and b, that take turns. -->
-  <xacro:macro name="wall_look" params="n"><xacro:textured colour="wall_${n}" name="wall_${'ab'[n % 2]}" normal="wall"/></xacro:macro>
+       have two versions, a and b, that take turns. The fine pieces have their own shine and bumps too:
+       the same numbers stand in scripts/make_look.py (FINE_WALLS, FINE_FLOORS). -->
+  <xacro:property name="fine_walls" value="${[1]}"/>
+  <xacro:property name="fine_floors" value="${[7, 8]}"/>
+  <xacro:macro name="wall_look" params="n">
+    <xacro:if value="${n in fine_walls}"><xacro:textured colour="wall_${n}" name="wall_${n}" normal="wall_${n}"/></xacro:if>
+    <xacro:unless value="${n in fine_walls}"><xacro:textured colour="wall_${n}" name="wall_${'ab'[n % 2]}" normal="wall"/></xacro:unless></xacro:macro>
   <xacro:macro name="floor_look" params="n"><xacro:property name="version" value="${'ab'[(n % 3 + n // 3) % 2]}"/>
-    <xacro:textured colour="floor_${n}" name="floor_${version}" normal="floor_${version}" shine="0.4"/></xacro:macro>
+    <xacro:if value="${n in fine_floors}"><xacro:textured colour="floor_${n}" name="floor_${n}" normal="floor_${n}" shine="0.4"/></xacro:if>
+    <xacro:unless value="${n in fine_floors}"><xacro:textured colour="floor_${n}" name="floor_${version}" normal="floor_${version}" shine="0.4"/></xacro:unless></xacro:macro>
   <xacro:macro name="skirting_look"><xacro:plain colour="0.12 0.13 0.14" rough="0.6"/></xacro:macro>
 
   <xacro:macro name="edge_look">
