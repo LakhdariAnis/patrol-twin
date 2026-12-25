@@ -185,7 +185,7 @@ docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy pyt
 
 The world file uses `look.xacro`, so `gz sim pump_room.sdf` alone does not work: start it with `sim.launch.py`.
 
-The models are already in the repository. To make them again from the downloads (needs Blender 5.3 and `data/candidates/`, which is not in the repository): `python3 scripts/get_2k_models.py`, then `blender -b --python-exit-code 1 -P scripts/prepare_models.py`. The electrical panels are built in `scripts/panels.py`; their labels are listed in `scripts/panel_labels.py`. The tanks, the platform and the bucket are built in `scripts/tanks.py`. The colours and strengths of dust, rust and oil are at the top of `scripts/dirt.py`. The four ISO signs in `textures/` are made with `rsvg-convert`, see `CREDITS.md`.
+The models are already in the repository. To make them again from the downloads (needs Blender 5.3 and `data/candidates/`, which is not in the repository): `python3 scripts/get_2k_models.py`, then `blender -b --python-exit-code 1 -P scripts/prepare_models.py`. The electrical panels are built in `scripts/panels.py`; their labels are listed in `scripts/panel_labels.py`. The tanks, the platform and the bucket are built in `scripts/tanks.py`. The colours and strengths of dust, rust and oil are at the top of `scripts/dirt.py`. The four ISO signs in `textures/` are made with `rsvg-convert`, see `CREDITS.md`. Sharper photo textures and small machine parts for the next version of the room (not used yet): `python3 scripts/get_2k_textures.py` and `python3 scripts/get_parts.py`.
 
 ## Let the robot patrol by itself
 
