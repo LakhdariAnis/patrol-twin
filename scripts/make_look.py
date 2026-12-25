@@ -84,10 +84,13 @@ WALL_SHADOWS = {'north': [(3.78, 3.82, 0.15, 3.05, 0.03, 0.5), (6.38, 6.42, 0.15
                           (3.09, 3.43, 0.98, 1.50, 0.09, 0.6), (5.59, 5.93, 0.98, 1.50, 0.09, 0.6),  # switch boxes
                           (3.25, 3.28, 1.50, 4.0, 0.03, 0.35), (5.75, 5.78, 1.50, 4.0, 0.03, 0.35),  # cable pipes, standing
                           (-2.2, 9.8, 2.03, 2.04, 0.04, 0.4), (-2.2, 9.8, 2.11, 2.12, 0.04, 0.3),  # cable pipes, lying
-                          (6.74, 6.76, 0, 4.0, 0.09, 0.4), (-2.2, 4.17, 0.56, 0.58, 0.16, 0.25), (7.05, 7.85, 0, 1.65, 0.12, 0.6)]}
+                          (6.74, 6.76, 0, 4.0, 0.09, 0.4), (-2.2, 4.17, 0.56, 0.58, 0.16, 0.25), (7.05, 7.85, 0, 1.65, 0.12, 0.6),
+                          (5.07, 5.09, 0.76, 3.6, 0.05, 0.35), (6.16, 6.18, 1.06, 2.03, 0.03, 0.35), (6.12, 6.22, 0.86, 1.07, 0.05, 0.5)]}  # water pipe, socket
 FLOOR_SHADOWS = [*((a, b, c, d, 0.10, 0.75) for a, b, c, d in [(2.1, 3.9, 6.825, 7.575), (4.6, 6.4, 6.825, 7.575)]),
                  (3.79, 3.91, 6.70, 6.82, 0.05, 0.5), (6.04, 6.16, 6.70, 6.82, 0.05, 0.5),  # feet of the switch posts
-                 (4.16, 7.2, 0.06, 0.07, 0.5), (4.3, 7.45, 0.06, 0.07, 0.5), (6.62, 7.45, 0.17, 0.10, 0.6), (6.75, 7.9, 0.06, 0.07, 0.5),  # round
+                 (4.085, 4.235, 7.125, 7.275, 0.06, 0.55), (4.445, 4.595, 7.125, 7.275, 0.06, 0.55),  # feet of the inlet pipe
+                 (4.33, 4.57, 6.765, 7.005, 0.04, 0.45),  # floor drain
+                 (4.3, 7.45, 0.06, 0.07, 0.5), (6.62, 7.45, 0.17, 0.10, 0.6), (6.75, 7.9, 0.06, 0.07, 0.5),  # round
                  (7.05, 7.85, 7.54, 8.0, 0.10, 0.75), (8.08, 9.42, 7.33, 8.0, 0.12, 0.75), (-2.2, 9.8, 7.98, 8.0, 0.12, 0.6)]
 # Single dried runs on the walls (x, z, width, length, strength) and places where paint came off (x, z, radius).
 WALL_RUNS = {'north': [(5.70, 0.98, 0.10, 0.50, 0.7), (4.62, 2.03, 0.13, 0.75, 0.6), (3.55, 2.03, 0.10, 0.55, 0.6), (6.22, 2.03, 0.12, 0.85, 0.7)]}
@@ -488,6 +491,21 @@ def tags():
         picture[166:346, 16:496] = (222, 230, 232, 255)
         cv2.putText(picture, text, (40, 302), cv2.FONT_HERSHEY_DUPLEX, 4.0, (35, 35, 35, 255), 14, cv2.LINE_AA)
         cv2.imwrite(str(PACKAGE / f'textures/tag_{name}.png'), picture)
+    # The plate on a motor, 12 x 7.5 cm, without a maker's name. The numbers fit a real motor of this size.
+    picture = np.zeros((512, 512, 4), np.uint8)
+    picture[96:416, 2:510] = (120, 122, 122, 255)
+    picture[102:410, 8:504] = (196, 200, 200, 255)
+    for y in (160, 222, 284, 346):
+        picture[y:y + 3, 22:490] = (70, 70, 70, 255)
+    picture[163:346, 255:258] = (70, 70, 70, 255)
+    cv2.putText(picture, 'MOTOR  3~  P-103', (70, 146), cv2.FONT_HERSHEY_DUPLEX, 1.25, (40, 40, 40, 255), 2, cv2.LINE_AA)
+    for k, (left, right) in enumerate((('15 kW', '400 V'), ('1470 rpm', '50 Hz'), ('28 A', 'IP 55'))):
+        for x, word in ((34, left), (270, right)):
+            cv2.putText(picture, word, (x, 206 + 62 * k), cv2.FONT_HERSHEY_DUPLEX, 1.2, (40, 40, 40, 255), 2, cv2.LINE_AA)
+    cv2.putText(picture, '118 kg   2019', (120, 394), cv2.FONT_HERSHEY_DUPLEX, 1.0, (40, 40, 40, 255), 2, cv2.LINE_AA)
+    for x, y in ((24, 118), (488, 118), (24, 394), (488, 394)):
+        cv2.circle(picture, (x, y), 9, (60, 60, 60, 255), -1, cv2.LINE_AA)
+    cv2.imwrite(str(PACKAGE / 'textures/motor_plate.png'), picture)
     # Black band with the flow direction on the dark pipes, as in data/reference/A_modern. Square and clear around the band.
     for name, tip in (('left', 60), ('right', 452)):
         picture = np.zeros((512, 512, 4), np.uint8)

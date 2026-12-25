@@ -20,11 +20,12 @@ from mathutils import Euler, Matrix, Vector
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts'))
 import dirt  # noqa: E402  (Blender does not look in this folder by itself)
+import fittings  # noqa: E402
 import panels  # noqa: E402
 import tanks  # noqa: E402
 
 SOURCE = ROOT / 'data/candidates'
-panels.FUEL = SOURCE / 'fuel'
+panels.FUEL, fittings.PARTS = SOURCE / 'fuel', SOURCE / 'parts'
 BUILT, LOOKS = {**panels.BUILT, **tanks.BUILT}, {**panels.LOOKS, **tanks.LOOKS}
 PACKAGE = ROOT / 'ws/src/ros2_car_description'
 MODELS = PACKAGE / 'models'
@@ -105,9 +106,19 @@ PIPES['cables.glb'] = ('modular_electric_cables', {m: m for m in (
 PIPES['cables.glb'][1].update({m: m for m in ('cable_lightswitch', 'cable_lightswitch_2')})
 PIPES['lamp.glb'] = ('mounted_fluorescent_lights', {'lamp': 'mounted_fluorescent_lights_a'})
 PIPES['pipes_metal.glb'][1]['pipe_hanger'] = 'pipe_support_metal'
+# Thin steel pipes at a pump: small ones 33 mm thick (1 inch), tiny ones 18 mm. Their straight pieces are named by their length in the
+# download, so that a piece of nearly the right length can be chosen.
+THIN = {'small': 0.55, 'tiny': 0.30}
+THIN_LENGTHS = (10, 20, 40, 60, 100)  # cm
+THIN_PIECES = {**{f'straight_{n}': f'pipe_thin_{n}cm' for n in THIN_LENGTHS}, 'turn': 'pipe_thin_turn_short', 'tee': 'pipe_thin_junction_t',
+               'tap_red': 'pipe_thin_valve_1', 'tap_lever': 'pipe_thin_valve_2', 'plug': 'pipe_thin_end', 'collar': 'pipe_to_thin',
+               'holder': 'pipe_thin_support', 'holder_long': 'pipe_thin_support_long'}
+PIPES['pipes_metal.glb'][1].update({f'{size}_{piece}': f'{its}_metal' for size in THIN for piece, its in THIN_PIECES.items()})
+PIPES['cables.glb'][1]['cable_plug_covered'] = 'cable_plug_covered'
 SCALES = {**{m: s for m, (_, s) in BLUE.items()}, 'pipe_hanger': 1.45,  # fits around a flanged_* or blue_* pipe
           **{m: 1.6 for m in PIPES['cables.glb'][1]},  # 19 mm thick, like the cable pipes in the photos
-          'cable_lightswitch': 1.9, 'cable_lightswitch_2': 1.9,  # the switch boxes on posts
+          **{f'{size}_{piece}': scale for size, scale in THIN.items() for piece in THIN_PIECES},
+          'cable_plug_covered': 1.6, 'cable_lightswitch': 1.9, 'cable_lightswitch_2': 1.9,  # the switch boxes on posts
           'lamp': (1.32, 3, 2.2)}  # 1.2 m long and wider, like the lamps in data/reference/A_modern
 
 # The row of 3 pumps along the north wall. Pump n stands at x = PUMPS[n], y = ROW. Places in world coordinates.
@@ -127,11 +138,15 @@ def row_outlet():
             ('blue_straight_214cm', 1.175, ROW, 2.508, 0, 90, 0), ('blue_straight_200cm', 3.6045, ROW, 2.508, 0, 90, 0)]
 
 
+CHECK_VALVE = 'blue_big_check_valve'  # made by fittings.check_valve()
+
+
 def row_big():
     """A thicker pipe behind the other one: through the west wall, along the row, down into the floor after pump 3."""
     y, z, x = 7.45, 2.15, 6.62  # x: where it turns down
     along = [('blue_big_straight_285cm', x - 0.3996 - 2.807 * (k + 0.5), y, z, 0, 90, 0) for k in range(3)]
-    return along + [('blue_big_elbow', x, y, z, 180, 0, 0), ('blue_big_valve_body', x, y, 1.484), ('blue_big_straight_125cm', x, y, 0.624)]
+    return along + [('blue_big_elbow', x, y, z, 180, 0, 0), ('blue_big_valve_body', x, y, 1.484), ('blue_big_straight_125cm@0.8800', x, y, 0.440),
+                    (CHECK_VALVE, x, y, 1.064, 0, 0, -20)]
 
 
 def row_inlet():
@@ -297,12 +312,73 @@ WALL_LINES = {
     'wall_pipe_east_white': wall_line('pvc', [(9.7, 4.4, 0), (9.7, 4.4, 2.92), (9.7, -2, 2.92)], X)}
 
 
+def thin_run(size, corners, parts=()):
+    """A thin pipe through these corners. parts: (piece, number of the straight part, metres from its start to the middle of the
+    piece, direction of its handle or its branch). Every corner and every such piece takes 0.1 m of the download on both sides."""
+    corners, leg = [Vector(c) for c in corners], 0.1 * THIN[size]
+    ways = [(b - a).normalized() for a, b in zip(corners, corners[1:])]
+    found = [(f'{size}_turn', *(corner - leg * into), *turned(z=into, x=out)) for corner, into, out in zip(corners[1:-1], ways, ways[1:])]
+    for i, way in enumerate(ways):
+        start, end = leg if i else 0, (corners[i + 1] - corners[i]).length - (leg if i < len(ways) - 1 else 0)
+        for piece, _, at, side in sorted((p for p in parts if p[1] == i), key=lambda p: p[2]):
+            middle = corners[i] + way * at
+            zero, turn = {'tee': (middle + leg * side, dict(z=-side, x=way)), 'tap_red': (middle, dict(z=way, y=-side)),
+                          'tap_lever': (middle - leg * way, dict(z=way, y=-side))}[piece]
+            found.append((f'{size}_{piece}', *zero, *turned(**turn)))
+            found += straight_thin(size, corners[i] + way * start, way, at - leg - start)
+            start = at + leg
+        found += straight_thin(size, corners[i] + way * start, way, end - start)
+    return found
+
+
+def straight_thin(size, start, way, length):
+    assert length > -1e-6, f'{size} pipe at {start}: {-length:.3f} m too short'
+    if length < 1e-3:
+        return []
+    n = math.ceil(length / (1.3 * THIN[size]))
+    nearest = min(THIN_LENGTHS, key=lambda cm: abs(math.log(cm / 100 * THIN[size] * n / length)))
+    side = Z if abs(way.z) < 0.5 else X
+    return [(f'{size}_straight_{nearest}@{length / n:.4f}', *(start + way * length * k / n), *turned(x=way, z=side)) for k in range(n)]
+
+
+def pump_small_pipes():
+    """Pipes of the two meters, the drain and the seal of a pump. x from the middle of the pump; y and z in the room."""
+    (ax, ay, az), (bx, by, bz) = fittings.METERS
+    dx, dy = fittings.DRAIN
+    return [('small_collar', ax, ROW, 0.681), *thin_run('small', [(ax, ROW, 0.69), (ax, ROW, az), (ax, ay, az)], [('tap_red', 0, 0.09, -Y)])] \
+        + thin_run('small', [(-0.575, 7.155, 0.858), (-0.575, 7.06, 0.858), (bx, 7.06, 0.858), (bx, 7.06, bz), (bx, by, bz)],
+                   [('tap_lever', 1, 0.115, -Y)]) \
+        + thin_run('small', [(-0.60, 7.08, 0.50), (-0.60, dy, 0.50), (-0.60, dy, 0.305), (dx + 0.03, dy, 0.305), (dx + 0.03, dy, 0.022)],
+                   [('tap_lever', 2, 0.30, -Y)]) + [('small_holder', -0.76, dy, 0.248, *turned(x=X, y=-Z))] \
+        + thin_run('tiny', [(-0.50, 7.10, 0.735), (-0.50, 7.10, 0.835), (-0.30, 7.10, 0.835), (-0.30, ROW, 0.835), (-0.30, ROW, 0.70)],
+                   [('tap_lever', 1, 0.10, -Y)]) \
+        + [('tiny_plug', -0.69, ROW, 0.510)]
+
+
+def pump_3_wall_pipes():
+    """Clean water for the seal of pump 3: from the pipe under the ceiling down the wall and over to the pump, with a plug at its
+    lowest point. And a tap for taking samples on the thick pipe. In room coordinates."""
+    x, y, z = 5.08, 7.89, 0.90
+    down = thin_run('small', [(x, 7.72, 3.60), (x, y, 3.60), (x, y, z - 0.055)], [('tap_red', 1, 2.28, -Y), ('tee', 1, 3.60 - z, -Y)])
+    over = thin_run('small', [(x, y - 0.055, z), (x, 7.24, z), (x, 7.24, 0.70)], [('tap_lever', 0, 0.20, Z)])
+    holders = [('small_holder_long', x, 8.0, h, *turned(x=Z, y=Y)) for h in (3.2, 2.4, 1.65, 1.08)]
+    sample = thin_run('small', [(6.62, 7.37, 0.52), (6.62, 7.17, 0.52), (6.62, 7.17, 0.40)], [('tap_red', 0, 0.085, Z)])
+    return down + [('small_plug', x, y, z - 0.055)] + over + holders + sample
+
+
+def pump_3_socket():
+    """A cable pipe from the two on the wall down to a socket with a lid, right of the switch box. Zero: as wall_cables."""
+    x = 6.17
+    return [('cable_straight_long', x, 0, 1.06), ('cable_plug_covered', x, 0, 1.07)]
+
+
 # model: (mesh file, its pieces: model, x, y, z, turn x, turn y, turn z in degrees). One shape for each material,
 # in the same file as the pieces, so no texture is loaded twice. A straight flanged piece with @ gets that length in m.
 JOINED = {'pump_row_outlet': ('pipes_blue.glb', row_outlet()), 'pump_row_inlet': ('pipes_blue.glb', row_inlet()),
           'pump_row_big_pipe': ('pipes_blue.glb', row_big()),
           'pump_row_hangers': ('pipes_metal.glb', row_hangers()), 'pump_row_posts': ('pipes_pvc.glb', row_posts()),
-          'pump_cables': ('cables.glb', pump_cables()), 'wall_cables': ('cables.glb', wall_cables()),
+          'pump_small_pipes': ('pipes_metal.glb', pump_small_pipes()), 'pump_3_wall_pipes': ('pipes_metal.glb', pump_3_wall_pipes()),
+          'pump_3_socket': ('cables.glb', pump_3_socket()), 'pump_cables': ('cables.glb', pump_cables()), 'wall_cables': ('cables.glb', wall_cables()),
           'island_pipes': ('pipes_blue.glb', island_pipes()), 'island_north': ('pipes_blue.glb', island_north()),
           'island_south': ('pipes_blue.glb', island_south()), 'island_hangers': ('pipes_metal.glb', island_hangers()),
           **{m: ('pipes_pvc.glb' if m.endswith('_white') else 'pipes_metal.glb', parts) for m, parts in WALL_LINES.items()}}
@@ -498,14 +574,7 @@ def fuel(name):
         uri = 'meshes/generator.glb'
     extra = ''
     if name == 'pump':
-        maps = ''.join(f'\n            <{tag}_map>meshes/pump_{file}.png</{tag}_map>' for tag, file in
-                       (('albedo', 'albedo'), ('normal', 'normal'), ('roughness', 'roughness'), ('metalness', 'metallic')))
-        extra = f'''
-        <material>
-          <diffuse>1 1 1 1</diffuse><specular>1 1 1 1</specular>
-          <pbr><metal>{maps}
-          </metal></pbr>
-        </material>'''
+        extra = pbr('pump')
         paint_pump(source, target / 'meshes')
     pose = f'{shift.x:.4f} {shift.y:.4f} {shift.z:.4f} 0 0 0'
     visual = mesh_visual(uri, scale, pose, extra)
@@ -567,11 +636,54 @@ def paint_pump(source, folder):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     size = 2048  # twice the download, so that the rust stays sharp
     places = places_of([panels.load_dae(source, 'pump')], size)
-    colour, rough, metal = (dirt.resized(pixels_of(bpy.data.images.load(str(source.parent.parent / f'materials/textures/pump_{kind}.png')))[..., :3], size, size)
-                            for kind in ('albedo', 'roughness', 'metallic'))
-    colour, rough, metal = dirt.pump(colour * np.array([0.92, 0.86, 0.82]), rough[..., 0] * 0.6 + 90 / 255, metal[..., 0], places, rust_photo())
-    for kind, pixels in (('albedo', colour), ('roughness', rough[::2, ::2]), ('metallic', metal[::2, ::2])):
+    colour, rough, metal, bumps = (dirt.resized(pixels_of(bpy.data.images.load(str(source.parent.parent / f'materials/textures/pump_{kind}.png')))[..., :3], size, size)
+                            for kind in ('albedo', 'roughness', 'metallic', 'normal'))
+    colour, rough, metal, height = dirt.pump(colour * np.array([0.92, 0.86, 0.82]), rough[..., 0] * 0.6 + 90 / 255, metal[..., 0], places, rust_photo())
+    for kind, pixels in (('albedo', colour), ('roughness', rough[::2, ::2]), ('metallic', metal[::2, ::2]), ('normal', dirt.with_bumps(bumps, height, places))):
         save_picture(folder / f'pump_{kind}.png', pixels)
+
+
+def pump_fittings():
+    """All parts of fittings.py as one shape with its own pictures."""
+    import numpy as np
+    name, size = 'pump_fittings', 1024
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    objects = []
+    for look, o in fittings.shapes():
+        o.data.materials.clear()
+        o.data.materials.append(bpy.data.materials.get(look) or bpy.data.materials.new(look))
+        objects.append(o)
+    o = join(objects)
+    fittings.flat_pictures(o)
+    places = places_of([o], size)
+    colour, rough, metal, much = np.zeros((size, size, 3), np.float32), *(np.zeros((size, size), np.float32) for _ in range(3))
+    for look, values in fittings.LOOKS.items():
+        here = places_of([o], size, material=look).used
+        for picture, value in zip((colour, rough, metal, much), values):
+            picture[here] = value
+    colour, rough, metal, height = dirt.fittings(colour, rough, metal, much, places, rust_photo())
+    flat = np.broadcast_to(np.array([0.5, 0.5, 1], np.float32), (size, size, 3))
+    folder = MODELS / name / 'meshes'
+    folder.mkdir(parents=True, exist_ok=True)
+    for kind, pixels in (('albedo', colour), ('roughness', rough[::2, ::2]), ('metallic', metal[::2, ::2]), ('normal', dirt.with_bumps(flat, height, places))):
+        save_picture(folder / f'{name}_{kind}.png', pixels)
+    o.data.materials.clear()  # the model file names the pictures
+    o.data.materials.append(bpy.data.materials.new(name))
+    o.name = o.data.name = name
+    export(folder / f'{name}.glb', [o])
+    write_model(name, mesh_visual(f'meshes/{name}.glb', extra=pbr(name)), *bounds(o), 'box', 'Made by scripts/fittings.py, with downloaded parts.')
+
+
+def pbr(name):
+    """The material of a model with its own pictures <name>_<kind>.png."""
+    maps = ''.join(f'\n            <{tag}_map>meshes/{name}_{file}.png</{tag}_map>' for tag, file in
+                   (('albedo', 'albedo'), ('normal', 'normal'), ('roughness', 'roughness'), ('metalness', 'metallic')))
+    return f'''
+        <material>
+          <diffuse>1 1 1 1</diffuse><specular>1 1 1 1</specular>
+          <pbr><metal>{maps}
+          </metal></pbr>
+        </material>'''
 
 
 def repaint(image, name, pixels):
@@ -830,6 +942,9 @@ def split_valve(o, wheel):
 def set_length(o, length):
     """Make a straight piece longer or shorter by moving its two ends. The tube between them stretches."""
     lo, hi = bounds(o)
+    if hi.x > 2 * hi.z:  # a thin pipe: along x, zero at its start, without flanges
+        o.data.transform(Matrix.Diagonal((length / hi.x, 1, 1, 1)))
+        return
     old, new = (hi.z - lo.z) / 2, length / 2
     for v in o.data.vertices:  # zero is in the middle; 6 cm at each end is flange
         end = math.copysign(1, v.co.z)
@@ -872,6 +987,9 @@ def pipes(file, wanted):
     load(source)
     if file == 'pipes_blue.glb':
         paint_blue()
+        round_valve = fittings.check_valve()
+        round_valve.name = CHECK_VALVE
+        round_valve.data.materials.append(bpy.data.materials[TUBE_LOOK])
     chosen = []
     originals = {piece: bpy.data.objects[piece] for piece in pieces.values()}
     for piece, o in originals.items():  # keeps the names free for the copies
@@ -889,7 +1007,7 @@ def pipes(file, wanted):
             set_length(o, LENGTHS[model])
         o.name = o.data.name = model
         chosen.append(o)
-        if model in wanted:
+        if model in wanted and not model.startswith((*THIN, 'cable_plug')):  # these are only used in joined shapes
             straight = 'cm' in model
             shapes = [model, f'{model}_tube'] if is_straight(model) else [model]
             visual = '\n'.join(mesh_visual(f'model://ros2_car_description/meshes/{file}', submesh=s, name='visual' if s == model else 'tube') for s in shapes)
@@ -905,7 +1023,7 @@ def pipes(file, wanted):
     export(PACKAGE / 'meshes' / file, chosen)
 
 
-everything = [*OBJECTS, *FUEL, *BUILT, *ASSEMBLIES, *JOINED, *(m for _, pieces in PIPES.values() for m in pieces)]
+everything = [*OBJECTS, *FUEL, 'pump_fittings', *BUILT, *ASSEMBLIES, *JOINED, *(m for _, pieces in PIPES.values() for m in pieces)]
 names = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else everything
 if unknown := set(names) - set(everything):
     sys.exit(f'Unknown: {sorted(unknown)}')
@@ -914,6 +1032,8 @@ for name in names:
         poly_haven(name)
     elif name in FUEL:
         fuel(name)
+    elif name == 'pump_fittings':
+        pump_fittings()
     elif name in ASSEMBLIES:
         assembly(name)
     elif name in BUILT:
