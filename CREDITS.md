@@ -22,7 +22,7 @@ Copied from the project ros2_car, with its credits.
 
 ## Room
 
-All in `ws/src/ros2_car_description/textures/`, made from 1k downloads. `wall_*`, `floor_*`, `base_concrete_*`, `yard_*`, `deck_color`, `edge_shade`, `dry_scuff` and `dry_dust` (computed, no source) and the sign are made by `scripts/make_look.py`.
+All in `ws/src/ros2_car_description/textures/`, made from 1k downloads; the detailed pieces (`wall_1_*`, `floor_7_*`, `floor_8_*`) from 2k downloads. `wall_*`, `floor_*`, `base_concrete_*`, `yard_*`, `deck_color`, `edge_shade`, `dry_scuff` and `dry_dust` (computed, no source) and the sign are made by `scripts/make_look.py`.
 
 | What | Source | Licence |
 |---|---|---|
@@ -31,6 +31,8 @@ All in `ws/src/ros2_car_description/textures/`, made from 1k downloads. `wall_*`
 | `painted_worn_brick_*.jpg`, the colour picture made paler | https://polyhaven.com/a/painted_worn_brick | CC0 1.0 |
 | `wall_0_color.jpg` to `wall_9_color.jpg`, `wall_a_rough.jpg`, `wall_b_rough.jpg` and `wall_normal.jpg`: the blocks of "Tiles010", repainted, with stains and marks from `white_plaster_02` and `painted_worn_brick`; the dirt is drawn by the script | https://ambientcg.com/a/Tiles010 | CC0 1.0 |
 | `floor_0_color.jpg` to `floor_8_color.jpg`, `floor_a_*.jpg` and `floor_b_*.jpg`: `concrete_floor_worn_001`, lighter and smoother, with stains from `white_plaster_02` and saw cuts; the dirt is drawn by the script | see above | CC0 1.0 |
+| `wall_1_*.jpg` (colour, bumps, shine), by `scripts/fine_look.py`: blocks of `Tiles010` and paint of `painted_plaster_wall` and `white_plaster_02`, repainted; chips of `PaintedPlaster015`; dirt shapes of `Leaking006`, `Leaking007` and `SurfaceImperfections003`, `008`, `015`; bare spots of `Concrete036` | `https://ambientcg.com/a/<name>`, for the two plasters `https://polyhaven.com/a/<name>` | CC0 1.0 |
+| `floor_7_*.jpg` and `floor_8_*.jpg` (colour, bumps, shine), by `scripts/fine_look.py`: `concrete_floor_worn_001`, lighter; grain and repaired spot of `Concrete036`; cracks of `cracked_concrete_02`; dirt shapes of `dirty_concrete` and `SurfaceImperfections003`, `008`, `015`; the wheel marks are drawn by the script | `https://polyhaven.com/a/<name>`, for `Concrete036` and `SurfaceImperfections*` `https://ambientcg.com/a/<name>` | CC0 1.0 |
 | `base_concrete_color.jpg`: `white_plaster_02`, greyer; the dirt is drawn by the script | see above | CC0 1.0 |
 | `yard_color.jpg`, `yard_normal.jpg`, `yard_rough.jpg`, the asphalt outside, brightness changed | https://polyhaven.com/a/asphalt_02 | CC0 1.0 |
 | `yard_sky.jpg`, the sky: the upper part of the 4k HDR, turned into a normal picture | https://polyhaven.com/a/abandoned_tank_farm_03 | CC0 1.0 |

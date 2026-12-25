@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Makes the pictures of walls, floor and sign and the shapes of walls and floor of the pump room.
 
-Reads data/candidates/textures and the room size, windows and door in worlds/pump_room.yaml.
+Reads data/candidates/textures, for the detailed pieces also textures_2k, and the room size, windows and door in worlds/pump_room.yaml.
 Also makes the shapes of the ceiling: corrugated steel sheet and I-beams.
 
 Usage, on the laptop:
   docker run --rm -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/make_look.py [name ...]
-Names are the functions listed at the end, for example `tank zinc`; without names it makes everything (1.5 minutes).
+Names are the functions listed at the end, for example `tank zinc`; without names it makes everything (2 minutes).
+`fine_walls` and `fine_floors` make only the detailed pieces (FINE_WALLS, FINE_FLOORS).
 The colours and sizes at the top are the look of the whole room. Build again afterwards.
 """
 import math
@@ -19,6 +20,7 @@ import numpy as np
 import yaml
 
 from dirt import BARE, DUST, EARTH, GRIME, RustPhoto, specks
+from fine_look import Canvas, fine_floor, fine_wall
 from panel_labels import CELLS, LABELS, NAMES
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -72,6 +74,28 @@ PATHS = [[(8.1, -2.0), (7.9, 1.2), (8.2, 5.6)], [(7.9, 1.2), (8.9, 1.4)], [(7.1,
 STAINS = [(4.75, 1.75, 0.34), (2.3, 1.35, 0.2), (6.35, 3.9, 0.27), (0.35, 4.3, 0.3), (-0.35, 1.9, 0.24), (5.75, -0.65, 0.3),
           (2.7, -0.75, 0.22), (8.35, 3.3, 0.26), (7.55, 6.75, 0.3), (3.4, 5.0, 0.24), (1.7, 6.0, 0.2), (0.6, -1.0, 0.27)]
 
+# Pieces with sharp dirt and their own shine and bumps (fine_look.py). The same numbers stand in worlds/look.xacro.
+FINE_WALLS = (1,)
+FINE_FLOORS = (7, 8)
+# Soft shadows where fixed things touch wall or floor. Never for loose things or anything that can go missing (config/faults.yaml):
+# their shadow would stay behind. x from, to, y or z from, to, softness in m, strength 0 to 1. Round things: x, y, radius,
+# softness, strength.
+WALL_SHADOWS = {'north': [(3.78, 3.82, 0.15, 3.05, 0.03, 0.5), (6.38, 6.42, 0.15, 3.05, 0.03, 0.5),  # rails
+                          (3.09, 3.43, 0.98, 1.50, 0.09, 0.6), (5.59, 5.93, 0.98, 1.50, 0.09, 0.6),  # switch boxes
+                          (3.25, 3.28, 1.50, 4.0, 0.03, 0.35), (5.75, 5.78, 1.50, 4.0, 0.03, 0.35),  # cable pipes, standing
+                          (-2.2, 9.8, 2.03, 2.04, 0.04, 0.4), (-2.2, 9.8, 2.11, 2.12, 0.04, 0.3),  # cable pipes, lying
+                          (6.74, 6.76, 0, 4.0, 0.09, 0.4), (-2.2, 4.17, 0.56, 0.58, 0.16, 0.25), (7.05, 7.85, 0, 1.65, 0.12, 0.6)]}
+FLOOR_SHADOWS = [*((a, b, c, d, 0.10, 0.75) for a, b, c, d in [(2.1, 3.9, 6.825, 7.575), (4.6, 6.4, 6.825, 7.575)]),
+                 (3.79, 3.91, 6.70, 6.82, 0.05, 0.5), (6.04, 6.16, 6.70, 6.82, 0.05, 0.5),  # feet of the switch posts
+                 (4.16, 7.2, 0.06, 0.07, 0.5), (4.3, 7.45, 0.06, 0.07, 0.5), (6.62, 7.45, 0.17, 0.10, 0.6), (6.75, 7.9, 0.06, 0.07, 0.5),  # round
+                 (7.05, 7.85, 7.54, 8.0, 0.10, 0.75), (8.08, 9.42, 7.33, 8.0, 0.12, 0.75), (-2.2, 9.8, 7.98, 8.0, 0.12, 0.6)]
+# Single dried runs on the walls (x, z, width, length, strength) and places where paint came off (x, z, radius).
+WALL_RUNS = {'north': [(5.70, 0.98, 0.10, 0.50, 0.7), (4.62, 2.03, 0.13, 0.75, 0.6), (3.55, 2.03, 0.10, 0.55, 0.6), (6.22, 2.03, 0.12, 0.85, 0.7)]}
+WALL_CHIPS = {'north': [(4.45, 1.02, 0.13), (6.12, 0.42, 0.10), (6.98, 0.75, 0.12), (3.55, 0.50, 0.10), (5.10, 1.62, 0.08), (4.05, 0.28, 0.10)]}
+# Cracks (which one of the photo, from, to), and one repaired place (x, y, width, length, turn).
+CRACKS = [(0, (6.42, 6.80), (7.75, 6.05)), (1, (4.58, 6.86), (3.95, 6.03)), (2, (8.6, 7.2), (9.75, 6.5))]
+MORTAR = (6.95, 6.40, 0.55, 0.34, 4)
+
 ROOM = yaml.safe_load((PACKAGE / 'worlds/pump_room.yaml').read_text())
 WEST, EAST, SOUTH, NORTH, HIGH = (ROOM['room'][k] for k in ('x_min', 'x_max', 'y_min', 'y_max', 'height'))
 # The wall pictures run on around the room, seen from inside: metres from the north-west corner to a place on a wall.
@@ -79,6 +103,9 @@ RUN_ON = {'north': lambda x: x - WEST, 'east': lambda y: EAST - WEST + NORTH - y
           'south': lambda x: 2 * (EAST - WEST) + NORTH - SOUTH - (x - WEST), 'west': lambda y: 2 * (EAST - WEST) + NORTH - SOUTH + y - SOUTH}
 WALL_PARTS = math.ceil(2 * (EAST - WEST + NORTH - SOUTH) / WALL_PATCH)  # wall pictures around the room
 FLOOR_PARTS = math.ceil((EAST - WEST) / FLOOR_PATCH), math.ceil((NORTH - SOUTH) / FLOOR_PATCH)  # floor pictures along x and y
+
+for _name, _pieces in (('fine_walls', FINE_WALLS), ('fine_floors', FINE_FLOORS)):
+    assert f'name="{_name}" value="${{{list(_pieces)}}}"' in (PACKAGE / 'worlds/look.xacro').read_text(), f'{_name} in look.xacro is another list'
 
 
 def read(name, kind, size, grey=False):
@@ -205,7 +232,8 @@ def wall_dirt():
     return [(worn * WALL_DIRT['worn'], BARE), (haze, EARTH), (runs, EARTH), (foot, GRIME)]
 
 
-def wall():
+def wall(only=None):
+    """The wall pictures; only: just these pieces."""
     across, down = WALL_BLOCKS
     small = (SIZE // across + 1, SIZE // down)
 
@@ -237,15 +265,21 @@ def wall():
     # All pieces are the same at their left and right edge, so they join without a seam. In between each has its own marks.
     edge = version(108)
     middle = np.clip(np.minimum(x, SIZE - 1 - x) / SIZE * WALL_PATCH / 0.8 - 0.25, 0, 1)
-    for k in range(WALL_PARTS):
+    for k in only or range(WALL_PARTS):
         shade, dirt, marks = [a * (1 - middle) + b * middle for a, b in zip(edge, version(110 + k))]
         clean = joints * ((1 + shade) * (1 + 0.2 * dirt + 0.16 * marks))[:, :, None] * paint
         # Dirt stays longest in the joints and scratches.
         hold = np.clip(1 + 1.5 * (1 - joints.mean(axis=2)) - 0.8 * marks, 0.6, 1.8)
         part = [(cv2.resize(m[:, k * SIZE // 2:(k + 1) * SIZE // 2], (SIZE, SIZE)) * hold, c) for m, c in layers]
-        write(f'wall_{k}_color.jpg', cover(clean, part))
-        if k < 2:
-            write(f"wall_{'ab'[k]}_rough.jpg", 150 + 60 * dirt - 40 * marks)
+        simple, rough = cover(clean, part), 150 + 60 * dirt - 40 * marks
+        if k in FINE_WALLS:
+            write_fine(f'wall_{k}', fine_wall_piece(k, paint, layers, simple, rough))
+        else:
+            write(f'wall_{k}_color.jpg', simple)
+        if k < 2 and not only:
+            write(f"wall_{'ab'[k]}_rough.jpg", rough)
+    if only:
+        return
     plaster = np.tile(read('white_plaster_02', 'normal', (SIZE // 4, SIZE // 4)), (4, 4, 1))
     flat = np.full_like(plaster, 127.5)
     flat[:, :, 0] = 255
@@ -253,9 +287,61 @@ def wall():
     write('wall_normal.jpg', add_normals(bumps, plaster, 0.35))
 
 
+def write_fine(name, surface):
+    for kind, picture in zip(('color', 'normal', 'rough'), surface.pictures()):
+        write(f'{name}_{kind}.jpg', picture)
+
+
+def fine_wall_piece(k, paint, layers, simple, rough):
+    """Wall piece k with sharp dirt. simple, rough: the old look, still on the pieces next to it, so the edges go over into it."""
+    left = k * WALL_PATCH
+    assert left + WALL_PATCH <= EAST - WEST, 'only pieces that lie whole on the north wall are listed until step 304'
+    n, scale = SIZE // 2, SIZE / WALL_PATCH
+    canvas = Canvas(WEST + left, WALL_PATCH, scale, (SIZE, SIZE), 302 + k)
+    _, haze, runs, foot = [cv2.resize(m[:, k * n:(k + 1) * n], (SIZE, SIZE), interpolation=cv2.INTER_LINEAR) for m, _ in layers]
+    foot = foot / WALL_DIRT['foot']
+    dirt = {'haze': haze / WALL_DIRT['haze'], 'runs': runs / WALL_DIRT['run'], 'foot': foot, 'foot_wide': foot[int(SIZE - 0.2 * scale)][None]}
+    block = WALL_PATCH / (4 * WALL_BLOCKS[0]), WALL_PATCH / (6 * WALL_BLOCKS[1])
+    surface = fine_wall(canvas, dirt, paint, SKIRTING[0], block, WALL_SHADOWS['north'], WALL_RUNS['north'], WALL_CHIPS['north'])
+    near = np.full((SIZE, SIZE), 9, np.float32)
+    for other, away in ((k - 1, canvas.x - canvas.x[0, 0]), (k + 1, canvas.x[0, -1] - canvas.x)):
+        if other not in FINE_WALLS:
+            near = np.minimum(near, away)
+    surface.fade(np.clip(1.1 - near / 0.45, 0, 1), simple, rough / 255, np.zeros_like(surface.slopes))
+    return surface
+
+
 def slab_turns(i, j):
-    """Quarter turns to the left of the picture of floor slab i (along x), j (along y)."""
-    return (i + 2 * j) % 4
+    """Quarter turns to the left of the picture of floor slab i (along x), j (along y). Fine slabs have north at the top."""
+    return 0 if i + FLOOR_PARTS[0] * j in FINE_FLOORS else (i + 2 * j) % 4
+
+
+def slab_place(i, j):
+    """x0, x1, y0, y1 of a floor slab."""
+    x, y = WEST + i * FLOOR_PATCH, SOUTH + j * FLOOR_PATCH
+    return x, min(x + FLOOR_PATCH, EAST), y, min(y + FLOOR_PATCH, NORTH)
+
+
+def wheels(x):
+    """y of the way of a cart along the pumps: faint marks of its two wheels."""
+    return 6.33 + 0.10 * np.sin(0.9 * x) + 0.05 * np.sin(2.3 * x + 1)
+
+
+def fine_floor_piece(k, layers):
+    """Floor slab k with sharp dirt. Its picture covers the slab and nothing more."""
+    i, j = k % FLOOR_PARTS[0], k // FLOOR_PARTS[0]
+    x0, x1, y0, y1 = place = slab_place(i, j)
+    scale = SIZE / FLOOR_PATCH
+    size = round((x1 - x0) * scale), round((y1 - y0) * scale)
+    canvas = Canvas(x0, y1, scale, size[::-1], 330 + k)
+    half = scale / 2
+    row, column = round(layers[0][0].shape[0] - (y1 - SOUTH) * half), round((x0 - WEST) * half)
+    names = 'path', 'dust', 'patch', 'stains', 'edge'
+    parts = [cv2.resize(m[row:row + size[1] // 2, column:column + size[0] // 2], size) for m, _ in layers]
+    dirt = {name: part / FLOOR_DIRT[name.rstrip('s')] for name, part in zip(names, parts)}
+    here = [c for c in CRACKS if any(x0 <= x <= x1 and y0 <= y <= y1 for x, y in c[1:])]
+    mortar = MORTAR if x0 <= MORTAR[0] <= x1 and y0 <= MORTAR[1] <= y1 else None
+    return fine_floor(canvas, dirt, FLOOR, place, FLOOR_SHADOWS, here, mortar, wheels if j == FLOOR_PARTS[1] - 1 else None)
 
 
 def floor_dirt():
@@ -302,7 +388,8 @@ def floor_dirt():
     return [(path, GRIME), (dust, DUST), (patch, EARTH), (stains * FLOOR_DIRT['stain'], EARTH), (edge, GRIME)]
 
 
-def floor():
+def floor(only=None):
+    """The floor pictures; only: just these slabs, which must be fine ones."""
     def twice(kind, seed, grey=False):
         part = read('concrete_floor_worn_001', kind, (SIZE // 2, SIZE // 2), grey)
         return unrepeat(np.tile(part, (2, 2) if grey else (2, 2, 1)), seed, kind == 'normal')
@@ -312,6 +399,10 @@ def floor():
     stains = read('white_plaster_02', 'color', (SIZE, SIZE), grey=True)[::-1]
     stains = blur(stains, 6) / stains.mean() - 1
     layers = floor_dirt()
+    for k in FINE_FLOORS:
+        write_fine(f'floor_{k}', fine_floor_piece(k, layers))
+    if only:
+        return
     for name, seed, dirt in (('a', 208, stains), ('b', 209, np.roll(stains.T, SIZE // 3, 0))):
         colour = twice('color', seed)
         colour = 0.1 * colour + 0.9 * colour.mean(axis=2, keepdims=True)  # less yellow and green
@@ -320,7 +411,7 @@ def floor():
         hold = np.clip(1 + 1.5 * (1 - colour.mean(axis=2) / FLOOR), 0.5, 1.6)  # dirt stays in what is already dark
         for k in range(FLOOR_PARTS[0] * FLOOR_PARTS[1]):
             i, j = k % FLOOR_PARTS[0], k // FLOOR_PARTS[0]
-            if 'ab'[(i + j) % 2] == name:  # every slab has its own dirt, turned like its picture
+            if 'ab'[(i + j) % 2] == name and k not in FINE_FLOORS:  # every slab has its own dirt, turned like its picture
                 n, up = SIZE // 2, FLOOR_PARTS[1] - 1 - j
                 part = [(cv2.resize(np.rot90(m[up * n:(up + 1) * n, i * n:(i + 1) * n], slab_turns(i, j)), (SIZE, SIZE)) * hold, c) for m, c in layers]
                 write(f'floor_{k}_color.jpg', cover(colour, part))
@@ -803,11 +894,21 @@ def room_shapes():
         for j in range(FLOOR_PARTS[1]):
             a, b = min(p, wide - i * p), min(p, deep - j * p)
             uv = [(0, 0), (a / p, 0), (a / p, b / p), (0, b / p)]
+            if i + FLOOR_PARTS[0] * j in FINE_FLOORS:
+                uv = [(0, 0), (1, 0), (1, 1), (0, 1)]  # its picture is as large as the slab
             for _ in range(slab_turns(i, j)):
                 uv = [(1 - v, u) for u, v in uv]
             x, y = west + i * p, south + j * p
             k = i + FLOOR_PARTS[0] * j
             shape(f'room_floor_{k}.obj', [([(x, y, 0), (x + a, y, 0), (x + a, y + b, 0), (x, y + b, 0)], uv)], f'Floor slab, picture {k}.')
+
+
+def fine_walls():
+    wall(FINE_WALLS)
+
+
+def fine_floors():
+    floor(FINE_FLOORS)
 
 
 def blocks():
@@ -821,5 +922,6 @@ def blocks():
 if __name__ == '__main__':
     everything = {f.__name__: f for f in (wall, floor, base, yard, sky, deck, sign, tags, tank, small_parts, strut, zinc, dry_marks, panel_labels,
                                           panel_paints, screen_plant, edge, room_shapes, blocks)}
+    some = {f.__name__: f for f in (fine_walls, fine_floors)}  # parts of wall and floor
     for name in sys.argv[1:] or everything:
-        everything[name]()
+        (everything | some)[name]()
