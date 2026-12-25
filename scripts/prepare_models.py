@@ -674,6 +674,29 @@ def pump_fittings():
     o.name = o.data.name = name
     export(folder / f'{name}.glb', [o])
     write_model(name, mesh_visual(f'meshes/{name}.glb', extra=pbr(name)), *bounds(o), 'box', 'Made by scripts/fittings.py, with downloaded parts.')
+    floor_grid(o)
+
+
+def floor_grid(fittings_shape):
+    """The drain of pump_fittings alone, zero in its middle, for other places in the floor. It uses the same pictures."""
+    import bmesh
+    name, (x, y) = 'floor_grid', fittings.DRAIN
+    reach = fittings.DRAIN_WIDE / 2 + 0.01
+    mesh = bmesh.new()
+    mesh.from_mesh(fittings_shape.data)
+    away = [v for v in mesh.verts if max(abs(v.co.x - x), abs(v.co.y - y)) > reach or v.co.z > 0.02]
+    bmesh.ops.delete(mesh, geom=away, context='VERTS')
+    bmesh.ops.translate(mesh, verts=mesh.verts, vec=(-x, -y, 0))
+    o = bpy.data.objects.new(name, bpy.data.meshes.new(name))
+    mesh.to_mesh(o.data)
+    mesh.free()
+    bpy.context.collection.objects.link(o)
+    o.data.materials.append(bpy.data.materials.new(name))
+    folder = MODELS / name / 'meshes'
+    folder.mkdir(parents=True, exist_ok=True)
+    export(folder / f'{name}.glb', [o])
+    look = pbr('pump_fittings').replace('meshes/', 'model://ros2_car_description/models/pump_fittings/meshes/')
+    write_model(name, mesh_visual(f'meshes/{name}.glb', extra=look), *bounds(o), 'box', 'The drain of pump_fittings, made by scripts/fittings.py from a downloaded part.')
 
 
 def pbr(name):

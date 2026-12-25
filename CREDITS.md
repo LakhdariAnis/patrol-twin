@@ -22,17 +22,15 @@ Copied from the project ros2_car, with its credits.
 
 ## Room
 
-All in `ws/src/ros2_car_description/textures/`, made from 1k downloads; the detailed pieces (`wall_1_*`, `floor_7_*`, `floor_8_*`) from 2k downloads. `wall_*`, `floor_*`, `base_concrete_*`, `yard_*`, `deck_color`, `edge_shade`, `dry_scuff` and `dry_dust` (computed, no source) and the sign are made by `scripts/make_look.py`.
+All in `ws/src/ros2_car_description/textures/`, made from 1k downloads, the walls (`wall_*`) and the floor (`floor_*`) from 2k downloads. `wall_*`, `floor_*`, `base_concrete_*`, `yard_*`, `deck_color`, `edge_shade`, `dry_scuff` and `dry_dust` (computed, no source) and the sign are made by `scripts/make_look.py`.
 
 | What | Source | Licence |
 |---|---|---|
 | `concrete_floor_worn_001_*.jpg` | https://polyhaven.com/a/concrete_floor_worn_001 | CC0 1.0 |
 | `white_plaster_02_*.jpg` | https://polyhaven.com/a/white_plaster_02 | CC0 1.0 |
 | `painted_worn_brick_*.jpg`, the colour picture made paler | https://polyhaven.com/a/painted_worn_brick | CC0 1.0 |
-| `wall_0_color.jpg` to `wall_9_color.jpg`, `wall_a_rough.jpg`, `wall_b_rough.jpg` and `wall_normal.jpg`: the blocks of "Tiles010", repainted, with stains and marks from `white_plaster_02` and `painted_worn_brick`; the dirt is drawn by the script | https://ambientcg.com/a/Tiles010 | CC0 1.0 |
-| `floor_0_color.jpg` to `floor_8_color.jpg`, `floor_a_*.jpg` and `floor_b_*.jpg`: `concrete_floor_worn_001`, lighter and smoother, with stains from `white_plaster_02` and saw cuts; the dirt is drawn by the script | see above | CC0 1.0 |
-| `wall_1_*.jpg` (colour, bumps, shine), by `scripts/fine_look.py`: blocks of `Tiles010` and paint of `painted_plaster_wall` and `white_plaster_02`, repainted; chips of `PaintedPlaster015`; dirt shapes of `Leaking006`, `Leaking007` and `SurfaceImperfections003`, `008`, `015`; bare spots of `Concrete036` | `https://ambientcg.com/a/<name>`, for the two plasters `https://polyhaven.com/a/<name>` | CC0 1.0 |
-| `floor_7_*.jpg` and `floor_8_*.jpg` (colour, bumps, shine), by `scripts/fine_look.py`: `concrete_floor_worn_001`, lighter; grain and repaired spot of `Concrete036`; cracks of `cracked_concrete_02`; dirt shapes of `dirty_concrete` and `SurfaceImperfections003`, `008`, `015`; the wheel marks are drawn by the script | `https://polyhaven.com/a/<name>`, for `Concrete036` and `SurfaceImperfections*` `https://ambientcg.com/a/<name>` | CC0 1.0 |
+| `wall_0_*.jpg` to `wall_9_*.jpg` (colour, bumps, shine), by `scripts/fine_look.py`: blocks of `Tiles010` and paint of `painted_plaster_wall` and `white_plaster_02`, repainted; chips of `PaintedPlaster015`; dirt shapes of `Leaking001`, `006` to `009` and `SurfaceImperfections003`, `008`, `015`; bare spots of `Concrete036` | `https://ambientcg.com/a/<name>`, for the two plasters `https://polyhaven.com/a/<name>` | CC0 1.0 |
+| `floor_0_*.jpg` to `floor_8_*.jpg` (colour, bumps, shine), by `scripts/fine_look.py`: `concrete_floor_worn_001`, lighter; grain and repaired spot of `Concrete036`; cracks of `cracked_concrete_02`; dirt shapes of `dirty_concrete` and `SurfaceImperfections003`, `008`, `015`; the wheel marks are drawn by the script | `https://polyhaven.com/a/<name>`, for `Concrete036` and `SurfaceImperfections*` `https://ambientcg.com/a/<name>` | CC0 1.0 |
 | `base_concrete_color.jpg`: `white_plaster_02`, greyer; the dirt is drawn by the script | see above | CC0 1.0 |
 | `yard_color.jpg`, `yard_normal.jpg`, `yard_rough.jpg`, the asphalt outside, brightness changed | https://polyhaven.com/a/asphalt_02 | CC0 1.0 |
 | `yard_sky.jpg`, the sky: the upper part of the 4k HDR, turned into a normal picture | https://polyhaven.com/a/abandoned_tank_farm_03 | CC0 1.0 |
@@ -69,7 +67,7 @@ In `ws/src/ros2_car_description/models/`, made by `scripts/prepare_models.py`: m
 | `pump_small_pipes`, `pump_3_wall_pipes`: thin pipes, taps and holders, 0.55 and 0.30 of their size, put together | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
 | `pump_3_socket`: cable pipe and socket, put together | https://polyhaven.com/a/modular_electric_cables | CC0 1.0 |
 | `pump_fittings`, the two meters: "Manometer" by 3DDomino, with far fewer triangles, without its glass, one needle turned, new colours | https://sketchfab.com/3d-models/manometer-2d8da64ae6734d0ca08eba1a011a03f3 | CC BY 4.0 |
-| `pump_fittings`, the floor drain: "Metal Grate" by RBG_illustrations, made small and flat, new colours, in a frame of ours | https://sketchfab.com/3d-models/metal-grate-447bd0a790f8453cb4c4e50c02ab7618 | CC BY 4.0 |
+| `pump_fittings` and `floor_grid`, the floor drains: "Metal Grate" by RBG_illustrations, made small and flat, new colours, in a frame of ours | https://sketchfab.com/3d-models/metal-grate-447bd0a790f8453cb4c4e50c02ab7618 | CC BY 4.0 |
 | `pump_fittings`, the end of the motor cable: "Cable gland PG9" by 3dltru, black | https://sketchfab.com/3d-models/cable-gland-pg9-6f4910bbd51e4d5ba71512cd72e7440c | CC BY 4.0 |
 | `pump_fittings`, the rest: plates, nuts, pipe foot, motor cable, earth wire: plain shapes made by `scripts/fittings.py`; the pictures of all its parts are painted by `scripts/dirt.py` | - | - |
 | `island_pipes`, `island_north`, `island_south`, pieces of `blue_*` put together | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 1.0 |

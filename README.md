@@ -8,7 +8,7 @@ What works today:
 
 - The robot patrols the finished pump room (12 x 10 m) by itself: Nav2 drives it along a fixed route, and it finds its place on a map with its lidar. Camera, depth camera, lidar and IMU are simulated, and one command records a whole patrol.
 - North: 3 pumps with their pipes and valves. Middle: a pipe island with a generator. West: two water tanks, a platform, a compressor and barrels. South: a rack, tools and power boxes. East: electrical panels, a desk with a screen, a console and a glossy cabinet.
-- Walls, floor and concrete bases have painted dirt: dust, dried runs, worn paint, old stains. It never repeats.
+- Walls, floor and concrete bases have painted dirt: dust, dried runs, worn paint, old stains. No stain, crack or run is there twice; the fine grain comes from the same photos, each time another part.
 - The machines look used: rust at flanges, bolts and low edges, dust on top sides, oil below the pumps' shafts, runs on the tanks. Copies of a part share their marks, so those are soft.
 - Two quality modes: a fast one for checks and a sharp one for recordings.
 
@@ -177,7 +177,7 @@ Check that nothing stands closer than 0.9 m to the patrol route, and that the zo
 
 With a run file behind it (`check_route.py ~/ws/data/runs/learn_light_12.yaml`) it checks the world and the shifted route of that run. The limit is then 0.8 m.
 
-The look of the whole room is in `ws/src/ros2_car_description/worlds/look.xacro` (lamps, light, materials) and at the top of `scripts/make_look.py` (colours, block size). The walls and floor around pump 3 have more layers, with their own shine and bumps: `scripts/fine_look.py`. The room size, the windows and the door are in `worlds/pump_room.yaml`; the collision boxes, the roof, the duct, the pipes and the lamps in `pump_room.sdf` do not follow them. The room is frozen, so a change also needs a new `config/room.sha256`. After a change in `make_look.py` or the yaml, make the pictures again (needs `data/candidates/`) and build:
+The look of the whole room is in `ws/src/ros2_car_description/worlds/look.xacro` (lamps, light, materials) and at the top of `scripts/make_look.py` (colours, block size). All walls and the whole floor have many layers of dirt with their own shine and bumps: `scripts/fine_look.py`. `make_look.py wall_3 floor_7` makes only these two pieces again. The room size, the windows and the door are in `worlds/pump_room.yaml`; the collision boxes, the roof, the duct, the pipes and the lamps in `pump_room.sdf` do not follow them. The room is frozen, so a change also needs a new `config/room.sha256`. After a change in `make_look.py` or the yaml, make the pictures again (needs `data/candidates/`) and build:
 
 ```
 docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy python3 scripts/make_look.py

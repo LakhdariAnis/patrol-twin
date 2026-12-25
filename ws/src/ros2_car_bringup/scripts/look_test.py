@@ -96,7 +96,7 @@ def shots(world, folder, *spots):
     def seconds(m):
         return m.header.stamp.sec + m.header.stamp.nanosec * 1e-9
 
-    def wait_there(x, y, half, limit=60):
+    def wait_there(x, y, half, limit=200):
         """Until colour and depth of one moment come, 0.1 s after Gazebo says that the robot is there. False when not."""
         since, end = None, time.monotonic() + limit
         while time.monotonic() < end:
@@ -110,7 +110,7 @@ def shots(world, folder, *spots):
                     return True
         return False
 
-    if not wait(2):
+    if not wait(2, limit=300):  # a busy laptop starts slowly
         print('FAIL  no pictures from the robot')
         return 1
     wanted = {name: [float(v) for v in place.split(',')] for name, place in (s.split(':') for s in spots)} or SPOTS
