@@ -15,6 +15,7 @@ OIL = (38, 33, 28)          # old oil with dust in it, below the seals of the pu
 # How much of the paint they cover at most, 0 to 1. One picture is on many copies, so these stay soft.
 PUMP_DIRT = {'dust': 0.50, 'grime': 0.55, 'rust': 0.80, 'oil': 0.80}
 PIPE_DIRT = {'dust': 0.62, 'rust': 0.88, 'run': 0.60}
+RUST_HIGH, PAINT_THICK = 0.0016, 0.0009  # m, for the bump pictures: the roughness of rust, and the step where paint ends
 GENERATOR_DIRT = {'dust': 0.50, 'grime': 0.50, 'rust': 0.70, 'mark': 0.90}
 
 
@@ -129,7 +130,7 @@ class Places:
 
 
 def pump(colour, rough, metal, places, photo):
-    """The pump's three pictures with worn paint, dust, rust and oil. Zero: middle of the floor side; the pipe ends are at
+    """The pump's three pictures with worn paint, dust, rust and oil, and how high the rust stands (m). Zero: middle of the floor side; the pipe ends are at
     the top (y 0.575) and at y 0.745, the shaft leaves the pump at y 0.2, the motor is at y below 0."""
     spot, up = places.spot, np.clip(places.normal[..., 2], 0, 1)
     y, z = spot[..., 1], spot[..., 2]
@@ -159,7 +160,42 @@ def pump(colour, rough, metal, places, photo):
                             (halo, EARTH), (PUMP_DIRT['rust'] * rust, rusty), (PUMP_DIRT['oil'] * oil, OIL)])
     dull = np.clip(np.maximum.reduce([dust, rust, 0.7 * grime]), 0, 1)
     rough = np.clip(rough + (0.92 - rough) * dull, 0, 1)
-    return colour, rough * (1 - 0.3 * np.clip(oil, 0, 1)), metal * (1 - np.clip(np.maximum(dull, 0.8 * chips), 0, 1))
+    return colour, rough * (1 - 0.3 * np.clip(oil, 0, 1)), metal * (1 - np.clip(np.maximum(dull, 0.8 * chips), 0, 1)), rust_height(rust, rusty)
+
+
+def rust_height(rust, rusty):
+    """How high the surface stands in m: paint is gone where rust is, and the rust itself is rough like its photo."""
+    light = rusty.mean(axis=2)
+    return rust * (RUST_HIGH * np.clip(light / light.mean() - 1, -1, 1.5) - PAINT_THICK)
+
+
+def with_bumps(bumps, height, places):
+    """The bump picture (0 to 1, OpenGL kind) with this height (m) added. Row 0 is the bottom, as in Places."""
+    step = np.linalg.norm(np.roll(places.spot, -1, 1) - places.spot, axis=2)
+    step = np.median(step[places.used & np.roll(places.used, -1, 1)])  # m from one pixel to the next
+    slopes = []
+    for axis in (1, 0):
+        inside = places.used & np.roll(places.used, 1, axis) & np.roll(places.used, -1, axis)
+        slopes.append((np.roll(height, -1, axis) - np.roll(height, 1, axis)) / (2 * step) * inside)
+    way = bumps * 2 - 1
+    way = np.dstack([way[..., 0] - slopes[0] * way[..., 2], way[..., 1] - slopes[1] * way[..., 2], way[..., 2]])
+    return way / np.maximum(np.linalg.norm(way, axis=2, keepdims=True), 1e-6) / 2 + 0.5
+
+
+def fittings(colour, rough, metal, much, places, photo):
+    """Small steel parts: grime in corners, dust on top, rust at edges and low down. much: how dirty each place may get, 0 to 1.
+    Returns colour, roughness, metalness and height (m)."""
+    spot, up = places.spot, np.clip(places.normal[..., 2], 0, 1)
+    soft, wide = noise(spot, 0.02, 61), noise(spot, 0.08, 62)
+    tight = places.tight(reach=0.02)
+    grow, rusty = photo.on(places)
+    rust = much * specks(np.clip(0.60 * tight + 0.35 * np.exp(-spot[..., 2] / 0.02) - 0.05 + 0.13 * soft + 0.10 * wide, 0, 0.7), grow)
+    colour = colour * (1 + much * np.clip(0.30 * (grow - 0.5) + 0.07 * soft + 0.06 * wide, -0.3, 0.3))[..., None]  # old steel is never even
+    grime = much * np.clip(1.1 * tight - 0.1 + 0.15 * soft, 0, 1)
+    dust = much * up ** 1.5 * np.clip(0.7 + 0.3 * wide + 0.5 * (grow - 0.5), 0.05, 1.1)
+    colour = cover(colour, [(PUMP_DIRT['dust'] * dust, DUST), (PUMP_DIRT['grime'] * grime, GRIME), (PUMP_DIRT['rust'] * rust, rusty)])
+    dull = np.clip(np.maximum.reduce([dust, rust, 0.7 * grime]), 0, 1)
+    return colour, rough + (0.92 - rough) * dull, metal * (1 - dull), rust_height(rust, rusty)
 
 
 def generator(colour, rough, places, photo):

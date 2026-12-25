@@ -37,7 +37,7 @@ All in `ws/src/ros2_car_description/textures/`, made from 1k downloads; the deta
 | `yard_color.jpg`, `yard_normal.jpg`, `yard_rough.jpg`, the asphalt outside, brightness changed | https://polyhaven.com/a/asphalt_02 | CC0 1.0 |
 | `yard_sky.jpg`, the sky: the upper part of the 4k HDR, turned into a normal picture | https://polyhaven.com/a/abandoned_tank_farm_03 | CC0 1.0 |
 | `deck_color.jpg`, the steel sheet of the ceiling: stains of `white_plaster_02` in light grey | see above | CC0 1.0 |
-| `tag_*.png`, `label_flow_*.png`, `zinc_color.jpg`, `strut_color.png`, `strut_clean_color.png`: drawn by `scripts/make_look.py`, with rust from the two photos below | - | - |
+| `tag_*.png`, `motor_plate.png`, `label_flow_*.png`, `zinc_color.jpg`, `strut_color.png`, `strut_clean_color.png`: drawn by `scripts/make_look.py`, with rust from the two photos below | - | - |
 | `dark_plastic.jpg` and `yellow_paint.jpg`: drawn by `scripts/make_look.py`, with scratches of `painted_worn_brick`; `tank_plastic.jpg` also has fine marks of `concrete_floor_worn_001` | see above | CC0 1.0 |
 | Rust on the pumps, blue pipes, generator, steel posts and yellow paint (used by `scripts/dirt.py`): its shapes from `rusty_metal_02` | https://polyhaven.com/a/rusty_metal_02 | CC0 1.0 |
 | Its colour from `rust_coarse_01` | https://polyhaven.com/a/rust_coarse_01 | CC0 1.0 |
@@ -59,12 +59,19 @@ In `ws/src/ros2_car_description/models/`, made by `scripts/prepare_models.py`: m
 
 | Model | Source | Licence |
 |---|---|---|
-| `pump` | "Pump" by Ian Chen, Open Robotics, its colours made darker and duller, with dust, rust and oil painted by `scripts/dirt.py`: https://app.gazebosim.org/OpenRobotics/fuel/models/Pump | CC BY 4.0 |
+| `pump` | "Pump" by Ian Chen, Open Robotics, its colours made darker and duller, with dust, rust (also in its bump picture) and oil painted by `scripts/dirt.py`: https://app.gazebosim.org/OpenRobotics/fuel/models/Pump | CC BY 4.0 |
 | `generator` | "Generator" by Cole Biesemeyer, Open Robotics, made smaller (0.24 of its size), painted blue, with dust and rust painted by `scripts/dirt.py`: https://app.gazebosim.org/OpenRobotics/fuel/models/Generator | CC BY 4.0 |
 | `valve` | "Valve", Open Robotics, made half as big: https://app.gazebosim.org/OpenRobotics/fuel/models/Valve | CC0 1.0 |
 | `console` | "Control Console" by Nate Koenig and Cole Biesemeyer, Open Robotics, made smaller (0.75 of its size): https://app.gazebosim.org/OpenRobotics/fuel/models/Control%20Console | CC0 1.0 |
 | `pipe_metal_*` and `pipe_pvc_*`, single pieces (`meshes/pipes_metal.glb`, `meshes/pipes_pvc.glb`) | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
 | `pump_row_outlet`, `pump_row_inlet`, `pump_row_big_pipe`, pieces of `blue_*` put together | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 1.0 |
+| `pump_row_big_pipe` also has the round valve with a bolted lid: "DIN-EN Flanged Swing Type Check Valve" by Freek de With (3DCADengineer), made 1.6 times as big, bolts added to its flanges, painted blue with the rust of our pipes: https://sketchfab.com/3d-models/din-en-flanged-swing-type-check-valve-4838b7ede2df4d879a56fe769b5ff3e3 | see left | CC BY 4.0 |
+| `pump_small_pipes`, `pump_3_wall_pipes`: thin pipes, taps and holders, 0.55 and 0.30 of their size, put together | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
+| `pump_3_socket`: cable pipe and socket, put together | https://polyhaven.com/a/modular_electric_cables | CC0 1.0 |
+| `pump_fittings`, the two meters: "Manometer" by 3DDomino, with far fewer triangles, without its glass, one needle turned, new colours | https://sketchfab.com/3d-models/manometer-2d8da64ae6734d0ca08eba1a011a03f3 | CC BY 4.0 |
+| `pump_fittings`, the floor drain: "Metal Grate" by RBG_illustrations, made small and flat, new colours, in a frame of ours | https://sketchfab.com/3d-models/metal-grate-447bd0a790f8453cb4c4e50c02ab7618 | CC BY 4.0 |
+| `pump_fittings`, the end of the motor cable: "Cable gland PG9" by 3dltru, black | https://sketchfab.com/3d-models/cable-gland-pg9-6f4910bbd51e4d5ba71512cd72e7440c | CC BY 4.0 |
+| `pump_fittings`, the rest: plates, nuts, pipe foot, motor cable, earth wire: plain shapes made by `scripts/fittings.py`; the pictures of all its parts are painted by `scripts/dirt.py` | - | - |
 | `island_pipes`, `island_north`, `island_south`, pieces of `blue_*` put together | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 1.0 |
 | `island_hangers` and `wall_pipe_*`, pieces put together | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
 | `pump_row_hangers` and `pump_row_posts`, pieces put together | https://polyhaven.com/a/modular_pipes | CC0 1.0 |

@@ -234,12 +234,14 @@
         <link name="link">
           <collision name="collision"><pose>0 0 0.125 0 0 0</pose><geometry><box><size>1.8 0.75 0.25</size></box></geometry></collision>
           <visual name="visual"><geometry><mesh><uri>${files}/meshes/pump_base_${n}.obj</uri></mesh></geometry><xacro:concrete_look/></visual>
-          <xacro:anchor n="1" x="-0.6" y="-0.255"/>
-          <xacro:anchor n="2" x="-0.6" y="0.255"/>
-          <xacro:anchor n="3" x="0" y="-0.255"/>
-          <xacro:anchor n="4" x="0" y="0.255"/>
-          <xacro:anchor n="5" x="0.6" y="-0.255"/>
-          <xacro:anchor n="6" x="0.6" y="0.255"/>
+          <xacro:unless value="${str(n) == '3'}"><!-- pump 3 has better ones, in pump_fittings -->
+            <xacro:anchor n="1" x="-0.6" y="-0.255"/>
+            <xacro:anchor n="2" x="-0.6" y="0.255"/>
+            <xacro:anchor n="3" x="0" y="-0.255"/>
+            <xacro:anchor n="4" x="0" y="0.255"/>
+            <xacro:anchor n="5" x="0.6" y="-0.255"/>
+            <xacro:anchor n="6" x="0.6" y="0.255"/>
+          </xacro:unless>
         </link>
       </model>
       <xacro:put model="pump" name="pump_${n}" x="${x}" y="${y}" z="0.25" yaw="90"/>
@@ -307,6 +309,14 @@
     <xacro:picture name="pump_1_tag" file="tag_pump_1.png" size="0.3" x="-0.1" y="6.822" z="0.125" roll="90"/>
     <xacro:picture name="pump_2_tag" file="tag_pump_2.png" size="0.3" x="3.45" y="6.822" z="0.125" roll="90"/>
     <xacro:picture name="pump_3_tag" file="tag_pump_3.png" size="0.3" x="5.3" y="6.822" z="0.125" roll="90"/>
+    <!-- The small parts of pump 3: meters, drain, motor cable, feet and thin pipes. They never go missing, so they are joined
+         into few shapes, and none touches the two parts of pump 3 that can (pump_3_short_pipe, pump_3_fan_cover).
+         Their places: scripts/fittings.py and scripts/prepare_models.py. -->
+    <xacro:put model="pump_fittings" name="pump_3_fittings" x="5.5" y="0" z="0"/>
+    <xacro:put model="pump_small_pipes" name="pump_3_small_pipes" x="5.5" y="0" z="0"/>
+    <xacro:put model="pump_3_wall_pipes" name="pump_3_wall_pipes" x="0" y="0" z="0"/>
+    <xacro:put model="pump_3_socket" name="pump_3_socket" x="0" y="7.995" z="0"/>
+    <xacro:picture name="pump_3_motor_plate" file="motor_plate.png" size="0.12" x="5.93" y="7.0025" z="0.625" roll="90" rough="0.35"/>
     <xacro:picture name="pump_1_sign" file="sign_rotating_parts.png" size="0.3" x="-1.15" y="7.99" z="1.65" roll="90"/>
     <xacro:picture name="pump_3_sign" file="sign_rotating_parts.png" size="0.22" x="5.28" y="7.99" z="1.65" roll="90"/>
     <xacro:picture name="pump_1_stain" file="oil_stain.png" size="0.45" x="0.75" y="6.62" z="0.004" yaw="30" rough="0.35"/>
