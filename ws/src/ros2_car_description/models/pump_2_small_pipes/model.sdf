@@ -4,8 +4,8 @@
     <static>true</static>
     <link name="link">
       <collision name="collision">
-        <pose>-0.7150 6.9952 0.8388 0 0 0</pose>
-        <geometry><box><size>1.2650 0.4695 1.6775</size></box></geometry>
+        <pose>-0.7800 6.9952 0.8388 0 0 0</pose>
+        <geometry><box><size>1.1350 0.4695 1.6775</size></box></geometry>
       </collision>
       <visual name="pump_2_small_pipes_1">
         <pose>0 0 0 0 0 0</pose>

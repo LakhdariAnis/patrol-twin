@@ -4,8 +4,8 @@
     <static>true</static>
     <link name="link">
       <collision name="collision">
-        <pose>-0.2336 7.0932 0.5150 0 0 0</pose>
-        <geometry><box><size>2.2730 0.7875 1.0300</size></box></geometry>
+        <pose>-0.2336 7.0951 0.5150 0 0 0</pose>
+        <geometry><box><size>2.2730 0.7838 1.0300</size></box></geometry>
       </collision>
       <visual name="visual">
         <pose>0 0 0 0 0 0</pose>
