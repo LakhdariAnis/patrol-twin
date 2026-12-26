@@ -16,7 +16,7 @@ LAPTOP_GB=15 STORE_GB=10          # free before each run, in billions of bytes
 RUN_MIN=16 RUN_LIMIT=${LIMIT:-32} # measured in step 307, busy laptop; the limit is twice that
 MAP_MIN=28 MAP_LIMIT=${LIMIT:-56} # the map run has two laps, calculated from a run
 TRAIN_MIN=75 TRAIN_LIMIT=180      # expected 60 to 90 minutes, not measured
-store=${RECORDINGS:-/run/media/bothius/mm/patrol-twin/recordings}
+store=${RECORDINGS:-/run/media/$(id -un)/mm/patrol-twin/recordings}
 night=ws/data/night
 status=$night/status.md
 trained=$(sed -n 's/^out: *\([^ ]*\).*/\1/p' config/map.yaml)/score.json

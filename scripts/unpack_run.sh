@@ -12,7 +12,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 name=${1:?Usage: ./scripts/unpack_run.sh <name> [--clean] [--every <n>]}
 options=("${@:2}")
-store=${RECORDINGS:-/run/media/bothius/mm/patrol-twin/recordings}
+store=${RECORDINGS:-/run/media/$(id -un)/mm/patrol-twin/recordings}
 run=ws/data/$name
 stop() { echo "$*" >&2; exit 1; }
 
