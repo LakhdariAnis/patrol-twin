@@ -226,26 +226,14 @@
          scripts/prepare_models.py (JOINED); change the places of the pumps there too.
          Can go missing, so they are models of their own: pump_N_outlet_wheel, pump_N_inlet_wheel,
          pump_N_short_pipe (2 and 3), pump_N_cover, pump_N_fan_cover, pump_N_switch, pump_row_big_wheel. -->
-    <xacro:macro name="anchor" params="n x y">
-      <visual name="plate_${n}"><pose>${x} ${y} 0.256 0 0 0</pose><geometry><box><size>0.05 0.06 0.012</size></box></geometry><xacro:steel_look/></visual>
-      <visual name="bolt_${n}"><pose>${x} ${y} 0.272 0 0 0</pose><geometry><cylinder><radius>0.011</radius><length>0.03</length></cylinder></geometry><xacro:steel_look/></visual>
-    </xacro:macro>
     <xacro:macro name="pump_place" params="n x y:=7.2">
-      <!-- Concrete base, with clamps and bolts that hold the pump's frame. -->
+      <!-- Concrete base. The clamps that hold the pump's frame are in its fittings. -->
       <model name="pump_${n}_base">
         <static>true</static>
         <pose>${x} ${y} 0 0 0 0</pose>
         <link name="link">
           <collision name="collision"><pose>0 0 0.125 0 0 0</pose><geometry><box><size>1.8 0.75 0.25</size></box></geometry></collision>
           <visual name="visual"><geometry><mesh><uri>${files}/meshes/pump_base_${n}.obj</uri></mesh></geometry><xacro:concrete_look/></visual>
-          <xacro:unless value="${str(n) == '3'}"><!-- pump 3 has better ones, in pump_fittings -->
-            <xacro:anchor n="1" x="-0.6" y="-0.255"/>
-            <xacro:anchor n="2" x="-0.6" y="0.255"/>
-            <xacro:anchor n="3" x="0" y="-0.255"/>
-            <xacro:anchor n="4" x="0" y="0.255"/>
-            <xacro:anchor n="5" x="0.6" y="-0.255"/>
-            <xacro:anchor n="6" x="0.6" y="0.255"/>
-          </xacro:unless>
         </link>
       </model>
       <xacro:put model="pump" name="pump_${n}" x="${x}" y="${y}" z="0.25" yaw="90"/>
@@ -313,14 +301,20 @@
     <xacro:picture name="pump_1_tag" file="tag_pump_1.png" size="0.3" x="-0.1" y="6.822" z="0.125" roll="90"/>
     <xacro:picture name="pump_2_tag" file="tag_pump_2.png" size="0.3" x="3.45" y="6.822" z="0.125" roll="90"/>
     <xacro:picture name="pump_3_tag" file="tag_pump_3.png" size="0.3" x="5.3" y="6.822" z="0.125" roll="90"/>
-    <!-- The small parts of pump 3: meters, drain, motor cable, feet and thin pipes. They never go missing, so they are joined
-         into few shapes, and none touches the two parts of pump 3 that can (pump_3_short_pipe, pump_3_fan_cover).
+    <!-- The small parts of the pumps: meters, drains, motor cables, feet, clamps and thin pipes, at each pump at other places. They
+         never go missing, so they are joined into few shapes, and none touches or hides a part that can (config/faults.yaml).
          Their places: scripts/fittings.py and scripts/prepare_models.py. -->
+    <xacro:put model="pump_1_fittings" name="pump_1_fittings" x="0.5" y="0" z="0"/>
+    <xacro:put model="pump_1_small_pipes" name="pump_1_small_pipes" x="0.5" y="0" z="0"/>
+    <xacro:put model="pump_2_fittings" name="pump_2_fittings" x="3.0" y="0" z="0"/>
+    <xacro:put model="pump_2_small_pipes" name="pump_2_small_pipes" x="3.0" y="0" z="0"/>
     <xacro:put model="pump_fittings" name="pump_3_fittings" x="5.5" y="0" z="0"/>
     <xacro:put model="pump_small_pipes" name="pump_3_small_pipes" x="5.5" y="0" z="0"/>
     <xacro:put model="pump_3_wall_pipes" name="pump_3_wall_pipes" x="0" y="0" z="0"/>
     <xacro:put model="pump_3_socket" name="pump_3_socket" x="0" y="7.995" z="0"/>
-    <xacro:picture name="pump_3_motor_plate" file="motor_plate.png" size="0.12" x="5.93" y="7.0025" z="0.625" roll="90" rough="0.35"/>
+    <xacro:picture name="pump_1_motor_plate" file="motor_plate_1.png" size="0.12" x="0.93" y="6.9925" z="0.625" roll="90" rough="0.35"/>
+    <xacro:picture name="pump_2_motor_plate" file="motor_plate_2.png" size="0.12" x="3.43" y="6.9925" z="0.625" roll="90" rough="0.35"/>
+    <xacro:picture name="pump_3_motor_plate" file="motor_plate_3.png" size="0.12" x="5.93" y="6.9925" z="0.625" roll="90" rough="0.35"/>
     <xacro:picture name="pump_1_sign" file="sign_rotating_parts.png" size="0.3" x="-1.15" y="7.99" z="1.65" roll="90"/>
     <xacro:picture name="pump_3_sign" file="sign_rotating_parts.png" size="0.22" x="5.28" y="7.99" z="1.65" roll="90"/>
     <xacro:picture name="pump_1_stain" file="oil_stain.png" size="0.45" x="0.75" y="6.62" z="0.004" yaw="30" rough="0.35"/>
@@ -345,7 +339,7 @@
     <!-- The pipe island in the middle, x 1.2 to 5.4 and y 2.3 to 3.8, as in data/reference/B_blue/blue_tanks_side.jpg.
          Its pipes are joined shapes in world coordinates: scripts/prepare_models.py (island_pipes and below).
          The four heights of the pipes, 0.34, 0.70, 1.44 and 1.79 m, are LEVEL there: the second is at the lidar's height.
-         Can go missing: island_wheel_1 to 6, island_short_pipe, island_switch. -->
+         Can go missing: island_wheel_1 and 3 to 6, island_short_pipe, island_switch. -->
     <model name="generator_base"><static>true</static><pose>2.945 3.25 0 0 0 0</pose>
       <link name="link">
         <collision name="collision"><pose>0 0 0.075 0 0 0</pose><geometry><box><size>2.76 1.12 0.15</size></box></geometry></collision>
@@ -368,6 +362,11 @@
     <xacro:put model="island_north" name="island_north" x="0" y="0" z="0"/>
     <xacro:put model="island_south" name="island_south" x="0" y="0" z="0"/>
     <xacro:put model="island_hangers" name="island_hangers" x="0" y="0" z="0"/>
+    <!-- Its small parts, joined as at the pumps: thin pipes with taps and meters, feet, bolts, the cable of the generator, and a chain
+         that hangs over island_wheel_2, so that wheel always stays. -->
+    <xacro:put model="island_fittings" name="island_fittings" x="0" y="0" z="0"/>
+    <xacro:put model="island_small_pipes" name="island_small_pipes" x="0" y="0" z="0"/>
+    <xacro:put model="floor_grid" name="island_drain" x="4.56" y="2.55" z="0"/>
     <xacro:put model="blue_valve_wheel" name="island_wheel_1" x="1.33" y="3.0748" z="1.0683" yaw="-90"/>
     <xacro:put model="blue_valve_wheel" name="island_wheel_2" x="1.33" y="3.0748" z="2.1623" pitch="15"/>
     <xacro:put model="blue_valve_wheel" name="island_wheel_3" x="2.85" y="2.55" z="0.3425" pitch="90"/>
@@ -509,7 +508,7 @@
     <model name="booster_pump"><static>true</static><pose>-1.27 5.125 0.1 0 0 ${pi / 2}</pose>
       <link name="link">
         <collision name="collision"><pose>0 0 0.102 0 0 0</pose><geometry><box><size>0.146 0.447 0.205</size></box></geometry></collision>
-        <visual name="visual"><geometry><mesh><uri>${files}/models/pump/meshes/pump.dae</uri><scale>0.3 0.3 0.3</scale></mesh></geometry>
+        <visual name="visual"><geometry><mesh><uri>${files}/models/pump/meshes/pump.glb</uri><scale>0.3 0.3 0.3</scale></mesh></geometry>
           <material><diffuse>1 1 1 1</diffuse><specular>1 1 1 1</specular><pbr><metal>
             <albedo_map>${files}/models/pump/meshes/pump_albedo.png</albedo_map><normal_map>${files}/models/pump/meshes/pump_normal.png</normal_map>
             <roughness_map>${files}/models/pump/meshes/pump_roughness.png</roughness_map><metalness_map>${files}/models/pump/meshes/pump_metallic.png</metalness_map>

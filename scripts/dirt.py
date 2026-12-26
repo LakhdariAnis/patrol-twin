@@ -187,7 +187,7 @@ def fittings(colour, rough, metal, much, places, photo):
     Returns colour, roughness, metalness and height (m)."""
     spot, up = places.spot, np.clip(places.normal[..., 2], 0, 1)
     soft, wide = noise(spot, 0.02, 61), noise(spot, 0.08, 62)
-    tight = places.tight(reach=0.02)
+    tight = places.tight(reach=0.02, step=8)
     grow, rusty = photo.on(places)
     rust = much * specks(np.clip(0.60 * tight + 0.35 * np.exp(-spot[..., 2] / 0.02) - 0.05 + 0.13 * soft + 0.10 * wide, 0, 0.7), grow)
     colour = colour * (1 + much * np.clip(0.30 * (grow - 0.5) + 0.07 * soft + 0.06 * wide, -0.3, 0.3))[..., None]  # old steel is never even

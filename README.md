@@ -7,7 +7,7 @@ A robot that patrols a simulated industrial pump room and finds unusual changes.
 What works today:
 
 - The robot patrols the finished pump room (12 x 10 m) by itself: Nav2 drives it along a fixed route, and it finds its place on a map with its lidar. Camera, depth camera, lidar and IMU are simulated, and one command records a whole patrol.
-- North: 3 pumps with their pipes and valves. Middle: a pipe island with a generator. West: two water tanks, a platform, a compressor and barrels. South: a rack, tools and power boxes. East: electrical panels, a desk with a screen, a console and a glossy cabinet.
+- North: 3 pumps with their pipes, valves, meters, drains and cables, each a little different. Middle: a pipe island with a generator, thin pipes, taps, meters and a chain. West: two water tanks, a platform, a compressor and barrels. South: a rack, tools and power boxes. East: electrical panels, a desk with a screen, a console and a glossy cabinet.
 - Walls, floor and concrete bases have painted dirt: dust, dried runs, worn paint, old stains. No stain, crack or run is there twice; the fine grain comes from the same photos, each time another part.
 - The machines look used: rust at flanges, bolts and low edges, dust on top sides, oil below the pumps' shafts, runs on the tanks. Copies of a part share their marks, so those are soft.
 - Two quality modes: a fast one for checks and a sharp one for recordings.
@@ -19,7 +19,7 @@ Known limits:
 - The lidar looks at one height, 0.68 m. Lower things, such as the concrete bases, the tool chest and a part of the generator, are free floor on the map.
 - Nothing moves while the robot drives. Light, loose things, dry marks, route, speed and camera noise can differ from run to run, but not during one.
 - Reflections are a fixed picture of another room. Light does not bounce off floor and walls as it does in reality.
-- High quality runs about 5 to 7 times slower than real life on a laptop with a GTX 1650 (4 GB), depending on what else runs, and uses about 3.2 GB of its memory. Low quality uses about 2.5 GB and runs at up to 0.88 of real speed (measured on a busy laptop).
+- High quality runs about 5 to 7 times slower than real life on a laptop with a GTX 1650 (4 GB), depending on what else runs, and uses about 3.3 GB of its memory. Low quality uses about 2.9 GB and runs at up to 0.88 of real speed (measured on a busy laptop).
 - The robot can bump only into simple boxes and cylinders around the machines, not into their exact shapes.
 - "The robot did not touch anything" is calculated from the driven path and these simple shapes. No sensor measures it.
 
@@ -185,7 +185,7 @@ docker run --rm -u $(id -u):$(id -g) -v "$PWD:/work" -w /work ros2_car:jazzy pyt
 
 The world file uses `look.xacro`, so `gz sim pump_room.sdf` alone does not work: start it with `sim.launch.py`.
 
-The models are already in the repository. To make them again from the downloads (needs Blender 5.3 and `data/candidates/`, which is not in the repository): `python3 scripts/get_2k_models.py`, then `blender -b --python-exit-code 1 -P scripts/prepare_models.py`. The electrical panels are built in `scripts/panels.py`; their labels are listed in `scripts/panel_labels.py`. The tanks, the platform and the bucket are built in `scripts/tanks.py`. The colours and strengths of dust, rust and oil are at the top of `scripts/dirt.py`. The small parts of pump 3 (meters, floor drain, motor cable, feet, round valve) are in `scripts/fittings.py`, its thin pipes in `pump_small_pipes()` and `pump_3_wall_pipes()` of `scripts/prepare_models.py`; they need `python3 scripts/get_parts.py` first. The four ISO signs in `textures/` are made with `rsvg-convert`, see `CREDITS.md`. Sharper photo textures: `python3 scripts/get_2k_textures.py`.
+The models are already in the repository. To make them again from the downloads (needs Blender 5.3 and `data/candidates/`, which is not in the repository): `python3 scripts/get_2k_models.py`, then `blender -b --python-exit-code 1 -P scripts/prepare_models.py`. The electrical panels are built in `scripts/panels.py`; their labels are listed in `scripts/panel_labels.py`. The tanks, the platform and the bucket are built in `scripts/tanks.py`. The colours and strengths of dust, rust and oil are at the top of `scripts/dirt.py`. The small parts of the pumps and the pipe island (meters, drains, cables, feet, chain, round valve) are in `scripts/fittings.py`, their thin pipes in the functions `..._small_pipes()` and `pump_3_wall_pipes()` of `scripts/prepare_models.py`; they need `python3 scripts/get_parts.py` first. `scripts/rounder.py` makes the pump, the blue pipes, valves and wheels rounder than their downloads. The four ISO signs in `textures/` are made with `rsvg-convert`, see `CREDITS.md`. Sharper photo textures: `python3 scripts/get_2k_textures.py`.
 
 ## Let the robot patrol by itself
 

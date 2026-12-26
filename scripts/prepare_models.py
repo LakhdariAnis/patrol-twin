@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 import dirt  # noqa: E402  (Blender does not look in this folder by itself)
 import fittings  # noqa: E402
 import panels  # noqa: E402
+import rounder  # noqa: E402
 import tanks  # noqa: E402
 
 SOURCE = ROOT / 'data/candidates'
@@ -342,9 +343,14 @@ def straight_thin(size, start, way, length):
     return [(f'{size}_straight_{nearest}@{length / n:.4f}', *(start + way * length * k / n), *turned(x=way, z=side)) for k in range(n)]
 
 
+def foot_pipe(x, y, high=fittings.FOOT_HIGH):
+    """The pipe of fittings.foot()."""
+    return (f'foot_pipe@{high - 0.150:.4f}', x, y, 0.005, *turned(x=Z, z=X))
+
+
 def pump_small_pipes():
-    """Pipes of the two meters, the drain and the seal of a pump. x from the middle of the pump; y and z in the room."""
-    (ax, ay, az), (bx, by, bz) = fittings.METERS
+    """Pipes of the two meters, the drain and the seal of pump 3. x from the middle of the pump; y and z in the room."""
+    (ax, ay, az, *_), (bx, by, bz, *_) = fittings.METERS['pump_fittings']
     dx, dy = fittings.DRAIN
     return [('small_collar', ax, ROW, 0.681), *thin_run('small', [(ax, ROW, 0.69), (ax, ROW, az), (ax, ay, az)], [('tap_red', 0, 0.09, -Y)])] \
         + thin_run('small', [(-0.575, 7.155, 0.858), (-0.575, 7.06, 0.858), (bx, 7.06, 0.858), (bx, 7.06, bz), (bx, by, bz)],
@@ -354,7 +360,54 @@ def pump_small_pipes():
         + thin_run('tiny', [(-0.50, 7.10, 0.735), (-0.50, 7.10, 0.835), (-0.30, 7.10, 0.835), (-0.30, ROW, 0.835), (-0.30, ROW, 0.70)],
                    [('tap_lever', 1, 0.10, -Y)]) \
         + [('tiny_plug', -0.69, ROW, 0.510)] \
-        + [('foot_pipe@0.3950', *fittings.VALVE_FOOT, 0.005, *turned(x=Z, z=X))]
+        + [foot_pipe(*fittings.VALVE_FOOT)]
+
+
+def pump_1_small_pipes():
+    """Pump 1: a meter with a bend on the straight pipe from the west wall, one to the right of the outlet, a short drain into the
+    floor in front, and the pipe of the seal low in front of the pump. x as in pump_small_pipes()."""
+    (ax, ay, az, *_), (bx, by, bz, *_) = fittings.METERS['pump_1_fittings']
+    return [('small_collar', -1.80, ROW, 0.681)] \
+        + thin_run('small', [(-1.80, ROW, 0.69), (-1.80, ROW, 0.89), (ax, ROW, 0.89), (ax, ROW, az), (ax, ay, az)], [('tap_red', 0, 0.075, -Y)]) \
+        + thin_run('small', [(-0.575, 7.155, 0.858), (-0.575, 7.05, 0.858), (bx, 7.05, 0.858), (bx, 7.05, bz), (bx, by, bz)],
+                   [('tap_red', 1, 0.1225, -Y)]) \
+        + thin_run('small', [(-0.60, 7.08, 0.50), (-0.60, 6.93, 0.50), (-0.60, 6.93, 0.34), (-0.32, 6.93, 0.34), (-0.32, 6.778, 0.34), (-0.32, 6.778, 0)],
+                   [('tap_lever', 2, 0.14, -Y)]) \
+        + thin_run('tiny', [(-0.50, 7.09, 0.735), (-0.50, 7.00, 0.735), (-0.30, 7.00, 0.735), (-0.30, ROW, 0.735), (-0.30, ROW, 0.70)]) \
+        + [foot_pipe(*fittings.TEE_FOOT, 0.549)]
+
+
+def pump_2_small_pipes():
+    """Pump 2: a thin pipe from its outlet back to its inlet, with a tap and a meter, a longer drain with a red tap, the pipe of the
+    seal without a tap, and the pipe of the pressure switch. x as in pump_small_pipes()."""
+    (ax, ay, az, *_), = fittings.METERS['pump_2_fittings']
+    sx, sy, sz = fittings.PRESSURE_SWITCH
+    return thin_run('small', [(-0.63, ROW, 1.66), (ax, ROW, 1.66), (ax, ROW, 0.69)], [('tap_red', 1, 0.50, -Y), ('tee', 1, 1.66 - az, -Y)]) \
+        + [('small_collar', ax, ROW, 0.681)] \
+        + thin_run('small', [(-0.60, 7.08, 0.50), (-0.60, 6.93, 0.50), (-0.60, 6.93, 0.34), (-0.23, 6.93, 0.34), (-0.23, 6.778, 0.34), (-0.23, 6.778, 0)],
+                   [('tap_red', 2, 0.20, -Y)]) \
+        + thin_run('tiny', [(-0.575, 7.155, 0.858), (-0.575, sy, 0.858), (sx, sy, 0.858), (sx, sy, sz + 0.003)], [('tap_lever', 1, 0.09, Z)]) \
+        + thin_run('tiny', [(-0.50, 7.10, 0.735), (-0.50, 7.10, 0.79), (-0.30, 7.10, 0.79), (-0.30, ROW, 0.79), (-0.30, ROW, 0.70)]) \
+        + [foot_pipe(-0.975, ROW)]
+
+
+def island_small_pipes():
+    """Thin pipes at the pipe island, in room coordinates: cooling water for the generator between the thick pipes, a way around the
+    lowest valve, a drain, a vent on top, three meters, and a drain of the generator."""
+    y, z = fittings.COOLING
+    (ax, ay, az, *_), (bx, by, bz, *_), (cx, cy, cz, *_) = fittings.METERS['island_fittings']
+    front, level, top = ISLAND_Y - 0.06, LEVEL[0], LEVEL[3] + 0.06
+    cooling = thin_run('small', [(1.90, y, z), (4.02, y, z), (4.02, 3.10, z), (3.58, 3.10, z), (3.58, 3.10, 0.76)],
+                       [('tap_lever', 0, 0.20, -Y), ('tee', 0, bx - 1.90, Z), ('tap_red', 1, 0.275, X)]) \
+        + thin_run('small', [(bx, y, z + 0.055), (bx, y, bz), (bx, by, bz)])
+    around = thin_run('small', [(2.60, front, level), (2.60, 2.345, level), (2.60, 2.345, 0.545), (3.12, 2.345, 0.545), (3.12, 2.345, level), (3.12, front, level)],
+                      [('tap_red', 2, 0.26, -Y)])
+    drain = thin_run('small', [(4.56, ISLAND_Y, 0.28), (4.56, ISLAND_Y, 0.03)], [('tap_lever', 0, 0.11, -Y)])
+    vent = thin_run('small', [(4.56, ISLAND_Y, top), (4.56, ISLAND_Y, top + 0.18), (4.56, 2.42, top + 0.18), (4.56, 2.42, top + 0.10)], [('tap_red', 0, 0.06, -Y)])
+    west = thin_run('small', [(1.8513, front, z), (1.8513, ay, z), (1.8513, ay, az), (ax, ay, az)], [('tap_red', 1, 0.115, -Y)])
+    north = thin_run('small', [(cx, 3.265, 1.02), (cx, 3.40, 1.02), (cx, 3.40, cz), (cx, cy, cz)], [('tap_red', 1, 0.115, Y)])
+    oil = thin_run('small', [(2.30, 3.42, 0.28), (2.30, 3.862, 0.28), (2.30, 3.862, 0)], [('tap_lever', 0, 0.22, Z)])
+    return cooling + around + drain + vent + west + north + oil + [foot_pipe(*place) for place in fittings.ISLAND_FEET]
 
 
 def pump_3_wall_pipes():
@@ -379,7 +432,9 @@ def pump_3_socket():
 JOINED = {'pump_row_outlet': ('pipes_blue.glb', row_outlet()), 'pump_row_inlet': ('pipes_blue.glb', row_inlet()),
           'pump_row_big_pipe': ('pipes_blue.glb', row_big()),
           'pump_row_hangers': ('pipes_metal.glb', row_hangers()), 'pump_row_posts': ('pipes_pvc.glb', row_posts()),
-          'pump_small_pipes': ('pipes_metal.glb', pump_small_pipes()), 'pump_3_wall_pipes': ('pipes_metal.glb', pump_3_wall_pipes()),
+          'pump_small_pipes': ('pipes_metal.glb', pump_small_pipes()),
+          'pump_1_small_pipes': ('pipes_metal.glb', pump_1_small_pipes()), 'pump_2_small_pipes': ('pipes_metal.glb', pump_2_small_pipes()),
+          'island_small_pipes': ('pipes_metal.glb', island_small_pipes()), 'pump_3_wall_pipes': ('pipes_metal.glb', pump_3_wall_pipes()),
           'pump_3_socket': ('cables.glb', pump_3_socket()), 'pump_cables': ('cables.glb', pump_cables()), 'wall_cables': ('cables.glb', wall_cables()),
           'island_pipes': ('pipes_blue.glb', island_pipes()), 'island_north': ('pipes_blue.glb', island_north()),
           'island_south': ('pipes_blue.glb', island_south()), 'island_hangers': ('pipes_metal.glb', island_hangers()),
@@ -438,6 +493,9 @@ ASSEMBLIES = {
 RESIZE = {'pump_cover': ((0.68, 0.80, 0.68), (0, 0.13, 0.37)),  # model: (scale, new place of its zero)
           'pump_fan_cover': ((0.52, 0.30, 0.52), (0, -0.703, 0.37))}
 GLOW = {'factory': 0.35, 'duct': 0.3, 'duct_outlets': 0.2}  # sky light on the shaded front; light bounced off the floor
+# Shapes that get 4 times as many triangles, so that they look round from close by. The thin pipes are too thin to see it.
+ROUND = ('pump_row_inlet', 'pump_row_outlet', 'pump_row_big_pipe', 'pump_cover', 'pump_fan_cover', 'blue_valve', 'blue_big_valve', 'blue_straight_25cm',
+         'blue_straight_55cm', 'island_pipes', 'island_north', 'island_south')
 PAINT = (0.05, 0.40, 0.62)  # the blue of the pump, as a screen colour (0 to 1)
 MACHINE_PAINT = (0.06, 0.40, 0.59)  # of the generator: a little duller than the pipes
 
@@ -478,6 +536,9 @@ def join(objects):
 
 def export(path, objects):
     path.parent.mkdir(parents=True, exist_ok=True)
+    for o in objects:
+        if o.name.startswith(ROUND) and len(o.data.polygons) < 16000:  # the piece with the round valve has enough
+            rounder.rounder(o)
     bpy.ops.object.select_all(action='DESELECT')
     for o in objects:
         o.select_set(True)
@@ -564,7 +625,14 @@ def fuel(name):
         hi = [max(p[i] for p in points) for i in range(3)]
     lo, hi = Vector(lo) * scale, Vector(hi) * scale
     shift = Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))
-    if source.suffix == '.dae':  # the pictures go next to the mesh, the first place where Gazebo looks
+    if name == 'pump':
+        import numpy as np
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        o = rounder.curved_object(name, *(np.array(values)[numbers].reshape(-1, 3, len(values[0])) for numbers, values in panels.read_dae(source)))
+        o.data.materials.append(bpy.data.materials.new(name))
+        export(target / 'meshes/pump.glb', [o])
+        uri = 'meshes/pump.glb'
+    elif source.suffix == '.dae':  # the pictures go next to the mesh, the first place where Gazebo looks
         (target / 'meshes').mkdir(parents=True, exist_ok=True)
         shutil.copy(source, target / 'meshes')
         for picture in (source.parent.parent / 'materials/textures').iterdir():
@@ -645,36 +713,43 @@ def paint_pump(source, folder):
         save_picture(folder / f'pump_{kind}.png', pixels)
 
 
-def pump_fittings():
-    """All parts of fittings.py as one shape with its own pictures."""
+def all_fittings():
+    """The sets of fittings.py, each one shape. They share one set of pictures, in the folder of the first."""
     import numpy as np
-    name, size = 'pump_fittings', 1024
+    first, size = 'pump_fittings', 2048
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    objects = []
-    for look, o in fittings.shapes():
-        o.data.materials.clear()
-        o.data.materials.append(bpy.data.materials.get(look) or bpy.data.materials.new(look))
-        objects.append(o)
-    o = join(objects)
-    fittings.flat_pictures(o)
-    places = places_of([o], size)
+    sets = {}
+    for n, name in enumerate(fittings.SETS):
+        objects = []
+        for look, o in fittings.shapes(name):
+            o.data.materials.clear()
+            o.data.materials.append(bpy.data.materials.get(look) or bpy.data.materials.new(look))
+            objects.append(o)
+        sets[name] = join(objects)
+        sets[name].name = sets[name].data.name = name
+        bake(sets[name], sets[name].matrix_world)
+        sets[name].data.transform(Matrix.Translation((20 * n, 0, 0)))  # apart, or the dirt of one would see the corners of another
+    fittings.flat_pictures(list(sets.values()))
+    places = places_of(sets.values(), size)
     colour, rough, metal, much = np.zeros((size, size, 3), np.float32), *(np.zeros((size, size), np.float32) for _ in range(3))
     for look, values in fittings.LOOKS.items():
-        here = places_of([o], size, material=look).used
+        here = places_of(sets.values(), size, material=look).used
         for picture, value in zip((colour, rough, metal, much), values):
             picture[here] = value
     colour, rough, metal, height = dirt.fittings(colour, rough, metal, much, places, rust_photo())
     flat = np.broadcast_to(np.array([0.5, 0.5, 1], np.float32), (size, size, 3))
-    folder = MODELS / name / 'meshes'
+    folder = MODELS / first / 'meshes'
     folder.mkdir(parents=True, exist_ok=True)
     for kind, pixels in (('albedo', colour), ('roughness', rough[::2, ::2]), ('metallic', metal[::2, ::2]), ('normal', dirt.with_bumps(flat, height, places))):
-        save_picture(folder / f'{name}_{kind}.png', pixels)
-    o.data.materials.clear()  # the model file names the pictures
-    o.data.materials.append(bpy.data.materials.new(name))
-    o.name = o.data.name = name
-    export(folder / f'{name}.glb', [o])
-    write_model(name, mesh_visual(f'meshes/{name}.glb', extra=pbr(name)), *bounds(o), 'box', 'Made by scripts/fittings.py, with downloaded parts.')
-    floor_grid(o)
+        save_picture(folder / f'{first}_{kind}.png', pixels)
+    for n, (name, o) in enumerate(sets.items()):
+        o.data.transform(Matrix.Translation((-20 * n, 0, 0)))
+        o.data.materials.clear()  # the model file names the pictures
+        o.data.materials.append(bpy.data.materials.new(name))
+        export(MODELS / name / 'meshes' / f'{name}.glb', [o])
+        look = pbr(first) if name == first else pbr(first).replace('meshes/', f'model://ros2_car_description/models/{first}/meshes/')
+        write_model(name, mesh_visual(f'meshes/{name}.glb', extra=look), *bounds(o), 'box', 'Made by scripts/fittings.py, with downloaded parts.')
+    floor_grid(sets[first])
 
 
 def floor_grid(fittings_shape):
@@ -1048,7 +1123,7 @@ def pipes(file, wanted):
     export(PACKAGE / 'meshes' / file, chosen)
 
 
-everything = [*OBJECTS, *FUEL, 'pump_fittings', *BUILT, *ASSEMBLIES, *JOINED, *(m for _, pieces in PIPES.values() for m in pieces)]
+everything = [*OBJECTS, *FUEL, *fittings.SETS, *BUILT, *ASSEMBLIES, *JOINED, *(m for _, pieces in PIPES.values() for m in pieces)]
 names = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else everything
 if unknown := set(names) - set(everything):
     sys.exit(f'Unknown: {sorted(unknown)}')
@@ -1057,12 +1132,12 @@ for name in names:
         poly_haven(name)
     elif name in FUEL:
         fuel(name)
-    elif name == 'pump_fittings':
-        pump_fittings()
     elif name in ASSEMBLIES:
         assembly(name)
     elif name in BUILT:
         built(name)
+if set(fittings.SETS) & set(names):  # always all of them, because they share their pictures
+    all_fittings()
 for file, (_, pieces) in PIPES.items():
     if (set(pieces) | {m for m, (its_file, _) in JOINED.items() if its_file == file}) & set(names):
         pipes(file, names)
