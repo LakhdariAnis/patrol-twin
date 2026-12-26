@@ -44,7 +44,7 @@ source scripts/gpu_memory.sh
 ./run.sh bash -c '
   trap "exit 1" TERM INT
   source /opt/ros/jazzy/setup.bash
-  cd ~/ws && colcon build --symlink-install >/tmp/build.log 2>&1 || { tail -20 /tmp/build.log; exit 1; }
+  cd ~/ws && colcon build --symlink-install --base-paths src >/tmp/build.log 2>&1 || { tail -20 /tmp/build.log; exit 1; }
   source install/setup.bash
   run=$HOME/ws/data/runs/$1.yaml out=$HOME/ws/data/$2 quality=$3 route=$4
   bin=install/ros2_car_bringup/lib/ros2_car_bringup

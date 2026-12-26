@@ -19,7 +19,7 @@ Known limits:
 - The lidar looks at one height, 0.68 m. Lower things, such as the concrete bases, the tool chest and a part of the generator, are free floor on the map.
 - Nothing moves while the robot drives. Light, loose things, dry marks, route, speed and camera noise can differ from run to run, but not during one.
 - Reflections are a fixed picture of another room. Light does not bounce off floor and walls as it does in reality.
-- High quality runs about 5 to 7 times slower than real life on a laptop with a GTX 1650 (4 GB), depending on what else runs, and uses about 3.3 GB of its memory. Low quality uses about 2.9 GB and runs at up to 0.88 of real speed (measured on a busy laptop).
+- High quality runs about 3 to 7 times slower than real life on a laptop with a GTX 1650 (4 GB), depending on what else runs, and uses about 3.7 GB of its memory, so close other programs that use the graphics card. Low quality uses about 3.0 GB and runs at 0.96 of real speed when nothing else runs.
 - The robot can bump only into simple boxes and cylinders around the machines, not into their exact shapes.
 - "The robot did not touch anything" is calculated from the driven path and these simple shapes. No sensor measures it.
 
@@ -29,7 +29,7 @@ Needs Linux with Docker and about 15 GB free. An Nvidia card is used when presen
 
 ```
 ./setup.sh                             # builds the ros2_car:jazzy image, once
-./run.sh colcon build --symlink-install
+./run.sh colcon build --symlink-install --base-paths src
 ./run.sh                               # opens a shell in the container; run it again for a second shell
 ```
 
@@ -226,7 +226,7 @@ cat ws/data/night/status.md         # how far it is
 
 Start it again with the same command: runs that are complete on the drive are skipped. The laptop stays awake as long as it runs, also with the lid closed.
 
-A run that fails, or takes longer than 26 minutes (twice the measured time), does not stop the night. Its files go to `failed/` next to the recordings, the reason to `ws/data/night/night.log`, and it gets one second try with the same seed after all others. Before each run there must be 15 GB free on the laptop and 10 GB on the drive, and the laptop must be on its charger. If not, the night stops there, never in the middle of a run.
+A run that fails, or takes longer than 32 minutes (twice the measured time), does not stop the night. Its files go to `failed/` next to the recordings, the reason to `ws/data/night/night.log`, and it gets one second try with the same seed after all others. Before each run there must be 15 GB free on the laptop and 10 GB on the drive, and the laptop must be on its charger. If not, the night stops there, never in the middle of a run.
 
 ## Make the 3D map of the room
 

@@ -13,7 +13,7 @@ name=${1:?Usage: ./scripts/room_shots.sh <name> <spot>:<x>,<y>,<yaw> ...}
 shift
 [ $# -gt 0 ] || { echo "Give at least one spot, for example photo:2.9,5.4,150" >&2; exit 1; }
 [ -z "${RUN:-}" ] || { [[ $RUN == ws/* ]] && [ -f "$RUN" ]; } || { echo "RUN must be a file in ws/, seen from here: $RUN" >&2; exit 1; }
-[ -f ws/install/setup.bash ] || { echo "Build first: ./run.sh colcon build --symlink-install" >&2; exit 1; }
+[ -f ws/install/setup.bash ] || { echo "Build first: ./run.sh colcon build --symlink-install --base-paths src" >&2; exit 1; }
 source scripts/gpu_memory.sh
 
 status=0
