@@ -19,7 +19,7 @@ cd "$(dirname "$0")/.."
 run=${1:?Usage: ./scripts/patrol.sh <run name> [other name for the recording]}
 name=${2:-$run}
 quality=${QUALITY:-high}
-store=${RECORDINGS:-/run/media/bothius/mm/patrol-twin/recordings}
+store=${RECORDINGS:-/run/media/$(id -un)/mm/patrol-twin/recordings}
 out=ws/data/$name
 LAPTOP_GB=8 STORE_GB=3  # a run is about 3.5 GB as pictures, and 2 GB packed; both are on the laptop for a moment
 [ "$run" != map ] || LAPTOP_GB=12 STORE_GB=5  # two laps

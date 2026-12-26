@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 name=${1:?Usage: ./scripts/pack_run.sh <name>}
-store=${RECORDINGS:-/run/media/bothius/mm/patrol-twin/recordings}
+store=${RECORDINGS:-/run/media/$(id -un)/mm/patrol-twin/recordings}
 run=ws/data/$name
 stop() { echo "$* Nothing is deleted from ws/data/." >&2; exit 1; }
 
