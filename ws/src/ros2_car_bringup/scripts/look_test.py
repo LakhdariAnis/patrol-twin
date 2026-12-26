@@ -118,9 +118,12 @@ def shots(world, folder, *spots):
         half = math.radians(yaw) / 2
         request = (f'name: "ros2_car", position: {{x: {x}, y: {y}, z: {z}}}, '
                    f'orientation: {{z: {math.sin(half)}, w: {math.cos(half)}}}')
-        done = subprocess.run(['gz', 'service', '-s', f'/world/{world}/set_pose', '--reqtype', 'gz.msgs.Pose',
-                               '--reptype', 'gz.msgs.Boolean', '--timeout', '5000', '--req', request],
-                              capture_output=True, text=True)
+        for _ in range(3):  # Gazebo's answer gets lost now and then; the same place again does no harm
+            done = subprocess.run(['gz', 'service', '-s', f'/world/{world}/set_pose', '--reqtype', 'gz.msgs.Pose',
+                                   '--reptype', 'gz.msgs.Boolean', '--timeout', '5000', '--req', request],
+                                  capture_output=True, text=True)
+            if 'data: true' in done.stdout:
+                break
         if 'data: true' not in done.stdout:
             print(f'FAIL  could not move the robot to {name}: {done.stdout} {done.stderr}')
             return 1
