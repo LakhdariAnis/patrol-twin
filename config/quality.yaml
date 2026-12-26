@@ -11,4 +11,5 @@ high:                 # slower than real life, for everything we record or show
   width: 1280
   height: 960
   fps: 30
+  record_fps: 10      # what record_drive.sh takes, unless you ask it for another number
   shadows: true       # true = as each lamp says in the world file

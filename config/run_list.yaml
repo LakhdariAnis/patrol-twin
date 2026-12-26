@@ -1,0 +1,45 @@
+# All runs of the project plan (Part B, step 1), in the order of recording. Made by scripts/make_run_list.py.
+# kind and seed give the run file: make_run.py --kind <kind> --seed <seed>. twin: the run with the same seed; only the
+# faults differ. faults: names from config/faults.yaml, for the runs that have them.
+# Learning, tuning and test runs never share a seed. The seeds that were thrown away, with the reason, are at the end.
+runs:
+- {name: map, kind: map, seed: 1, twin: null}
+- {name: learn_same_1, kind: learn_same, seed: 2, twin: null}
+- {name: learn_same_2, kind: learn_same, seed: 3, twin: null}
+- {name: learn_same_3, kind: learn_same, seed: 4, twin: null}
+- {name: learn_same_4, kind: learn_same, seed: 5, twin: null}
+- {name: learn_same_5, kind: learn_same, seed: 6, twin: null}
+- {name: learn_light_1, kind: learn_light, seed: 7, twin: null}
+- {name: learn_light_2, kind: learn_light, seed: 8, twin: null}
+- {name: learn_light_3, kind: learn_light, seed: 9, twin: null}
+- {name: learn_light_4, kind: learn_light, seed: 10, twin: null}
+- {name: learn_light_5, kind: learn_light, seed: 11, twin: null}
+- {name: tune_healthy, kind: tune, seed: 12, twin: null}
+- {name: tune_faults, kind: tune, seed: 14, twin: tune_faults_twin, faults: [island_wheel_4, wall_valve_east, lost_wrench_tool_chest, lost_toolbox_window, puddle_pump_1, puddle_console]}
+- {name: tune_faults_twin, kind: tune, seed: 14, twin: tune_faults}
+- {name: test_healthy_1, kind: test, seed: 65, twin: null}
+- {name: test_healthy_2, kind: test, seed: 66, twin: null}
+- {name: test_healthy_3, kind: test, seed: 94, twin: null}
+- {name: test_healthy_4, kind: test, seed: 96, twin: null}
+- {name: test_healthy_5, kind: test, seed: 104, twin: null}
+- {name: test_missing_1, kind: test, seed: 118, twin: test_missing_1_twin, faults: [pump_3_short_pipe, pump_1_inlet_wheel, wall_valve_south, panel_lever_3]}
+- {name: test_missing_1_twin, kind: test, seed: 118, twin: test_missing_1}
+- {name: test_missing_2, kind: test, seed: 121, twin: test_missing_2_twin, faults: [pump_2_cover, pump_3_fan_cover, panel_switch_2]}
+- {name: test_missing_2_twin, kind: test, seed: 121, twin: test_missing_2}
+- {name: test_missing_3, kind: test, seed: 126, twin: test_missing_3_twin, faults: [island_switch, fire_extinguisher, jerrycan_west]}
+- {name: test_missing_3_twin, kind: test, seed: 126, twin: test_missing_3}
+- {name: test_tool_1, kind: test, seed: 133, twin: test_tool_1_twin, faults: [lost_wrench_pump_2, barrel_red_1, rack_propane, lost_drill_panel]}
+- {name: test_tool_1_twin, kind: test, seed: 133, twin: test_tool_1}
+- {name: test_tool_2, kind: test, seed: 206, twin: test_tool_2_twin, faults: [rack_toolbox, lost_hammer_utility_box, lost_crowbar_cabinet]}
+- {name: test_tool_2_twin, kind: test, seed: 206, twin: test_tool_2}
+- {name: test_tool_3, kind: test, seed: 207, twin: test_tool_3_twin, faults: [lost_wrench_generator, lost_wrench_desk, rack_jerrycan_2]}
+- {name: test_tool_3_twin, kind: test, seed: 207, twin: test_tool_3}
+- {name: test_puddle_1, kind: test, seed: 215, twin: test_puddle_1_twin, faults: [puddle_pump_2, puddle_island_west, puddle_barrel_blue, puddle_east_window]}
+- {name: test_puddle_1_twin, kind: test, seed: 215, twin: test_puddle_1}
+- {name: test_puddle_2, kind: test, seed: 229, twin: test_puddle_2_twin, faults: [puddle_pump_3, puddle_island_south, puddle_white_pipe]}
+- {name: test_puddle_2_twin, kind: test, seed: 229, twin: test_puddle_2}
+- {name: test_puddle_3, kind: test, seed: 233, twin: test_puddle_3_twin, faults: [puddle_barrel_red, puddle_big_pipe, puddle_south_valve]}
+- {name: test_puddle_3_twin, kind: test, seed: 233, twin: test_puddle_3}
+thrown_away:
+  another light than the run needs: [13, 15, 17, 19, 20, 21, 22, 25, 26, 28, 29, 30, 31, 32, 33, 38, 40, 41, 42, 43, 44, 45, 48, 50, 52, 53, 55, 57, 58, 59, 60, 61, 62, 63, 64, 67, 69, 70, 71, 76, 77, 78, 82, 84, 85, 86, 87, 88, 89, 91, 92, 95, 97, 98, 99, 100, 101, 102, 103, 105, 106, 107, 109, 110, 112, 114, 115, 116, 117, 119, 122, 123, 124, 125, 127, 128, 131, 134, 136, 137, 138, 139, 140, 141, 143, 144, 145, 146, 148, 149, 150, 151, 152, 155, 156, 157, 158, 159, 160, 161, 162, 163, 166, 168, 169, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 186, 187, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 201, 202, 203, 205, 208, 210, 211, 213, 214, 216, 217, 218, 219, 220, 222, 223, 224, 226, 227, 228, 230, 231, 232]
+  a value that is only for testing: [16, 18, 23, 24, 27, 34, 35, 36, 37, 39, 46, 47, 49, 51, 54, 56, 68, 72, 73, 74, 75, 79, 80, 81, 83, 90, 93, 108, 111, 113, 120, 129, 130, 132, 135, 142, 147, 153, 154, 164, 165, 167, 170, 171, 185, 198, 199, 200, 204, 209, 212, 221, 225]

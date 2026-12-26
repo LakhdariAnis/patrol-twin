@@ -1,6 +1,6 @@
 """Start the simulation and draw a map of the world live while you drive.
 
-Same arguments as sim.launch.py: gui:=false hides Gazebo, rviz:=false hides RViz
+Same arguments as sim.launch.py (also run:= and quality:=): gui:=false hides Gazebo, rviz:=false hides RViz
 (here RViz is on by default, because the map is the point).
 """
 import os

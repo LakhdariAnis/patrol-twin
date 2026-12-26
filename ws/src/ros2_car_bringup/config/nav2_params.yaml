@@ -102,15 +102,17 @@ controller_server:
       az_max: 1.0
       vx_std: 0.2
       vy_std: 0.2
-      wz_std: 0.4
+      wz_std: 0.2
       # --- Speed (Anis tunes) ---
-      # Top speed forward / backward (m/s) and turning (rad/s). The Gazebo
+      # Top speed forward / backward (m/s) and turning (rad/s). A run file
+      # replaces vx_max and wz_max (nav.launch.py). Turning is slow, because a
+      # fast turn gives large jumps between two camera pictures. The Gazebo
       # drive accepts up to 0.5 m/s and 1.0 rad/s (ros2_car.urdf.xacro);
       # asking for more than that does nothing. Faster = overshoots corners.
       vx_max: 0.3
       vx_min: -0.15
       vy_max: 0.0
-      wz_max: 1.0
+      wz_max: 0.4
       iteration_count: 1
       prune_distance: 1.7
       transform_tolerance: 0.1
@@ -293,6 +295,8 @@ behavior_server:
     robot_base_frame: base_link
     transform_tolerance: 0.1
     simulate_ahead_time: 2.0
-    max_rotational_vel: 1.0
-    min_rotational_vel: 0.4
-    rotational_acc_lim: 3.2
+    # A run file replaces the top speed (nav.launch.py). The low minimum and the soft
+    # braking make a turn end where it should, not some degrees too far.
+    max_rotational_vel: 0.4
+    min_rotational_vel: 0.1
+    rotational_acc_lim: 0.5

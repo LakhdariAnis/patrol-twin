@@ -19,7 +19,8 @@ from mathutils import Euler, Matrix, Vector
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts'))
-import panels  # noqa: E402  (Blender does not look in this folder by itself)
+import dirt  # noqa: E402  (Blender does not look in this folder by itself)
+import panels  # noqa: E402
 import tanks  # noqa: E402
 
 SOURCE = ROOT / 'data/candidates'
@@ -91,8 +92,9 @@ BLUE = {**{m.replace('flanged', 'blue'): (n, 1) for m, n in FLANGED.items()},
 # Straight pieces of any length, in m. Only the tube gets longer or shorter, the flanges keep their shape.
 LENGTHS = {'blue_straight_25cm': 0.250, 'blue_straight_31cm': 0.310, 'blue_straight_55cm': 0.550,
            'blue_straight_75cm': 0.747, 'blue_straight_100cm': 0.997, 'blue_straight_114cm': 1.138,
-           'blue_straight_186cm': 1.860, 'blue_straight_200cm': 2.001, 'blue_straight_214cm': 2.142}
+           'blue_straight_55cm_lying': 0.550, 'blue_straight_186cm': 1.860, 'blue_straight_200cm': 2.001, 'blue_straight_214cm': 2.142}
 BLUE.update({m: ('01' if length < 1 else '02', 1) for m, length in LENGTHS.items()})
+LYING = {'blue_straight_55cm_lying'}  # single pieces that lie in the room with their -x side up: dust lies there
 BIG_LENGTHS = {'blue_big_straight_285cm': 2.807, 'blue_big_straight_125cm': 1.248}
 BLUE.update({m: ('02', 1.25) for m in BIG_LENGTHS})
 LENGTHS.update(BIG_LENGTHS)
@@ -491,7 +493,7 @@ def fuel(name):
             shutil.copy(picture, target / 'meshes')
         uri = f'meshes/{source.name}'
     else:
-        paint_machine()
+        paint_machine(parts, lo / scale, scale)
         export(target / 'meshes/generator.glb', parts)
         uri = 'meshes/generator.glb'
     extra = ''
@@ -504,10 +506,7 @@ def fuel(name):
           <pbr><metal>{maps}
           </metal></pbr>
         </material>'''
-        # The pumps in data/reference/B_blue are a darker, greener blue than their pipes, and dull.
-        for file, change in (('albedo', 'colorchannelmixer=rr=0.92:gg=0.86:bb=0.82'), ('roughness', 'lutrgb=r=val*0.6+90:g=val*0.6+90:b=val*0.6+90')):
-            subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', source.parent.parent / f'materials/textures/pump_{file}.png',
-                            '-vf', f'format=rgb24,{change}', target / f'meshes/pump_{file}.png'], check=True)
+        paint_pump(source, target / 'meshes')
     pose = f'{shift.x:.4f} {shift.y:.4f} {shift.z:.4f} 0 0 0'
     visual = mesh_visual(uri, scale, pose, extra)
     if name == 'valve':  # its colour picture has 16 bits per colour, which Gazebo shows far too pale
@@ -525,13 +524,63 @@ def fuel(name):
     write_model(name, visual, lo + shift, hi + shift, 'box', f'Gazebo Fuel "{file.split("/")[0]}", scale {scale}.')
 
 
+def pixels_of(image):
+    """The pixels as rows x columns x 4, 0 to 1, as on the screen. Row 0 is the bottom."""
+    import numpy as np
+    pixels = np.empty(len(image.pixels), np.float32)
+    image.pixels.foreach_get(pixels)
+    return pixels.reshape(image.size[1], image.size[0], 4)
+
+
+def places_of(objects, size, zero=(0, 0, 0), scale=1, material=None):
+    """Where on these objects each pixel of their picture lies. material: only its faces."""
+    import numpy as np
+    triangles, uvs = [], []
+    for o in objects:
+        mesh, layer = o.data, o.data.uv_layers.active.data
+        mesh.calc_loop_triangles()
+        for t in mesh.loop_triangles:
+            if material is None or mesh.materials[t.material_index].name == material:
+                triangles.append([mesh.vertices[v].co for v in t.vertices])
+                uvs.append([layer[i].uv for i in t.loops])
+    return dirt.Places((np.array(triangles, np.float32) - np.array(zero, np.float32)) * scale, np.array(uvs, np.float32), size)
+
+
+def save_picture(path, pixels):
+    """pixels: rows x columns x 3 (or a grey picture without the last), 0 to 1."""
+    import numpy as np
+    pixels = np.dstack([pixels] * 3) if pixels.ndim == 2 else pixels
+    image = bpy.data.images.new(path.stem, pixels.shape[1], pixels.shape[0])
+    image.pixels.foreach_set(np.dstack([np.clip(pixels, 0, 1), np.ones(pixels.shape[:2])]).astype(np.float32).ravel())
+    image.filepath_raw, image.file_format = str(path), 'JPEG' if path.suffix == '.jpg' else 'PNG'
+    image.save(quality=95)
+
+
+def rust_photo():
+    return dirt.RustPhoto(*(pixels_of(bpy.data.images.load(str(SOURCE / f'textures/{name}/color.jpg')))[..., :3]
+                            for name in ('rusty_metal_02', 'rust_coarse_01')))
+
+
+def paint_pump(source, folder):
+    """The pumps in data/reference/B_blue are a darker, greener blue than their pipes, and dull. Then dust, rust and oil."""
+    import numpy as np
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    size = 2048  # twice the download, so that the rust stays sharp
+    places = places_of([panels.load_dae(source, 'pump')], size)
+    colour, rough, metal = (dirt.resized(pixels_of(bpy.data.images.load(str(source.parent.parent / f'materials/textures/pump_{kind}.png')))[..., :3], size, size)
+                            for kind in ('albedo', 'roughness', 'metallic'))
+    colour, rough, metal = dirt.pump(colour * np.array([0.92, 0.86, 0.82]), rough[..., 0] * 0.6 + 90 / 255, metal[..., 0], places, rust_photo())
+    for kind, pixels in (('albedo', colour), ('roughness', rough[::2, ::2]), ('metallic', metal[::2, ::2])):
+        save_picture(folder / f'pump_{kind}.png', pixels)
+
+
 def repaint(image, name, pixels):
     """Use these pixels, saved as a new picture, wherever the loaded model uses this image."""
     new = bpy.data.images.new(name, *image.size)
     new.colorspace_settings.name = image.colorspace_settings.name
     new.pixels.foreach_set(pixels.ravel())
     new.filepath_raw, new.file_format = f'{tempfile.mkdtemp()}/{name}.jpg', 'JPEG'
-    new.save()
+    new.save(quality=95)
     for material in bpy.data.materials:
         for node in material.node_tree.nodes if material.node_tree else ():
             if node.type == 'TEX_IMAGE' and node.image == image:
@@ -552,50 +601,133 @@ def paint_plain(name, colour):
         if kind == 'diff':
             light = pixels[:, :3].mean(axis=1, keepdims=True)
             pixels[:, :3] = np.clip(np.array(colour) * np.clip(light / np.median(light), 0.3, 1.6) ** 0.3, 0, 1)
+            if name.startswith('pump_'):  # within reach of oil and dirty hands
+                wide, high = image.size
+                up, across = (a / wide * 0.6 for a in np.divmod(np.arange(wide * high), wide))
+                grow, rusty = rust_photo().at(across, up)
+                much = 0.10 + 0.07 * dirt.noise(np.stack([across, up, 0 * up], axis=-1), 0.06, 51)
+                pixels[:, :3] = pixels[:, :3] + 0.8 * dirt.specks(much, grow)[:, None] * (rusty - pixels[:, :3])
         else:
             pixels[:, 1], pixels[:, 2] = 0.55, 0
         repaint(image, f'{name}_{image.name.split(".")[0]}', pixels)
 
 
-def paint_machine():
-    """Fresh dark blue paint over the rusty green and yellow of the generator. Its lines and some dirt stay visible."""
+def paint_machine(parts, lo, scale):
+    """Dark blue paint over the rusty green and yellow of the generator, then dust and rust. Its lines stay visible."""
     import numpy as np
-    for image in list(bpy.data.images):
-        if not image.size[0] or 'Normal' in image.name:
+    photo = rust_photo()
+    for material in list(bpy.data.materials):
+        images = [n.image for n in material.node_tree.nodes if n.type == 'TEX_IMAGE'] if material.node_tree else []
+        albedo = next((i for i in images if 'Albedo' in i.name), None)
+        shine = next((i for i in images if 'Roughness' in i.name), None)
+        if not albedo:
             continue
-        pixels = np.empty(len(image.pixels), np.float32)
-        image.pixels.foreach_get(pixels)
-        pixels = pixels.reshape(-1, 4)
-        if 'Albedo' in image.name:
-            light = pixels[:, :3].max(axis=1, keepdims=True)
-            shade = np.clip(light / np.median(light), 0.25, 1.5) ** 0.4
-            pixels[:, :3] = np.clip(0.88 * np.array(MACHINE_PAINT) * shade + 0.12 * pixels[:, :3], 0, 1)
-        else:  # paint is no bare metal
-            pixels[:, 1], pixels[:, 2] = np.clip(0.3 + 0.4 * pixels[:, 1], 0, 1), 0
-        repaint(image, image.name.split('.')[0].split('-')[0], pixels)
+        colour, other = pixels_of(albedo), pixels_of(shine)
+        light = colour[..., :3].max(axis=2, keepdims=True)
+        shade = np.clip(light / np.median(light), 0.25, 1.5) ** 0.4
+        colour[..., :3] = 0.88 * np.array(MACHINE_PAINT) * shade + 0.12 * colour[..., :3]
+        places = places_of(parts, len(colour), lo, scale, material.name)
+        colour[..., :3], other[..., 1] = dirt.generator(np.clip(colour[..., :3], 0, 1), np.clip(0.3 + 0.4 * other[..., 1], 0, 1), places, photo)
+        other[..., 2] = 0  # paint is no bare metal
+        for image, pixels in ((albedo, colour), (shine, other)):
+            repaint(image, image.name.split('.')[0].split('-')[0], pixels)
 
 
 def paint_blue():
-    """Give the loaded flanged pipes the blue of the pump. Light, dark and rust spots stay visible."""
+    """Give the loaded flanged pipes the blue of the pump. The brown dirt of the download, around bolts and behind flanges,
+    becomes rust. Then make the material of the straight pipes, with its own picture from dirt.py."""
     import numpy as np
+    first = {}  # the pictures of the group with the straight pipes
     for image in list(bpy.data.images):
         kind = 'diff' if '_diff' in image.name else 'arm' if '_rough' in image.name else None
+        if '_group01_nor' in image.name:
+            first['bumps'] = pixels_of(image)[..., :3]
         if kind is None or not image.size[0]:
             continue
-        pixels = np.empty(len(image.pixels), np.float32)
-        image.pixels.foreach_get(pixels)
-        pixels = pixels.reshape(-1, 4)
-        red, green, blue = pixels[:, 0].copy(), pixels[:, 1].copy(), pixels[:, 2].copy()
+        pixels = pixels_of(image)
+        red, green, blue = (pixels[..., i].copy() for i in range(3))
         if kind == 'diff':
             light = (red + green + blue) / 3
-            shade = np.clip(light / np.median(light), 0.4, 1.7)[:, None] ** 0.45
-            rust = np.clip((red - blue - 0.06) / 0.12, 0, 1)[:, None] * 0.6
-            rust[red - blue > 0.3] = 1  # the wheels of the valves stay red
-            pixels[:, :3] = np.clip(np.array(PAINT) * shade, 0, 1) * (1 - rust) + pixels[:, :3] * rust
+            shade = np.clip(light / np.median(light), 0.4, 1.7)[..., None] ** 0.45
+            wheel = red - blue > 0.3  # the wheels of the valves stay red
+            dial = (red - blue > 0.04) & (light > 0.42)  # of the small gauge
+            brown = np.clip((red - blue - 0.01) / 0.06, 0, 1) * ~wheel
+            painted = np.clip(np.array(PAINT) * shade, 0, 1)
+            rusty = np.array(dirt.RUST) / 255 * np.clip(0.55 + 0.45 * light / np.median(light), 0.5, 1.3)[..., None]
+            much = (dirt.PIPE_DIRT['rust'] * brown)[..., None]
+            if '_group01' in image.name:  # the straight pipes get their rust from dirt.py: the large patches in the middle stay faint
+                first['diff'] = painted * (1 - 0.25 * much) + rusty * 0.25 * much
+            pixels[..., :3] = np.where((wheel | dial)[..., None], pixels[..., :3], painted * (1 - much) + rusty * much)
         else:  # paint is no bare metal, and it shines a little
-            pixels[:, 1] = np.clip(0.32 + (green - np.median(green)) * 0.6, 0.2, 0.9)
-            pixels[:, 2] = 0
+            pixels[..., 1] = np.clip(0.32 + (green - np.median(green)) * 0.6, 0.2, 0.9)
+            pixels[..., 2] = 0
+            if '_group01' in image.name:
+                first['arm'] = pixels[..., 1:2]
         repaint(image, f"pipes_blue_{image.name.split('_group')[1][:2]}_{kind}", pixels)
+
+    tube = bpy.data.materials['modular_industrial_pipes_01_group01'].copy()
+    tube.name = TUBE_LOOK
+    colour, rough, bumps = dirt.tubes(first['diff'], first['arm'], first['bumps'], rust_photo())
+    shine = np.dstack([np.ones_like(rough), rough, np.zeros_like(rough)])[::2, ::2]
+    for node in [n for n in tube.node_tree.nodes if n.type == 'TEX_IMAGE']:
+        kind = 'colour' if '_diff' in node.image.name else 'bumps' if '_nor' in node.image.name else 'shine'
+        path = pathlib.Path(tempfile.mkdtemp()) / f'pipes_blue_tube_{kind}.jpg'
+        save_picture(path, {'colour': colour, 'bumps': bumps, 'shine': shine}[kind])
+        space = node.image.colorspace_settings.name
+        node.image = bpy.data.images.load(str(path))
+        node.image.colorspace_settings.name = space
+
+
+TUBE_LOOK = 'pipes_blue_tube'
+
+
+def is_straight(model):
+    return model.startswith(('blue_straight', 'blue_big_straight'))
+
+
+def thickness(model):
+    return 1.25 if 'big' in model else 1
+
+
+def dress_tube(o, axis, middle, length, thick, up=Z, turn=0):
+    """Take the pipe between the two flanges off this piece and lay the picture of dirt.tubes() around it, so that dust
+    lies on top and dirt runs down. Returns the pipe. thick: how many times as thick as the download. turn: other marks."""
+    lying = abs(axis.dot(up)) < 0.5
+    if turn % 2 if lying else axis.dot(up) > 0:  # the picture starts at the top of a standing pipe
+        axis = -axis
+    low = -up if lying else X
+    low = (low - axis * low.dot(axis)).normalized()  # here the picture starts, going around
+    side = low.cross(axis)  # this way around, or the bumps would point inwards
+    strip = (0 if lying else 2) + (length < 1.2)
+    shift = 0 if lying else math.radians(30) * (5 * turn % 12)
+    pipe = o.copy()
+    pipe.data = o.data.copy()
+    bpy.context.collection.objects.link(pipe)
+
+    def is_pipe(face):
+        return abs(face.normal.dot(axis)) < 0.1 and all(
+            0.0625 < ((v.co - middle) - axis * (v.co - middle).dot(axis)).length / thick < 0.0705 for v in face.verts) \
+            and max(abs((v.co - middle).dot(axis)) for v in face.verts) < length / 2 - 0.015 * thick
+    for piece, keep in ((o, False), (pipe, True)):
+        mesh = bmesh.new()
+        mesh.from_mesh(piece.data)
+        mesh.normal_update()
+        bmesh.ops.delete(mesh, geom=[f for f in mesh.faces if is_pipe(f) != keep], context='FACES')
+        if keep:
+            layer = mesh.loops.layers.uv.active
+            assert mesh.faces, f'{o.name}: no pipe found'
+            for face in mesh.faces:
+                around = [math.atan2(p.dot(side), p.dot(low)) for p in (l.vert.co - middle for l in face.loops)]
+                around = [a + 2 * math.pi * round((around[0] - a) / (2 * math.pi)) + shift for a in around]
+                whole = math.floor(sum(around) / len(around) / (2 * math.pi))
+                for loop, a in zip(face.loops, around):
+                    along = (loop.vert.co - middle).dot(axis) / (length - 0.05 * thick) + 0.5
+                    loop[layer].uv = min(max(along, 0.001), 0.999), (strip + min(max(a / (2 * math.pi) - whole, 0.004), 0.996)) / len(dirt.STRIPS)
+        mesh.to_mesh(piece.data)
+        mesh.free()
+    pipe.data.materials.clear()
+    pipe.data.materials.append(bpy.data.materials[TUBE_LOOK])
+    return pipe
 
 
 def glow(strength):
@@ -715,10 +847,14 @@ def joined(model, file):
             o.data = o.data.copy()
             set_length(o, float(length))
         rx, ry, rz = (math.radians(a) for a in turn or (0, 0, 0))
+        turn_only, (lo, hi) = Euler((rx, ry, rz)).to_matrix(), bounds(o)
         zero = ELBOW_CORNER * {'blue_elbow': 1, 'blue_big_elbow': 1.25}.get(piece, 0)
-        bake(o, Matrix.Translation((x, y, z)) @ Euler((rx, ry, rz)).to_matrix().to_4x4() @ Matrix.Translation(-zero))
+        bake(o, Matrix.Translation((x, y, z)) @ turn_only.to_4x4() @ Matrix.Translation(-zero))
         assert len(o.data.materials) == 1, piece
         groups.setdefault(o.data.materials[0].name, []).append(o)
+        if is_straight(piece):
+            pipes_so_far = groups.setdefault(TUBE_LOOK, [])
+            pipes_so_far.append(dress_tube(o, turn_only @ Z, Vector((x, y, z)), hi.z - lo.z, thickness(piece), turn=len(pipes_so_far)))
     shapes = []
     for k, group in enumerate(groups.values(), 1):
         o = join(group)
@@ -755,11 +891,17 @@ def pipes(file, wanted):
         chosen.append(o)
         if model in wanted:
             straight = 'cm' in model
-            write_model(model, mesh_visual(f'model://ros2_car_description/meshes/{file}', submesh=model),
-                        *bounds(o), 'cylinder' if straight else 'box', f'Poly Haven "{source}", piece {piece}.')
+            shapes = [model, f'{model}_tube'] if is_straight(model) else [model]
+            visual = '\n'.join(mesh_visual(f'model://ros2_car_description/meshes/{file}', submesh=s, name='visual' if s == model else 'tube') for s in shapes)
+            write_model(model, visual, *bounds(o), 'cylinder' if straight else 'box', f'Poly Haven "{source}", piece {piece}.')
     for model, (its_file, _) in JOINED.items():
         if its_file == file:
             chosen += joined(model, file)
+    for o in [o for o in chosen if is_straight(o.name)]:  # last, because joined() needs the whole pieces
+        lo, hi = bounds(o)
+        tube = dress_tube(o, Z, Vector(), hi.z - lo.z, thickness(o.name), up=-X if o.name in LYING else Z)
+        tube.name = tube.data.name = f'{o.name}_tube'
+        chosen.append(tube)
     export(PACKAGE / 'meshes' / file, chosen)
 
 

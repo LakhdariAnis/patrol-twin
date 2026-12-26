@@ -11,6 +11,10 @@
         <pose>0 0 0 0 0 0</pose>
         <geometry><mesh><uri>model://ros2_car_description/meshes/pipes_blue.glb</uri><submesh><name>island_north_1</name></submesh></mesh></geometry>
       </visual>
+      <visual name="island_north_2">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>model://ros2_car_description/meshes/pipes_blue.glb</uri><submesh><name>island_north_2</name></submesh></mesh></geometry>
+      </visual>
     </link>
   </model>
 </sdf>

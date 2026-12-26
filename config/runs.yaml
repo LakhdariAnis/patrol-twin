@@ -1,0 +1,62 @@
+# What may differ from run to run. scripts/make_run.py picks the values with the seed of the run and writes them
+# into its run file. From the table "What changes between runs" in the project plan.
+# Lamps are lamp_0 to lamp_5, as in worlds/pump_room.sdf.
+
+# Which light, marks, speed and camera noise a run may get. The seed picks one of the listed ones.
+# test_only may stand only at `test`: make_run.py refuses it for every other kind.
+kinds:
+  learn_same: {light: [normal], marks: usual, speed: [usual], noise: [usual]}
+  learn_light: {light: [different], marks: usual, speed: [usual], noise: [usual]}
+  tune: {light: [normal, different], marks: usual, speed: [usual], noise: [usual]}
+  test: {light: [normal, different, test_only], marks: test_only, speed: [usual, test_only], noise: [usual, test_only]}
+  map: {light: [normal]}          # nothing moved, no mark, the normal speed, noise of middle strength, two laps
+
+light:                            # brightness: of all lamps, 1 = as in the frozen room. one_off: this lamp is off
+  normal: {}
+  different: {brightness: [0.75, 1.15], one_off: [1, 2, 5]}
+
+# Metres from the place in the frozen room, and degrees. Smaller than the plan's 15 cm and 20 degrees where
+# something stands in the way.
+most_moved: 0.15
+things:
+  # Further north the bucket would stand in a post of the pump row.
+  bucket: {x: [-0.15, 0.15], y: [-0.15, 0.03], turn: [-20, 20]}
+  # The broom leans on the wall: its y follows from its turn, so that its tip stays there.
+  broom: {x: [-0.15, 0.08], turn: [-20, 20], leans: 0.283}
+  # The hose hangs flat on the wall and turns around its hook.
+  hose: {x: [-0.15, 0.15], turn: [-20, 20]}
+  # The cart with its tools. half: half its length and width; room_y: where its corners may be, seen from its
+  # middle: before the wall, and 0.9 m from the normal route.
+  tool_cart: {x: [-0.15, 0.08], y: [-0.06, 0.15], turn: [-12, 12], half: [0.637, 0.377], room_y: [-0.455, 0.62]}
+
+marks:                            # a dry scuff or dust on the floor
+  pictures: [dry_scuff, dry_dust]
+  size: [0.5, 0.8]                # m, one side of the picture
+  shift: 0.1                      # m, at most this far from the place, along x and along y
+  usual:
+    chance: 0.25                  # share of the runs with a mark
+    most: 1
+    places: [[2.0, -0.6], [2.4, 1.0], [6.2, 2.8], [1.4, 4.8], [-0.4, 3.3], [8.1, 1.8]]
+
+drive:
+  corner_moved: 0.10              # m, every corner point of loop_route moves at most this far
+  normal: {speed: 0.3, turn_speed: 0.4}   # m/s, rad/s; for the map and for seed 0
+  # The map run drives the normal route, and then a second lap with every corner this much nearer to the middle of
+  # the room, along x and along y. So the 3D map also knows places beside the normal line.
+  map_second_lap: 0.10
+  usual: {speed: [0.25, 0.32], turn_speed: [0.35, 0.45]}
+
+# Added by unpack_run.sh, never stored. Standard deviation. colour: of 255; depth: share of the distance.
+noise:
+  normal: {colour: 1.75, depth: 0.002}
+  usual: {colour: [1.0, 2.5], depth: [0.002, 0.002]}
+
+# Values that the robot never saw before the final test.
+test_only:
+  light: {brightness: [0.60, 0.70], one_off: [3, 4]}
+  marks:
+    chance: 0.5
+    most: 2
+    places: [[4.3, 1.0], [4.4, 4.9], [8.0, 4.0], [0.3, 2.2], [6.3, -0.7]]   # next to the usual ones
+  drive: {speed: [0.20, 0.25], turn_speed: [0.35, 0.45]}
+  noise: {colour: [2.5, 3.5], depth: [0.002, 0.004]}

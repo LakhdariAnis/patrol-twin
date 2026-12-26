@@ -11,6 +11,10 @@
         <pose>0 0 0 0 0 0</pose>
         <geometry><mesh><uri>model://ros2_car_description/meshes/pipes_blue.glb</uri><submesh><name>blue_big_straight_125cm</name></submesh></mesh></geometry>
       </visual>
+      <visual name="tube">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>model://ros2_car_description/meshes/pipes_blue.glb</uri><submesh><name>blue_big_straight_125cm_tube</name></submesh></mesh></geometry>
+      </visual>
     </link>
   </model>
 </sdf>

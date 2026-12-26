@@ -4,8 +4,8 @@
     <static>true</static>
     <link name="link">
       <collision name="collision">
-        <pose>4.7169 -1.4914 0.6061 0 0 0</pose>
-        <geometry><box><size>0.8339 0.8924 1.2078</size></box></geometry>
+        <pose>5.1265 -1.4914 0.6054 0 0 0</pose>
+        <geometry><box><size>0.6691 0.8925 1.2091</size></box></geometry>
       </collision>
       <visual name="floor_cable_black">
         <pose>0 0 0 0 0 0</pose>

@@ -1,9 +1,10 @@
 """Start the simulation, load the saved map and find the car on it.
 
 Same arguments as sim.launch.py: gui:=false hides Gazebo, rviz:=false hides RViz.
-The default world and map are the pump room. The map of the pump room does not exist yet (sprint 2 makes it), so this does not start before then.
-After it starts, click "2D Pose Estimate" in RViz and drag at the car's real
-position and direction. Until you do, AMCL does not know where the car is.
+run:=, quality:= and the other arguments of sim.launch.py work here too.
+The default world and map are the pump room. AMCL starts with the guess that the
+car stands where it was put: x:=, y:=, yaw:=, by default the zero of the map. No click
+in RViz is needed; "2D Pose Estimate" still works and overrides the guess.
 """
 import os
 
@@ -14,6 +15,7 @@ from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
+from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
@@ -22,6 +24,7 @@ def generate_launch_description():
     map_yaml = PathJoinSubstitution([bringup, 'maps', [LaunchConfiguration('map'), '.yaml']])
     rviz_config = os.path.join(bringup, 'rviz', 'localization.rviz')
     sim_time = {'use_sim_time': True}
+    start = {f'initial_pose.{k}': ParameterValue(LaunchConfiguration(k), value_type=float) for k in ('x', 'y', 'yaw')}
 
     return LaunchDescription([
         DeclareLaunchArgument('gui', default_value='true',
@@ -46,7 +49,7 @@ def generate_launch_description():
              parameters=[amcl_params, sim_time, {'yaml_filename': map_yaml}]),
         # amcl: compares /scan with /map, publishes the map -> odom transform.
         Node(package='nav2_amcl', executable='amcl', name='amcl',
-             parameters=[amcl_params, sim_time]),
+             parameters=[amcl_params, sim_time, start]),
         # Both nodes start "unconfigured". The lifecycle manager configures and
         # activates them in order (map first, then amcl).
         Node(package='nav2_lifecycle_manager', executable='lifecycle_manager',

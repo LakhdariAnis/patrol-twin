@@ -22,6 +22,9 @@
 
   <!-- low or high: the camera settings of that mode in config/quality.yaml. -->
   <xacro:arg name="quality" default="low"/>
+  <!-- Camera pictures per second; 0 = the fps of the mode. -->
+  <xacro:arg name="fps" default="0"/>
+  <xacro:property name="fps" value="$(arg fps)"/>
   <xacro:property name="quality" value="$(arg quality)"/>
   <xacro:property name="quality_file" value="$(env HOME)/config/quality.yaml"/>
   <xacro:property name="picture" value="${xacro.load_yaml(quality_file)[quality]}"/>
@@ -410,7 +413,7 @@
     <sensor name="camera" type="rgbd_camera">
       <topic>/camera</topic>
       <gz_frame_id>camera_link</gz_frame_id>
-      <update_rate>${picture['fps']}</update_rate>
+      <update_rate>${fps or picture['fps']}</update_rate>
       <always_on>true</always_on>
       <camera>
         <horizontal_fov>1.396</horizontal_fov>

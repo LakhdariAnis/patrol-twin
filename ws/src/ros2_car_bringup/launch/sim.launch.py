@@ -1,16 +1,21 @@
 """Start Gazebo with a world and put the car in it. gui:=false runs without a window.
 
 quality:=low|high picks the camera settings and the shadows from config/quality.yaml.
+fps:=10 changes the camera pictures per second; 0 (the default) keeps those of the mode.
 world:= picks another file in worlds/; the default is the pump room.
+run:=<file> changes the light, the loose things and the marks on the floor as a run file of scripts/make_run.py says,
+and puts its faults in (parts gone, tools, puddles); without it the room is the frozen one. The room files themselves never change.
+world_out:=<folder> keeps the finished world file there, for scripts/check_healthy.py.
+gravity:=false: the robot stays exactly where it is put, only for comparing pictures (scripts/check_visible.py).
 x:=, y:=, yaw:= set where the car starts (default: the world origin).
 """
 import os
+import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
-import xacro
 import yaml
-from ament_index_python.packages import get_package_share_directory
+from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction
 from launch.conditions import IfCondition
@@ -18,21 +23,29 @@ from launch.substitutions import Command, LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
+sys.path.insert(0, os.path.join(get_package_prefix('ros2_car_bringup'), 'lib', 'ros2_car_bringup'))
+from run_world import load  # noqa: E402
+
 
 def start_world(context):
     """Start Gazebo with the world file, without its shadows when the quality mode says so.
 
-    The world goes through xacro first, so it can use the shared look in worlds/look.xacro.
+    load() puts it through xacro first, so it can use the shared look in worlds/look.xacro, and then applies
+    the run file.
     """
     with open(os.path.expanduser('~/config/quality.yaml')) as f:
         settings = yaml.safe_load(f)[LaunchConfiguration('quality').perform(context)]
     path = os.path.join(get_package_share_directory('ros2_car_description'), 'worlds',
                         LaunchConfiguration('world').perform(context) + '.sdf')
-    world = ET.ElementTree(ET.fromstring(xacro.process_file(path).toxml()))
+    world = load(path, os.path.expanduser(LaunchConfiguration('run').perform(context)))
     if not settings['shadows']:
         for tag in (*world.iter('cast_shadows'), *world.iter('shadows')):
             tag.text = 'false'
-    path = os.path.join(tempfile.mkdtemp(), os.path.basename(path))
+    if LaunchConfiguration('gravity').perform(context) == 'false':
+        ET.SubElement(world.find('world'), 'gravity').text = '0 0 0'
+    folder = LaunchConfiguration('world_out').perform(context) or tempfile.mkdtemp()
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, os.path.basename(path))
     world.write(path)
     # -r starts the simulation running; -s runs only the simulation "server".
     return [ExecuteProcess(cmd=['gz', 'sim', '-r', '-s', path], output='screen')]
@@ -40,10 +53,10 @@ def start_world(context):
 
 def generate_launch_description():
     world_name = LaunchConfiguration('world')
-    quality = LaunchConfiguration('quality')
+    quality, fps = LaunchConfiguration('quality'), LaunchConfiguration('fps')
     model = os.path.join(get_package_share_directory('ros2_car_description'),
                          'urdf', 'ros2_car.urdf.xacro')
-    robot_description = ParameterValue(Command(['xacro ', model, ' quality:=', quality]), value_type=str)
+    robot_description = ParameterValue(Command(['xacro ', model, ' quality:=', quality, ' fps:=', fps]), value_type=str)
     bridge = os.path.join(get_package_share_directory('ros2_car_bringup'),
                           'config', 'bridge.yaml')
     rviz_config = os.path.join(get_package_share_directory('ros2_car_bringup'),
@@ -57,6 +70,14 @@ def generate_launch_description():
                               description='world file name in worlds/, without .sdf'),
         DeclareLaunchArgument('quality', default_value='low', choices=['low', 'high'],
                               description='low = fast, for checks; high = for all we record or show'),
+        DeclareLaunchArgument('fps', default_value='0',
+                              description='camera pictures per second, 0 = as the quality mode says'),
+        DeclareLaunchArgument('run', default_value='',
+                              description='run file of scripts/make_run.py; empty = the frozen room'),
+        DeclareLaunchArgument('world_out', default_value='',
+                              description='folder for the finished world file; empty = a temporary one'),
+        DeclareLaunchArgument('gravity', default_value='true', choices=['true', 'false'],
+                              description='false = nothing falls or drives, for exact camera places'),
         DeclareLaunchArgument('gui', default_value='true',
                               description='false = no Gazebo window'),
         DeclareLaunchArgument('x', default_value='0.0', description='car start x in the world (m)'),
@@ -65,10 +86,10 @@ def generate_launch_description():
         DeclareLaunchArgument('rviz', default_value='false',
                               description='true = also open RViz with the sensor view'),
         OpaqueFunction(function=start_world),
-        # Tells the recorders which mode runs, so every recording can save it.
+        # Tells the recorders which mode and fps run, so every recording can save them.
         ExecuteProcess(cmd=['ros2', 'topic', 'pub', '--rate', '0.2',
                             '--qos-durability', 'transient_local', '--qos-reliability', 'reliable',
-                            '/quality', 'std_msgs/msg/String', ['{data: ', quality, '}']]),
+                            '/quality', 'std_msgs/msg/String', ['{data: ', quality, ' ', fps, '}']]),
         # The window (-g) is a separate program, so if it crashes the simulation
         # keeps running.
         ExecuteProcess(cmd=['gz', 'sim', '-g'],
