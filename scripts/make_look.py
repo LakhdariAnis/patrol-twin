@@ -112,7 +112,10 @@ FLOOR_SHADOWS = [*((*base, 0.10, 0.75) for base in BASES),
                                                        (6.8, -1.9), (-0.8, -1.9), (9.7, 4.6), (9.7, 4.4), (-2.1, 1.4), (-2.1, 1.2)]),
                  *((x, y, 0.09, 0.08, 0.5) for x, y in [(5.0, 2.55), (5.25, 3.45)]), (6.62, 7.45, 0.17, 0.10, 0.6),
                  (4.085, 4.235, 7.125, 7.275, 0.06, 0.55), (4.445, 4.595, 7.125, 7.275, 0.06, 0.55),  # feet of the inlet pipe
-                 (4.33, 4.57, 6.765, 7.005, 0.04, 0.45), (5.43, 5.67, 1.33, 1.57, 0.04, 0.45),  # floor drains
+                 (-0.966, -0.816, 7.125, 7.275, 0.06, 0.55), (-1.575, -1.425, 7.125, 7.275, 0.06, 0.45), (1.96, 2.09, 7.135, 7.265, 0.06, 0.55),
+                 (1.305, 1.455, 2.545, 2.695, 0.06, 0.55), (5.125, 5.275, 2.545, 2.695, 0.06, 0.55),  # feet of the pipe island
+                 (0.135, 0.225, 6.735, 6.825, 0.04, 0.5), (2.855, 2.945, 6.735, 6.825, 0.04, 0.5), (2.255, 2.345, 3.815, 3.905, 0.04, 0.5),  # drain pipes
+                 (4.33, 4.57, 6.765, 7.005, 0.04, 0.45), (5.43, 5.67, 1.33, 1.57, 0.04, 0.45), (4.44, 4.68, 2.43, 2.67, 0.04, 0.45),  # floor drains
                  (7.05, 7.85, 7.54, 8.0, 0.10, 0.75), (8.08, 9.42, 7.33, 8.0, 0.12, 0.75),  # cabinet, console
                  (8.73, 9.67, 4.95, 6.95, 0.14, 0.6), (9.30, 9.8, 0.65, 2.15, 0.10, 0.75),  # desk, electrical panels
                  (4.84, 5.76, -2.0, -1.55, 0.10, 0.75), (5.89, 6.41, -2.0, -1.55, 0.10, 0.75), (2.38, 3.06, -1.98, -1.56, 0.10, 0.65),  # power boxes, tool chest
@@ -423,21 +426,22 @@ def tags():
         picture[166:346, 16:496] = (222, 230, 232, 255)
         cv2.putText(picture, text, (40, 302), cv2.FONT_HERSHEY_DUPLEX, 4.0, (35, 35, 35, 255), 14, cv2.LINE_AA)
         cv2.imwrite(str(PACKAGE / f'textures/tag_{name}.png'), picture)
-    # The plate on a motor, 12 x 7.5 cm, without a maker's name. The numbers fit a real motor of this size.
-    picture = np.zeros((512, 512, 4), np.uint8)
-    picture[96:416, 2:510] = (120, 122, 122, 255)
-    picture[102:410, 8:504] = (196, 200, 200, 255)
-    for y in (160, 222, 284, 346):
-        picture[y:y + 3, 22:490] = (70, 70, 70, 255)
-    picture[163:346, 255:258] = (70, 70, 70, 255)
-    cv2.putText(picture, 'MOTOR  3~  P-103', (70, 146), cv2.FONT_HERSHEY_DUPLEX, 1.25, (40, 40, 40, 255), 2, cv2.LINE_AA)
-    for k, (left, right) in enumerate((('15 kW', '400 V'), ('1470 rpm', '50 Hz'), ('28 A', 'IP 55'))):
-        for x, word in ((34, left), (270, right)):
-            cv2.putText(picture, word, (x, 206 + 62 * k), cv2.FONT_HERSHEY_DUPLEX, 1.2, (40, 40, 40, 255), 2, cv2.LINE_AA)
-    cv2.putText(picture, '118 kg   2019', (120, 394), cv2.FONT_HERSHEY_DUPLEX, 1.0, (40, 40, 40, 255), 2, cv2.LINE_AA)
-    for x, y in ((24, 118), (488, 118), (24, 394), (488, 394)):
-        cv2.circle(picture, (x, y), 9, (60, 60, 60, 255), -1, cv2.LINE_AA)
-    cv2.imwrite(str(PACKAGE / 'textures/motor_plate.png'), picture)
+    # The plate on a motor, 12 x 7.5 cm, without a maker's name. The numbers fit a real motor of this size. One for each pump.
+    for n in (1, 2, 3):
+        picture = np.zeros((512, 512, 4), np.uint8)
+        picture[96:416, 2:510] = (120, 122, 122, 255)
+        picture[102:410, 8:504] = (196, 200, 200, 255)
+        for y in (160, 222, 284, 346):
+            picture[y:y + 3, 22:490] = (70, 70, 70, 255)
+        picture[163:346, 255:258] = (70, 70, 70, 255)
+        cv2.putText(picture, f'MOTOR  3~  P-10{n}', (70, 146), cv2.FONT_HERSHEY_DUPLEX, 1.25, (40, 40, 40, 255), 2, cv2.LINE_AA)
+        for k, (left, right) in enumerate((('15 kW', '400 V'), ('1470 rpm', '50 Hz'), ('28 A', 'IP 55'))):
+            for x, word in ((34, left), (270, right)):
+                cv2.putText(picture, word, (x, 206 + 62 * k), cv2.FONT_HERSHEY_DUPLEX, 1.2, (40, 40, 40, 255), 2, cv2.LINE_AA)
+        cv2.putText(picture, '118 kg   2019', (120, 394), cv2.FONT_HERSHEY_DUPLEX, 1.0, (40, 40, 40, 255), 2, cv2.LINE_AA)
+        for x, y in ((24, 118), (488, 118), (24, 394), (488, 394)):
+            cv2.circle(picture, (x, y), 9, (60, 60, 60, 255), -1, cv2.LINE_AA)
+        cv2.imwrite(str(PACKAGE / f'textures/motor_plate_{n}.png'), picture)
     # Black band with the flow direction on the dark pipes, as in data/reference/A_modern. Square and clear around the band.
     for name, tip in (('left', 60), ('right', 452)):
         picture = np.zeros((512, 512, 4), np.uint8)

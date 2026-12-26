@@ -1,7 +1,7 @@
-"""Small parts of a pump that are not pipes: meters, motor cable, feet of the pipe posts, floor drain. Used by prepare_models.py,
-inside Blender. They become one shape with one set of pictures (1024 pixels), so three pumps would share it.
+"""Small parts that are not pipes: meters, cables, feet, clamps, floor drain, chain. Used by prepare_models.py, inside Blender.
+One shape for each place in SETS; all of them share one set of pictures.
 
-Places: x from the middle of the pump, y and z in the room, all in metres. The front looks to -y.
+Places in metres. At a pump x counts from its middle, y and z in the room; at the pipe island all three in the room. The front looks to -y.
 """
 import math
 import pathlib
@@ -14,15 +14,25 @@ from panels import box, round_part, tube
 
 PARTS = None  # folder of the downloaded parts, set by prepare_models.py
 ROW = 7.2  # y of the middle line of the pumps
-METERS = [(-1.30, 7.145, 0.90), (-0.81, 7.005, 1.05)]  # where their pipes end: on the inlet pipe, and beside the outlet of the pump
+# Where the pipes of the meters end, the turn of the needle, and the way the meter looks: 0 is to -y, 90 to +x (both in degrees). The
+# pressure is lower before a pump than behind it.
+METERS = {'pump_fittings': [(-1.30, 7.145, 0.90, 100, 0), (-0.81, 7.005, 1.05, 0, 0)],  # on the inlet pipe, beside the outlet of the pump
+          'pump_1_fittings': [(-1.60, 7.145, 1.05, 85, 0), (-0.33, 6.995, 1.00, 12, 0)],
+          'pump_2_fittings': [(-1.32, 7.145, 0.93, 92, 0)],
+          'island_fittings': [(1.796, 2.37, 1.30, 40, -90), (3.55, 2.495, 1.22, 65, 0), (3.40, 3.455, 1.25, 25, 180)]}
 METER_WIDE = 0.10
 VALVE_FOOT, POST = (-0.98, ROW), (-1.34, ROW)  # below the inlet valve; the white post below the inlet pipe, which was there already
+FOOT_HIGH = 0.545  # height of its top
+TEE_FOOT, POST_1 = (-1.391, ROW), (-2.0, ROW)  # the same at pump 1
+ISLAND_FEET = [(1.38, 2.62, 0.282), (5.20, 2.62, 0.643)]  # below two bends, with the height of the pipe there
+RACK, RACK_LEVELS = (2.49, 3.25, 4.30), (0.3425, 0.7001, 1.4365, 1.7941)  # the posts of the island, and its pipes
+COOLING = (2.55, 1.07)  # y and z of the thin pipe between the thick ones
 DRAIN, DRAIN_WIDE = (-1.05, 6.885), 0.24  # the floor drain below the end of the drain pipe
 
 # look: colour (0 to 1, as on the screen), roughness, metalness, how dirty it may get (0 to 1)
 LOOKS = {'steel': ((0.52, 0.53, 0.53), 0.42, 0.7, 1.0), 'case': ((0.66, 0.66, 0.65), 0.30, 0.8, 0.35), 'brass': ((0.60, 0.46, 0.22), 0.38, 0.7, 0.6),
          'dial': ((0.90, 0.90, 0.87), 0.35, 0.0, 0.08), 'black': ((0.05, 0.05, 0.05), 0.5, 0.0, 0.0), 'red': ((0.62, 0.05, 0.04), 0.5, 0.0, 0.0),
-         'rubber': ((0.075, 0.075, 0.08), 0.62, 0.0, 0.5), 'earth': ((0.30, 0.36, 0.10), 0.6, 0.0, 0.9), 'hole': ((0.02, 0.02, 0.02), 0.95, 0.0, 0.0)}
+         'grey': ((0.36, 0.39, 0.40), 0.6, 0.0, 0.8), 'hose': ((0.40, 0.41, 0.41), 0.45, 0.6, 0.6), 'rubber': ((0.075, 0.075, 0.08), 0.62, 0.0, 0.12), 'earth': ((0.30, 0.36, 0.10), 0.6, 0.0, 0.9), 'hole': ((0.02, 0.02, 0.02), 0.95, 0.0, 0.0)}
 METER_LOOKS = {'02_-_Default': 'case', '07_-_Default': 'brass', 'Material_25': 'dial', 'Material_29': 'dial', 'Material_31': 'dial',
                'Material_26': 'black', 'Material_32': 'red'}  # '01_-_Default' is the glass: left out
 
@@ -55,8 +65,8 @@ def simpler(o, share):
     o.data = small
 
 
-def meters():
-    """The downloaded meter, its stem at its back, at the end of each of the pipes in METERS. Looks to -y, a little up."""
+def meters(places):
+    """The downloaded meter, its stem at its back, at the end of each of these pipes."""
     shapes = [o for o in load_part('gauge_steel') if o.data.materials[0].name.split('.')[0] in METER_LOOKS]
     points = [v.co for o in shapes for v in o.data.vertices]
     low, high = (Vector(f(p[i] for p in points) for i in range(3)) for f in (min, max))
@@ -66,12 +76,13 @@ def meters():
     for o in shapes:
         look = METER_LOOKS[o.data.materials[0].name.split('.')[0]]
         if len(o.data.polygons) > 500:
-            simpler(o, 0.05 if len(o.data.polygons) > 10000 else 0.15)
-        for (x, y, z), back in zip(METERS, (100, 0)):  # degrees: the pressure is lower before the pump than behind it
+            simpler(o, 0.02 if len(o.data.polygons) > 10000 else 0.08)
+        for x, y, z, back, way in places:
             one = o.copy()
             one.data = o.data.copy()
             bpy.context.collection.objects.link(one)
-            one.data.transform(Matrix.Translation((x, y + 0.004, z)) @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Scale(scale, 4)
+            one.data.transform(Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(way), 4, 'Z') @ Matrix.Translation((0, 0.004, 0))
+                               @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Scale(scale, 4)
                                @ Matrix.Rotation(math.radians(back if look == 'red' else 0), 4, 'Z') @ Matrix.Translation(-stem))
             parts.append((look, one))
         bpy.data.objects.remove(o)
@@ -88,13 +99,26 @@ def plate(x, y, wide, thick=0.010):
     return [('steel', o) for o in parts]
 
 
-def valve_foot():
-    """An adjustable foot: plate, threaded rod with two nuts, and a saddle below the inlet valve. Its pipe is in pump_small_pipes()."""
-    x, y = VALVE_FOOT
-    parts = [round_part((x, y, 0.40), 0.034, 0.02, 'Z', 32), round_part((x, y, 0.46), 0.013, 0.14, 'Z', 12),
-             round_part((x, y, 0.42), 0.026, 0.020, 'Z', 6), round_part((x, y, 0.505), 0.026, 0.020, 'Z', 6),
-             box((x - 0.045, y - 0.055, 0.522), (x + 0.045, y + 0.055, 0.545), 0.003)]
-    return plate(x, y, 0.15) + [('steel', o) for o in parts]
+def foot(x, y, high=FOOT_HIGH, wide=0.15):
+    """An adjustable foot: plate, threaded rod with two nuts, and a saddle at this height. Its pipe is foot_pipe() in prepare_models.py."""
+    parts = [round_part((x, y, high - 0.145), 0.034, 0.02, 'Z', 32), round_part((x, y, high - 0.085), 0.013, 0.14, 'Z', 12),
+             round_part((x, y, high - 0.125), 0.026, 0.020, 'Z', 6), round_part((x, y, high - 0.040), 0.026, 0.020, 'Z', 6),
+             box((x - 0.045, y - 0.055, high - 0.023), (x + 0.045, y + 0.055, high), 0.003)]
+    return plate(x, y, wide) + [('steel', o) for o in parts]
+
+
+def gland(x, y, z, turn=0):
+    """The end of a cable in a box or a motor. Its cable leaves to -y, or after a turn (degrees) of 90 to +x."""
+    o, = load_part('cable_gland')
+    low, high = (Vector(f(v.co[i] for v in o.data.vertices) for i in range(3)) for f in (min, max))
+    o.data.transform(Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn), 4, 'Z') @ Matrix.Rotation(math.pi / 2, 4, 'X')
+                     @ Matrix.Scale(0.034 / (high.x - low.x), 4))
+    return [('black', o)]
+
+
+def straps(low, high, heights):
+    """Steel bands that hold a cable at a post, low and high: x and y of their corners."""
+    return [('steel', box((*low, z), (*high, z + 0.012), 0.002)) for z in heights]
 
 
 def motor_cable():
@@ -102,13 +126,44 @@ def motor_cable():
     way = [(0.28, 7.10, 0.930), (0.28, 7.05, 0.928), (0.283, 7.01, 0.90), (0.295, 6.982, 0.83), (0.315, 6.968, 0.70), (0.345, 6.955, 0.55),
            (0.375, 6.935, 0.40), (0.405, 6.905, 0.30), (0.445, 6.880, 0.262), (0.505, 6.850, 0.260), (0.560, 6.815, 0.275), (0.605, 6.797, 0.33),
            (0.633, 6.792, 0.42), (0.637, 6.792, 0.80), (0.636, 6.775, 0.87), (0.632, 6.735, 0.905), (0.630, 6.70, 0.95)]
-    gland, = load_part('cable_gland')
-    low, high = (Vector(f(v.co[i] for v in gland.data.vertices) for i in range(3)) for f in (min, max))
-    gland.data.transform(Matrix.Translation((0.28, 7.112, 0.930)) @ Matrix.Rotation(math.pi / 2, 4, 'X') @ Matrix.Scale(0.034 / (high.x - low.x), 4))
-    straps = [box((0.575, 6.779, z), (0.649, 6.803, z + 0.012), 0.002) for z in (0.50, 0.76)]
     wire = [(0.70, 6.985, 0.31), (0.70, 6.94, 0.30), (0.71, 6.90, 0.256), (0.72, 6.819, 0.254), (0.72, 6.819, 0.0)]
-    return [('rubber', tube(way, 0.0085, 0.015)), ('black', gland), ('earth', tube(wire, 0.0028, 0.012)),
-            ('brass', round_part((0.70, 6.980, 0.31), 0.010, 0.012, 'Y', 6))] + [('steel', o) for o in straps]
+    return [('rubber', tube(way, 0.0085, 0.015)), *gland(0.28, 7.112, 0.930), *earth_wire(wire), *straps((0.575, 6.779), (0.649, 6.803), (0.50, 0.76))]
+
+
+def earth_wire(way):
+    """The thin green wire from the pump's frame to the floor. way: starts at the frame."""
+    x, y, z = way[0]
+    return [('earth', tube(way, 0.0028, 0.012)), ('brass', round_part((x, y - 0.005, z), 0.010, 0.012, 'Y', 6))]
+
+
+def cables_1():
+    """Pump 1: the cable lies on the concrete in a bend before it goes over the edge to its post."""
+    way = [(0.28, 7.10, 0.930), (0.28, 7.05, 0.928), (0.275, 7.01, 0.90), (0.262, 6.982, 0.80), (0.250, 6.965, 0.60), (0.258, 6.950, 0.42),
+           (0.300, 6.925, 0.30), (0.360, 6.895, 0.262), (0.460, 6.885, 0.260), (0.560, 6.900, 0.260), (0.650, 6.870, 0.262), (0.715, 6.835, 0.272),
+           (0.760, 6.800, 0.30), (0.783, 6.792, 0.38), (0.787, 6.792, 0.60), (0.786, 6.775, 0.65), (0.780, 6.735, 0.695), (0.776, 6.70, 0.725)]
+    wire = [(0.15, 6.985, 0.31), (0.15, 6.94, 0.30), (0.16, 6.90, 0.256), (0.17, 6.819, 0.254), (0.17, 6.819, 0.0)]
+    return [('rubber', tube(way, 0.0085, 0.015)), *gland(0.28, 7.112, 0.930), *earth_wire(wire), *straps((0.725, 6.779), (0.799, 6.803), (0.43, 0.56))]
+
+
+def cables_2():
+    """Pump 2: a grey steel hose hangs from the motor to the post. And a pressure switch behind the pump's outlet, with its cable."""
+    way = [(0.28, 7.10, 0.930), (0.28, 7.05, 0.928), (0.300, 7.00, 0.90), (0.350, 6.955, 0.82), (0.440, 6.905, 0.72), (0.550, 6.860, 0.655),
+           (0.660, 6.825, 0.63), (0.760, 6.805, 0.64), (0.840, 6.797, 0.69), (0.884, 6.792, 0.75), (0.887, 6.780, 0.85), (0.890, 6.745, 0.92), (0.892, 6.718, 0.965), (0.892, 6.710, 0.995)]
+    wire = [(0.66, 6.985, 0.31), (0.66, 6.94, 0.30), (0.67, 6.90, 0.256), (0.68, 6.819, 0.254), (0.68, 6.819, 0.0)]
+    x, y, z = PRESSURE_SWITCH
+    thin = [(x + 0.03, y, z + 0.05), (x + 0.09, y, z + 0.045), (-0.18, 7.075, 0.93), (-0.02, 7.09, 0.89), (0.10, 7.11, 0.885), (0.18, 7.13, 0.90)]
+    return [('hose', tube(way, 0.011, 0.015)), *gland(0.28, 7.112, 0.930), *earth_wire(wire), *straps((0.825, 6.779), (0.902, 6.803), (0.79,)),
+            ('grey', box((x - 0.030, y - 0.026, z + 0.022), (x + 0.030, y + 0.026, z + 0.095), 0.006)), ('brass', round_part((x, y, z + 0.012), 0.014, 0.024, 'Z', 6)), ('black', box((x - 0.032, y - 0.028, z + 0.072), (x + 0.032, y + 0.028, z + 0.100), 0.006)),
+            ('rubber', tube(thin, 0.0045, 0.02))]
+
+
+def lifting_ring():
+    """The steel ring on top of a motor, for lifting it."""
+    bpy.ops.mesh.primitive_torus_add(location=(0.50, ROW, 0.842), rotation=(math.pi / 2, 0, 0), major_radius=0.026, minor_radius=0.0065, major_segments=20, minor_segments=8)
+    ring = bpy.context.object
+    ring.data.transform(ring.matrix_world)
+    ring.matrix_world = Matrix()
+    return [('steel', ring), ('steel', round_part((0.50, ROW, 0.804), 0.020, 0.022, 'Z', 16))]
 
 
 def drain():
@@ -135,16 +190,80 @@ def clamps():
     return [('steel', o) for o in parts]
 
 
-def shapes():
-    """(look, object) of all parts."""
-    return meters() + valve_foot() + plate(*POST, 0.15, 0.008) + motor_cable() + drain() + clamps()
+PRESSURE_SWITCH = (-0.40, 7.06, 0.93)  # its lower side, at pump 2
 
 
-def flat_pictures(o):
-    """Give every face its own place in one picture, all at the same scale."""
+def chain():
+    """An endless chain over the high wheel at the west end of the island, to turn it from the floor (B_blue/blue_tanks_side.jpg)."""
+    x, y, z, wide, low, pitch = 1.33, 2.862, 2.162, 0.144, 1.03, 0.024
+    line = [Vector((x - wide, y, low + k * (z - low) / 60)) for k in range(60)] \
+        + [Vector((x - wide * math.cos(a), y, z + wide * math.sin(a))) for a in (math.pi * k / 24 for k in range(24))] \
+        + [Vector((x + wide, y, z - k * (z - low) / 60)) for k in range(60)] \
+        + [Vector((x + wide * math.cos(a), y, low - 0.085 * math.sin(a))) for a in (math.pi * k / 24 for k in range(24))]
+    around, left, parts = line + line[:1], 0, []
+    for a, b in zip(around, around[1:]):
+        way = b - a
+        while left < way.length:
+            bpy.ops.mesh.primitive_torus_add(major_radius=0.0085, minor_radius=0.0023, major_segments=8, minor_segments=4)
+            link = bpy.context.object
+            link.data.transform(Matrix.Translation(a + way.normalized() * left) @ way.to_track_quat('X', 'Y').to_matrix().to_4x4()
+                                @ Matrix.Rotation(math.pi / 2 * (len(parts) % 2), 4, 'X') @ Matrix.Diagonal((1.75, 1, 1, 1)))
+            parts.append(('steel', link))
+            left += pitch
+        left -= way.length
+    return parts
+
+
+def rack_bolts():
+    """At the posts of the island: a bolt with a nut on both sides of each clamp, and an arm with a strap for the thin pipe."""
+    parts, (y, z) = [], COOLING
+    for n, x in enumerate(RACK):
+        for k, level in enumerate(RACK_LEVELS):
+            for side in (-0.094, 0.094) if k != 2 or n == 0 else ():  # the third pipe ends before the second post
+                parts += [round_part((x, 2.55 + side, level - 0.075), 0.005, 0.12, 'Z', 8), round_part((x, 2.55 + side, level - 0.116), 0.011, 0.010, 'Z', 6),
+                          round_part((x, 2.55 + side, level - 0.064), 0.011, 0.010, 'Z', 6), box((x - 0.014, 2.55 + min(side, 0.8 * side), level - 0.022), (x + 0.014, 2.55 + max(side, 0.8 * side), level - 0.014), 0)]
+        if n < 2:
+            parts += [box((x - 0.055, 2.425, z - 0.030), (x + 0.018, 2.650, z - 0.0165), 0.002), box((x - 0.012, y - 0.0195, z - 0.018), (x + 0.012, y + 0.0195, z + 0.0195), 0.004),
+                      round_part((x, y - 0.034, z - 0.012), 0.009, 0.009, 'Z', 6), round_part((x, y + 0.034, z - 0.012), 0.009, 0.009, 'Z', 6)]
+    return [('steel', o) for o in parts]
+
+
+def island_cable():
+    """From the small pump of the generator over the concrete and the floor to the post with the switch."""
+    way = [(4.235, 3.10, 0.45), (4.280, 3.10, 0.45), (4.312, 3.115, 0.41), (4.330, 3.150, 0.27), (4.343, 3.190, 0.12), (4.365, 3.240, 0.022), (4.430, 3.330, 0.009),
+           (4.520, 3.470, 0.009), (4.620, 3.560, 0.010), (4.690, 3.590, 0.030), (4.713, 3.583, 0.12), (4.713, 3.583, 0.80), (4.708, 3.565, 0.87), (4.705, 3.530, 0.93), (4.703, 3.505, 0.97), (4.703, 3.500, 0.995)]
+    return [('rubber', tube(way, 0.0085, 0.015)), *gland(4.250, 3.10, 0.45, 90), *straps((4.701, 3.569), (4.775, 3.595), (0.32, 0.78))]
+
+
+def rack_box():
+    """A grey box on the first post of the island: one steel tube comes out of the floor, one goes up to the cable pipes."""
+    x, y = 2.449, 2.400  # the front of the post
+    return [('grey', box((x - 0.050, y - 0.055, 1.12), (x + 0.050, y, 1.26), 0.004)), ('grey', box((x - 0.054, y - 0.062, 1.116), (x + 0.054, y - 0.050, 1.264), 0.003)),
+            *(('steel', round_part((x + a, y - 0.063, z), 0.005, 0.004, 'Y', 8)) for a in (-0.044, 0.044) for z in (1.126, 1.254)),
+            *(('black', round_part((x, y - 0.028, z), 0.014, 0.022, 'Z', 6)) for z in (1.110, 1.270)),
+            ('hose', tube([(x, y - 0.028, 0.0), (x, y - 0.028, 1.11)], 0.010)), ('hose', tube([(x, y - 0.028, 1.27), (x, y - 0.028, 2.02), (x, 2.42, 2.105)], 0.010, 0.02)),
+            *straps((x - 0.022, y - 0.040), (x + 0.022, y + 0.002), (0.18, 0.88, 1.60, 1.95))]
+
+
+# model: its parts. The places of the thin pipes that belong to them are in prepare_models.py.
+SETS = {
+    'pump_fittings': lambda: foot(*VALVE_FOOT) + plate(*POST, 0.15, 0.008) + motor_cable() + drain() + clamps() + lifting_ring(),
+    'pump_1_fittings': lambda: foot(*TEE_FOOT, 0.549) + plate(*POST_1, 0.15, 0.008) + cables_1() + plate(-0.32, 6.778, 0.09, 0.006) + clamps() + lifting_ring(),
+    'pump_2_fittings': lambda: foot(-0.975, ROW, FOOT_HIGH, 0.13) + cables_2() + plate(-0.10, 6.778, 0.09, 0.006) + clamps() + lifting_ring(),
+    'island_fittings': lambda: [part for place in ISLAND_FEET for part in foot(*place)] + plate(2.30, 3.862, 0.09, 0.006) + rack_bolts() + rack_box() + island_cable() + chain()}
+
+
+def shapes(name):
+    """(look, object) of all parts of this set."""
+    return meters(METERS[name]) + SETS[name]()
+
+
+def flat_pictures(objects):
+    """Give every face of these shapes its own place in one picture, all at the same scale."""
     bpy.ops.object.select_all(action='DESELECT')
-    o.select_set(True)
-    bpy.context.view_layer.objects.active = o
+    for o in objects:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objects[0]
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=math.radians(60), island_margin=0.002)

@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="pump_1_fittings">
+    <static>true</static>
+    <link name="link">
+      <collision name="collision">
+        <pose>-0.6380 7.0907 0.5500 0 0 0</pose>
+        <geometry><box><size>2.8740 0.7925 1.1000</size></box></geometry>
+      </collision>
+      <visual name="visual">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/pump_1_fittings.glb</uri></mesh></geometry>
+        <material>
+          <diffuse>1 1 1 1</diffuse><specular>1 1 1 1</specular>
+          <pbr><metal>
+            <albedo_map>model://ros2_car_description/models/pump_fittings/meshes/pump_fittings_albedo.png</albedo_map>
+            <normal_map>model://ros2_car_description/models/pump_fittings/meshes/pump_fittings_normal.png</normal_map>
+            <roughness_map>model://ros2_car_description/models/pump_fittings/meshes/pump_fittings_roughness.png</roughness_map>
+            <metalness_map>model://ros2_car_description/models/pump_fittings/meshes/pump_fittings_metallic.png</metalness_map>
+          </metal></pbr>
+        </material>
+      </visual>
+    </link>
+  </model>
+</sdf>

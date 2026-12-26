@@ -112,8 +112,8 @@ def label(name, x, y, z, high, wide=None):
     return new('label', mesh)
 
 
-def load_dae(path, name):
-    """The one mesh of a .dae file, with its picture places. Blender 5 cannot read this format any more."""
+def read_dae(path):
+    """The one mesh of a .dae file: for each corner of its triangles the numbers of its point, picture place and direction, and these lists."""
     q = '{http://www.collada.org/2005/11/COLLADASchema}'
     root = ET.parse(path).getroot()
     unit = float(root.find(f'.//{q}unit').get('meter'))
@@ -124,13 +124,19 @@ def load_dae(path, name):
     inputs = {i.get('semantic'): (int(i.get('offset')), i.get('source')[1:]) for i in triangles.findall(f'{q}input')}
     numbers = [int(v) for v in triangles.findtext(f'{q}p').split()]
     step = max(offset for offset, _ in inputs.values()) + 1
-    corners = numbers[inputs['VERTEX'][0]::step]
-    places, uvs = numbers[inputs['TEXCOORD'][0]::step], values[inputs['TEXCOORD'][1]]
+    corners, places, ways = (numbers[inputs[kind][0]::step] for kind in ('VERTEX', 'TEXCOORD', 'NORMAL'))
+    uvs, normals = (values[inputs[kind][1]] for kind in ('TEXCOORD', 'NORMAL'))
+    return (corners, [[v * unit for v in points[i:i + 3]] for i in range(0, len(points), 3)]), \
+        (places, [uvs[i:i + 2] for i in range(0, len(uvs), 2)]), (ways, [normals[i:i + 3] for i in range(0, len(normals), 3)])
+
+
+def load_dae(path, name):
+    """The mesh of a .dae file, with its picture places. Blender 5 cannot read this format any more."""
+    (corners, points), (places, uvs), _ = read_dae(path)
     data = bpy.data.meshes.new(name)
-    data.from_pydata([[v * unit for v in points[i:i + 3]] for i in range(0, len(points), 3)], [],
-                     [corners[i:i + 3] for i in range(0, len(corners), 3)])
+    data.from_pydata(points, [], [corners[i:i + 3] for i in range(0, len(corners), 3)])
     for loop, t in zip(data.uv_layers.new(name='UVMap').data, places):
-        loop.uv = uvs[2 * t:2 * t + 2]
+        loop.uv = uvs[t]
     o = bpy.data.objects.new(name, data)
     bpy.context.collection.objects.link(o)
     return o

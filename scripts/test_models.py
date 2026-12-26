@@ -17,7 +17,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / 'ws/src/ros2_car_description'
 SMALLEST, LARGEST = 0.05, 4.0  # m, longest side
 BUILDING = {'ceiling_pipes', 'duct', 'duct_outlets', 'factory', 'water_tower', 'pump_row_outlet', 'pump_row_inlet', 'pump_row_big_pipe',
-            'pump_row_hangers', 'pump_row_posts', 'wall_cables', 'island_pipes', 'island_north', 'island_south', 'island_hangers',
+            'pump_row_hangers', 'pump_row_posts', 'wall_cables', 'island_pipes', 'island_north', 'island_south', 'island_hangers', 'island_fittings',
             'wall_pipe_west', 'wall_pipe_west_white', 'wall_pipe_south', 'wall_pipe_south_white', 'wall_pipe_east', 'wall_pipe_east_white'}
 SLACK = 0.02  # m, how far the collision shape may differ from the mesh
 
