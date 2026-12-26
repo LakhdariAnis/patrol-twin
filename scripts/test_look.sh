@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 setting=${1:?Usage: ./scripts/test_look.sh <setting> [shots]}
-[ -f ws/install/setup.bash ] || { echo "Build first: ./run.sh colcon build --symlink-install" >&2; exit 1; }
+[ -f ws/install/setup.bash ] || { echo "Build first: ./run.sh colcon build --symlink-install --base-paths src" >&2; exit 1; }
 source scripts/gpu_memory.sh
 
 status=0

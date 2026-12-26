@@ -29,7 +29,7 @@ Needs Linux with Docker and about 15 GB free. An Nvidia card is used when presen
 
 ```
 ./setup.sh                             # builds the ros2_car:jazzy image, once
-./run.sh colcon build --symlink-install
+./run.sh colcon build --symlink-install --base-paths src
 ./run.sh                               # opens a shell in the container; run it again for a second shell
 ```
 

@@ -24,7 +24,7 @@ source scripts/gpu_memory.sh
 status=0
 ./run.sh bash -c '
   source /opt/ros/jazzy/setup.bash
-  cd ~/ws && colcon build --symlink-install --packages-select ros2_car_bringup >/tmp/build.log 2>&1 || { tail -20 /tmp/build.log; exit 1; }
+  cd ~/ws && colcon build --symlink-install --base-paths src --packages-select ros2_car_bringup >/tmp/build.log 2>&1 || { tail -20 /tmp/build.log; exit 1; }
   source ~/ws/install/setup.bash
   what=$1 out=$HOME/ws/data/room_map/$2 map=$3 launch=$4 run=${5:+$HOME/$5}
   mkdir -p $out
