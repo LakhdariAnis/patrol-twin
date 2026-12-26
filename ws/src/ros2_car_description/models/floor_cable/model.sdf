@@ -4,8 +4,8 @@
     <static>true</static>
     <link name="link">
       <collision name="collision">
-        <pose>5.1265 -1.4914 0.6054 0 0 0</pose>
-        <geometry><box><size>0.6691 0.8925 1.2091</size></box></geometry>
+        <pose>5.1443 -1.4801 0.6057 0 0 0</pose>
+        <geometry><box><size>0.7277 0.9182 1.2086</size></box></geometry>
       </collision>
       <visual name="floor_cable_black">
         <pose>0 0 0 0 0 0</pose>
@@ -13,6 +13,22 @@
         <material>
           <ambient>0.02 0.02 0.022 1</ambient><diffuse>0.02 0.02 0.022 1</diffuse><specular>0.3 0.3 0.3 1</specular>
           <pbr><metal><roughness>0.45</roughness><metalness>0</metalness></metal></pbr>
+        </material>
+      </visual>
+      <visual name="floor_cable_red">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/floor_cable.glb</uri><submesh><name>floor_cable_red</name></submesh></mesh></geometry>
+        <material>
+          <ambient>0.62 0.04 0.03 1</ambient><diffuse>0.62 0.04 0.03 1</diffuse><specular>0.3 0.3 0.3 1</specular>
+          <pbr><metal><roughness>0.45</roughness><metalness>0</metalness></metal></pbr>
+        </material>
+      </visual>
+      <visual name="floor_cable_brass">
+        <pose>0 0 0 0 0 0</pose>
+        <geometry><mesh><uri>meshes/floor_cable.glb</uri><submesh><name>floor_cable_brass</name></submesh></mesh></geometry>
+        <material>
+          <ambient>0.62 0.48 0.20 1</ambient><diffuse>0.62 0.48 0.20 1</diffuse><specular>0.3 0.3 0.3 1</specular>
+          <pbr><metal><roughness>0.35</roughness><metalness>0.5</metalness></metal></pbr>
         </material>
       </visual>
     </link>

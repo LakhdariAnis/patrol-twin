@@ -57,7 +57,7 @@ SIZE = 2048                 # pixels, both sides
 FLOOR_DIRT = {'path': 0.30, 'dust': 0.5, 'edge': 0.5, 'patch': 0.9, 'stain': 0.5}
 # How much of the paint the layers cover in the end: WALL_LAYERS and FLOOR_LAYERS in fine_look.py.
 BASE_DIRT = {'foot': 0.75, 'run': 0.6}
-TANK_DIRT = {'foot': 0.8, 'run': 0.55, 'haze': 0.35, 'line': 0.6, 'dust': 0.45}
+TANK_DIRT = {'foot': 0.8, 'run': 0.55, 'haze': 0.20, 'line': 0.6, 'dust': 0.45, 'splash': 0.55, 'scratch': 0.35}
 SMALL_DIRT = {'dust': 0.35, 'rust': 0.75, 'panel': 0.16}  # dark pipes and yellow rails, steel posts, electrical panels
 # Where it lies, in world metres. Pipes on the walls that drip: wall, from, to (x or y), height of their underside.
 DRIPS = [('north', -2.2, 1.3, 1.85), ('north', 1.8, 6.4, 2.03), ('south', 0.2, 6.8, 2.35), ('west', 1.4, 6.0, 2.35), ('east', -2.0, 4.6, 2.87)]
@@ -96,14 +96,14 @@ WALL_SHADOWS = {
              (4.98, 5.88, 1.32, 2.12, 0.09, 0.6), (5.94, 6.58, 1.40, 2.06, 0.09, 0.6), (5.92, 6.27, 2.12, 2.44, 0.09, 0.5),  # steel boxes
              (5.37, 5.39, 2.12, 4.0, 0.06, 0.3), (5.47, 5.49, 0, 1.32, 0.05, 0.3), (6.19, 6.29, 0, 0.90, 0.05, 0.3),  # their cable pipes
              (-2.0, 4.63, 3.07, 3.13, 0.08, 0.4), (-2.0, 4.42, 2.90, 2.94, 0.08, 0.35), (4.57, 4.63, 0, 3.10, 0.08, 0.4),  # pipes
-             (4.38, 4.42, 0, 2.92, 0.08, 0.35)],
+             (4.38, 4.42, 0, 2.92, 0.08, 0.35), (0.375, 0.505, 0.52, 0.68, 0.05, 0.5), (0.395, 0.415, 0, 0.52, 0.03, 0.35)],  # box beside the panels
     'south': [(6.58, 6.62, 0.15, 3.05, 0.03, 0.5), (3.78, 3.82, 0.15, 3.05, 0.03, 0.5), (0.98, 1.02, 0.15, 3.05, 0.03, 0.5),  # rails
               (0.2, 6.8, 2.37, 2.43, 0.08, 0.4), (6.77, 6.83, 0, 2.40, 0.08, 0.4), (0.17, 0.23, 2.40, 4.0, 0.08, 0.4), (-0.82, -0.78, 0, 4.0, 0.08, 0.4),
               (4.53, 4.87, 1.20, 1.70, 0.09, 0.6), (4.84, 5.76, 0, 1.12, 0.12, 0.6), (5.89, 6.41, 0, 1.12, 0.12, 0.6),  # power boxes
               (2.38, 3.06, 0, 0.65, 0.12, 0.5), (1.04, 1.96, 0, 1.88, 0.14, 0.35), (7.3, 8.9, 0, 2.20, 0.05, 0.5)],  # tool chest, rack, door
     'west': [(2.18, 2.22, 0.15, 3.05, 0.03, 0.5), (4.98, 5.02, 0.15, 3.05, 0.03, 0.5),  # rails
              (1.4, 6.0, 2.37, 2.43, 0.08, 0.4), (1.2, 6.2, 2.58, 2.62, 0.08, 0.35), (1.37, 1.43, 0, 2.40, 0.08, 0.4), (1.18, 1.22, 0, 2.60, 0.08, 0.35),
-             (5.97, 6.03, 2.40, 4.0, 0.08, 0.4), (6.18, 6.22, 2.60, 4.0, 0.08, 0.35), (2.1, 6.4, 0, 0.10, 0.10, 0.6),  # pipes, tank base
+             (3.64, 3.68, 0.95, 2.37, 0.05, 0.4), (5.97, 6.03, 2.40, 4.0, 0.08, 0.4), (6.18, 6.22, 2.60, 4.0, 0.08, 0.35), (2.1, 6.4, 0, 0.10, 0.10, 0.6),  # pipes, tank base
              (5.25, 6.25, 0.10, 2.15, 0.20, 0.45), (4.0, 5.0, 0.10, 2.15, 0.20, 0.45), (0.46, 0.98, 0, 0.88, 0.14, 0.4)]}  # tanks, blue barrel
 FLOOR_SHADOWS = [*((*base, 0.10, 0.75) for base in BASES),
                  *((x - 0.06, x + 0.06, y - 0.06, y + 0.06, 0.05, 0.5) for x, y in [(1.25, 6.76), (3.85, 6.76), (6.1, 6.76), (4.75, 3.55)]),  # switch posts
@@ -120,6 +120,7 @@ FLOOR_SHADOWS = [*((*base, 0.10, 0.75) for base in BASES),
                  (8.73, 9.67, 4.95, 6.95, 0.14, 0.6), (9.30, 9.8, 0.65, 2.15, 0.10, 0.75),  # desk, electrical panels
                  (4.84, 5.76, -2.0, -1.55, 0.10, 0.75), (5.89, 6.41, -2.0, -1.55, 0.10, 0.75), (2.38, 3.06, -1.98, -1.56, 0.10, 0.65),  # power boxes, tool chest
                  (1.04, 1.96, -1.98, -1.37, 0.14, 0.45), (-1.34, 1.12, 0.28, 0.08, 0.7), (-1.83, 0.72, 0.28, 0.08, 0.7),  # rack, two barrels that stay
+                 (8.99, 9.05, 5.78, 6.12, 0.04, 0.45),  # socket strip below the desk
                  (7.3, 8.9, -2.0, -1.98, 0.07, 0.6),  # door
                  (-2.2, 9.8, 7.98, 8.0, 0.12, 0.6), (-2.2, 9.8, -2.0, -1.98, 0.12, 0.6), (-2.2, -2.18, -2.0, 8.0, 0.12, 0.6), (9.78, 9.8, -2.0, 8.0, 0.12, 0.6)]
 # Single dried runs on the walls (x or y, z, width, length, strength) and places where paint came off (x or y, z, radius). Each run looks different.
@@ -455,9 +456,9 @@ def tags():
 def tank():
     """Cream plastic that lets a little light through: darker up to the water level. One picture goes once around the tank and
     is as high as the tank. tank_1 shows one half of it in front, tank_2 the other half, so they have different dirt."""
-    high, long = 1024, 2048
-    stains = read('white_plaster_02', 'color', (1024, 1024), grey=True)
-    stains = np.tile(blur(stains, 8) / stains.mean() - 1, (1, 2))
+    high, long = 2048, 4096
+    stains = read('white_plaster_02', 'color', (2048, 2048), grey=True)
+    stains = np.tile(blur(stains, 16) / stains.mean() - 1, (1, 2))
     scale = high / 2.15  # pixels per m
     height = (high - 1 - np.arange(high, dtype=np.float32))[:, None] / scale
     water = 1 / (1 + np.exp((height - 1.25) / 0.02))
@@ -466,7 +467,7 @@ def tank():
     rng = np.random.default_rng(202)
     rough, soft, wide = (noise((high, long), size * scale, seed) for size, seed in ((0.015, 21), (0.08, 22), (0.35, 23)))
     grain = read('concrete_floor_worn_001', 'color', (512, 512), grey=True)
-    grain = np.tile(np.clip(1 - 4 * (grain / blur(grain, 12) - 1), 0.4, 1.6), (2, 4))  # fine marks of a real surface
+    grain = np.tile(np.clip(1 - 4 * (grain / blur(grain, 12) - 1), 0.4, 1.6), (4, 8))  # fine marks of a real surface
     foot = grain * TANK_DIRT['foot'] * np.exp(-height / (0.07 * np.clip(1 + 0.5 * wide + 0.3 * soft, 0.3, 2.5))) * (1 + 0.2 * rough)
     haze = grain * TANK_DIRT['haze'] * np.clip(np.exp(-height / 0.5) + 0.3 * wide + 0.2 * soft, 0, 1.2)
     line = TANK_DIRT['line'] * np.exp(-0.5 * ((height - 1.25) / 0.009) ** 2) * np.clip(0.6 + 0.6 * soft, 0, 1)  # dried edge at the water level
@@ -477,7 +478,13 @@ def tank():
             add_run(runs, column + rng.normal(0, 0.02) * scale, high - start * scale, rng.uniform(0.2, 0.9) * scale,
                     rng.uniform(0.003, 0.012) * scale, rng.uniform(0.4, 1))
     dust = TANK_DIRT['dust'] * np.clip((height - 1.80) / 0.1, 0, 1) * np.clip(0.8 + 0.3 * soft, 0, 1)
-    write('tank_plastic.jpg', cover(clean, [(dust, DUST), (haze, EARTH), (line, EARTH), (runs * TANK_DIRT['run'], EARTH), (foot, GRIME)]))
+    # Splashes of floor water low down, and fine scratches where people and tools pass. Their shapes come from photos.
+    drops, scratched = (cv2.imread(str(SOURCE.parent / f'textures_2k/{name}/opacity.jpg'), cv2.IMREAD_GRAYSCALE).astype(np.float32) / 255
+                        for name in ('SurfaceImperfections012', 'Scratches005'))
+    drops, scratched = (np.tile(cv2.resize(p, (2048, 2048)), (1, 2)) for p in (drops, scratched))
+    splash = TANK_DIRT['splash'] * drops * np.exp(-np.clip(height - 0.12, 0, None) / 0.22) * np.clip(0.9 + 0.4 * wide, 0.2, 1.4)
+    scratches = TANK_DIRT['scratch'] * scratched * np.exp(-0.5 * ((height - 0.8) / 0.35) ** 2) * np.clip(0.4 + 0.5 * wide, 0, 1)
+    write('tank_plastic.jpg', cover(clean, [(dust, DUST), (haze, EARTH), (scratches, GRIME), (splash, EARTH), (line, EARTH), (runs * TANK_DIRT['run'], EARTH), (foot, GRIME)]))
     picture = np.zeros((256, 1024, 4), np.uint8)
     picture[:] = (28, 28, 28, 0)
     cv2.putText(picture, 'W A T E R', (50, 180), cv2.FONT_HERSHEY_DUPLEX, 5.6, (28, 28, 28, 255), 34, cv2.LINE_AA)
@@ -508,6 +515,17 @@ def small_parts():
         return cover(np.ones((n, n, 1)) * np.array(colour[::-1], np.float32) * (1 + 0.25 * marks[:, :, None]), layers)
     write('dark_plastic.jpg', painted((78, 80, 83), [(dust, DUST)]))
     write('yellow_paint.jpg', real_rust(painted((231, 195, 40), [(0.5 * dust, GRIME)]), 0.05 + 0.04 * wide, (1, 1)))
+
+
+def grating():
+    """Green steel grid of the platform, 1 m per picture: flat bars every 32 mm, thin bars across every 100 mm, dark between them."""
+    n = 1024
+    row, column = np.mgrid[0:n, 0:n] / n
+    bar, across = np.abs((column * 32) % 1 - 0.5), np.abs((row * 10) % 1 - 0.5)
+    steel = np.maximum(np.clip((0.17 - bar) / 0.05, 0, 1), np.clip((0.05 - across) / 0.02, 0, 1))[:, :, None]
+    spots = 1 + 0.10 * cloud_small(n, 40, 37)[:, :, None]
+    picture = (1 - steel) * np.array((16, 20, 17)) + steel * np.array((66, 104, 72)) * spots  # blue green red
+    write('grating.jpg', real_rust(picture, 0.04 + 0.05 * cloud_small(n, 60, 38), (1, 1)))
 
 
 def cloud_small(n, sigma, seed):
@@ -565,6 +583,15 @@ def panel_labels():
     p = place('orange_tag')
     p[:] = (30, 110, 240)
     text(p, 'T-301/302', (192, 64), 36, dark, 5)
+    p = place('checked')
+    p[:] = (60, 160, 60)
+    p[14:242, 14:242] = white
+    text(p, 'CHECKED', (128, 52), 24, dark, 3)
+    text(p, '03 / 2026', (128, 118), 24, (60, 60, 60), 3)
+    text(p, 'NEXT 03 / 2027', (128, 172), 14, dark, 1)
+    cv2.line(p, (40, 220), (110, 208), (150, 70, 30), 3, cv2.LINE_AA)  # signed by hand
+    cv2.line(p, (110, 208), (90, 226), (150, 70, 30), 3, cv2.LINE_AA)
+    cv2.line(p, (90, 226), (200, 206), (150, 70, 30), 3, cv2.LINE_AA)
     p = place('data')
     p[:] = (96, 80, 70)
     for k in range(6):
@@ -599,7 +626,23 @@ def panel_paints():
     stains = blur(stains, 2) / stains.mean() - 1
     grain = np.random.default_rng(113).normal(0, 1, (1024, 1024)).astype(np.float32)
     smudges = SMALL_DIRT['panel'] * np.clip(0.4 + 0.5 * cloud_small(1024, 90, 34) + 0.3 * cloud_small(1024, 20, 35), 0, 1)  # nearly clean
-    write('panel_paint.jpg', cover((1 + 0.22 * stains + 0.012 * grain)[:, :, None] * np.array(PANEL[::-1]), [(smudges, GRIME)]))
+    # One metre of the cabinet per picture (panels.project), so the levers lie at 2 x 2 places in it: dark finger marks around them, and
+    # paint rubbed off where hands touch the door. The middle and the end of a lever, in m from a corner of the cabinet's picture.
+    row, column = np.mgrid[0:1024, 0:1024].astype(np.float32) / 1024
+    up, spots = 1 - row, cloud_small(1024, 7, 36)
+    prints, worn = np.zeros((1024, 1024), np.float32), np.zeros((1024, 1024), np.float32)
+    rub = np.random.default_rng(306)
+    for x0 in (0.0, 0.5):
+        for z0 in (0.305, 0.805):
+            for x, z, wide, high, much in ((0.21, -0.02, 0.040, 0.030, 1.0), (0.17, -0.075, 0.030, 0.045, 0.7), (-0.12, -0.165, 0.045, 0.022, 0.6)):
+                x, z = x0 + x + rub.uniform(-0.012, 0.012), z0 + z + rub.uniform(-0.012, 0.012)
+                across, along = (column - x + 0.5) % 1 - 0.5, (up - z + 0.5) % 1 - 0.5
+                near = np.exp(-0.5 * ((across / wide) ** 2 + (along / high) ** 2))
+                prints = np.maximum(prints, much * near)
+                worn = np.maximum(worn, much * np.exp(-0.5 * ((across / (0.45 * wide)) ** 2 + (along / (0.45 * high)) ** 2)))
+    prints = 0.62 * prints * np.clip(0.75 + 0.35 * spots, 0, 1.2)
+    worn = 0.8 * np.clip((worn + 0.22 * spots + 4 * np.abs(stains) - 0.95) / 0.12, 0, 1) * np.clip(8 * worn - 1, 0, 1)
+    write('panel_paint.jpg', cover((1 + 0.22 * stains + 0.012 * grain)[:, :, None] * np.array(PANEL[::-1]), [(smudges, GRIME), (prints, GRIME), (worn, (186, 187, 186))]))
     streaks = cv2.GaussianBlur(cv2.copyMakeBorder(grain, 0, 0, 200, 200, cv2.BORDER_WRAP), (0, 0), sigmaX=60, sigmaY=0.7)[:, 200:-200]
     clouds = blur(cv2.GaussianBlur(cv2.copyMakeBorder(grain, 60, 60, 400, 400, cv2.BORDER_WRAP), (0, 0), sigmaX=130, sigmaY=16)[60:-60, 400:-400], 2)
     write('brushed_steel.jpg', (176 + 2.5 * streaks / streaks.std() + 6 * clouds / clouds.std() + 30 * stains)[:, :, None] * np.array([1, 0.99, 0.98]))
@@ -858,7 +901,7 @@ def blocks():
 
 
 if __name__ == '__main__':
-    everything = {f.__name__: f for f in (wall, floor, base, yard, sky, deck, sign, tags, tank, small_parts, strut, zinc, dry_marks, panel_labels,
+    everything = {f.__name__: f for f in (wall, floor, base, yard, sky, deck, sign, tags, tank, small_parts, grating, strut, zinc, dry_marks, panel_labels,
                                           panel_paints, screen_plant, edge, room_shapes, blocks)}
     pieces = {f'{f.__name__}_{k}': (f, k) for f, n in ((wall, WALL_PARTS), (floor, FLOOR_PARTS[0] * FLOOR_PARTS[1])) for k in range(n)}
     names, some = sys.argv[1:] or [*everything], {}

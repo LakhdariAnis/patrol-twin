@@ -470,6 +470,9 @@
     <xacro:panel_set n="4" side="0" row="0.6"/>
     <xacro:put model="panel_main_lever" name="panel_main_lever" x="${panel_x - 0.238}" y="${panel_y - 0.475}" z="0.6" yaw="-90"/>
 
+    <!-- Cables that never go missing: beside the panels and below the desk, in room coordinates (scripts/fittings.py). -->
+    <xacro:put model="panel_parts" name="panel_parts" x="0" y="0" z="0"/>
+
     <!-- The control corner in the north-east: desk with a glass top, screen and keyboard, steel boxes above it as in
          data/reference/B_blue/electrical_box.jpg, a console and a glossy cabinet. -->
     <xacro:put model="desk" name="desk" x="9.2" y="5.95" z="0" yaw="-90"/>
@@ -517,6 +520,10 @@
     </model>
     <xacro:put model="tank_platform" name="tank_platform" x="-1.47" y="3.02" z="0.1" yaw="90"/>
     <xacro:put model="compressor" name="compressor" x="-1.58" y="3.02" z="0.1"/>
+    <!-- Small parts that never go missing: water level glass, drain, meters, cables, bolts, air pipe and hose of the compressor. In room
+         coordinates: scripts/fittings.py and tank_small_pipes() in scripts/prepare_models.py. -->
+    <xacro:put model="tank_parts" name="tank_parts" x="0" y="0" z="0"/>
+    <xacro:put model="tank_small_pipes" name="tank_small_pipes" x="0" y="0" z="0"/>
     <xacro:put model="barrel_red" name="barrel_red_1" x="-1.35" y="1.74" z="0" yaw="20"/>
     <xacro:put model="barrel_red" name="barrel_red_2" x="-1.34" y="1.12" z="0" yaw="140"/>
     <xacro:put model="barrel_blue_steel" name="barrel_blue" x="-1.83" y="0.72" z="0" yaw="75"/>

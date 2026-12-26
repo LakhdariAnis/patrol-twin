@@ -36,7 +36,7 @@ All in `ws/src/ros2_car_description/textures/`, made from 1k downloads, the wall
 | `yard_sky.jpg`, the sky: the upper part of the 4k HDR, turned into a normal picture | https://polyhaven.com/a/abandoned_tank_farm_03 | CC0 1.0 |
 | `deck_color.jpg`, the steel sheet of the ceiling: stains of `white_plaster_02` in light grey | see above | CC0 1.0 |
 | `tag_*.png`, `motor_plate_*.png`, `label_flow_*.png`, `zinc_color.jpg`, `strut_color.png`, `strut_clean_color.png`: drawn by `scripts/make_look.py`, with rust from the two photos below | - | - |
-| `dark_plastic.jpg` and `yellow_paint.jpg`: drawn by `scripts/make_look.py`, with scratches of `painted_worn_brick`; `tank_plastic.jpg` also has fine marks of `concrete_floor_worn_001` | see above | CC0 1.0 |
+| `dark_plastic.jpg`, `yellow_paint.jpg` and `grating.jpg`: drawn by `scripts/make_look.py`, with scratches of `painted_worn_brick`; `tank_plastic.jpg` also has fine marks of `concrete_floor_worn_001`, and splashes and scratches of ambientCG `SurfaceImperfections012` and `Scratches005` | see above | CC0 1.0 |
 | Rust on the pumps, blue pipes, generator, steel posts and yellow paint (used by `scripts/dirt.py`): its shapes from `rusty_metal_02` | https://polyhaven.com/a/rusty_metal_02 | CC0 1.0 |
 | Its colour from `rust_coarse_01` | https://polyhaven.com/a/rust_coarse_01 | CC0 1.0 |
 | `tank_label.png`: drawn by `scripts/make_look.py`, no third-party picture | - | - |
@@ -60,16 +60,16 @@ In `ws/src/ros2_car_description/models/`, made by `scripts/prepare_models.py`: m
 | `pump` | "Pump" by Ian Chen, Open Robotics, with rounder shapes (each triangle bent and split in 16 by `scripts/rounder.py`), its colours made darker and duller, with dust, rust (also in its bump picture) and oil painted by `scripts/dirt.py`: https://app.gazebosim.org/OpenRobotics/fuel/models/Pump | CC BY 4.0 |
 | `generator` | "Generator" by Cole Biesemeyer, Open Robotics, made smaller (0.24 of its size), painted blue, with dust and rust painted by `scripts/dirt.py`: https://app.gazebosim.org/OpenRobotics/fuel/models/Generator | CC BY 4.0 |
 | `valve` | "Valve", Open Robotics, made half as big: https://app.gazebosim.org/OpenRobotics/fuel/models/Valve | CC0 1.0 |
-| `console` | "Control Console" by Nate Koenig and Cole Biesemeyer, Open Robotics, made smaller (0.75 of its size): https://app.gazebosim.org/OpenRobotics/fuel/models/Control%20Console | CC0 1.0 |
+| `console` | "Control Console" by Nate Koenig and Cole Biesemeyer, Open Robotics, made smaller (0.75 of its size), with our own dark screens: https://app.gazebosim.org/OpenRobotics/fuel/models/Control%20Console | CC0 1.0 |
 | `pipe_metal_*` and `pipe_pvc_*`, single pieces (`meshes/pipes_metal.glb`, `meshes/pipes_pvc.glb`) | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
 | `pump_row_outlet`, `pump_row_inlet`, `pump_row_big_pipe`, pieces of `blue_*` put together | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 1.0 |
 | `pump_row_big_pipe` also has the round valve with a bolted lid: "DIN-EN Flanged Swing Type Check Valve" by Freek de With (3DCADengineer), made 1.6 times as big, bolts added to its flanges, painted blue with the rust of our pipes: https://sketchfab.com/3d-models/din-en-flanged-swing-type-check-valve-4838b7ede2df4d879a56fe769b5ff3e3 | see left | CC BY 4.0 |
-| `pump_small_pipes`, `pump_1_small_pipes`, `pump_2_small_pipes`, `pump_3_wall_pipes`, `island_small_pipes`: thin pipes, taps and holders, 0.55 and 0.30 of their size, put together | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
+| `pump_small_pipes`, `pump_1_small_pipes`, `pump_2_small_pipes`, `pump_3_wall_pipes`, `island_small_pipes`, `tank_small_pipes`: thin pipes, taps and holders, 0.55 and 0.30 of their size, put together | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
 | `pump_3_socket`: cable pipe and socket, put together | https://polyhaven.com/a/modular_electric_cables | CC0 1.0 |
-| `pump_fittings`, `pump_1_fittings`, `pump_2_fittings` and `island_fittings`, the meters: "Manometer" by 3DDomino, with far fewer triangles, without its glass, needles turned, new colours | https://sketchfab.com/3d-models/manometer-2d8da64ae6734d0ca08eba1a011a03f3 | CC BY 4.0 |
+| `pump_fittings`, `pump_1_fittings`, `pump_2_fittings`, `island_fittings` and `tank_parts`, the meters: "Manometer" by 3DDomino, with far fewer triangles, without its glass, needles turned, new colours | https://sketchfab.com/3d-models/manometer-2d8da64ae6734d0ca08eba1a011a03f3 | CC BY 4.0 |
 | `pump_fittings` and `floor_grid`, the floor drains: "Metal Grate" by RBG_illustrations, made small and flat, new colours, in a frame of ours | https://sketchfab.com/3d-models/metal-grate-447bd0a790f8453cb4c4e50c02ab7618 | CC BY 4.0 |
 | `pump_fittings`, `pump_1_fittings`, `pump_2_fittings` and `island_fittings`, the ends of the motor cables: "Cable gland PG9" by 3dltru, black | https://sketchfab.com/3d-models/cable-gland-pg9-6f4910bbd51e4d5ba71512cd72e7440c | CC BY 4.0 |
-| `pump_fittings`, `pump_1_fittings`, `pump_2_fittings` and `island_fittings`, the rest: plates, nuts, pipe feet, cables, earth wires, lifting rings, pressure switch, chain, box and steel tubes: plain shapes made by `scripts/fittings.py`; the pictures of all its parts are painted by `scripts/dirt.py` | - | - |
+| `pump_fittings`, `pump_1_fittings`, `pump_2_fittings`, `island_fittings`, `tank_parts` and `panel_parts`, the rest: plates, nuts, pipe feet, cables, earth wires, lifting rings, pressure switch, chain, boxes, steel tubes, level glass and sensors, socket strip: plain shapes made by `scripts/fittings.py`; the pictures of all its parts are painted by `scripts/dirt.py` | - | - |
 | `island_pipes`, `island_north`, `island_south`, pieces of `blue_*` put together | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 1.0 |
 | `island_hangers` and `wall_pipe_*`, pieces put together | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
 | `pump_row_hangers` and `pump_row_posts`, pieces put together | https://polyhaven.com/a/modular_pipes | CC0 1.0 |
@@ -85,14 +85,14 @@ In `ws/src/ros2_car_description/models/`, made by `scripts/prepare_models.py`: m
 | `water_tower`: "Water tower" by Nate Koenig, Open Robotics, made half as big | https://app.gazebosim.org/OpenRobotics/fuel/models/Water%20tower | CC0 1.0 |
 | `lamp`, made longer and wider (`meshes/lamp.glb`) | https://polyhaven.com/a/mounted_fluorescent_lights | CC0 1.0 |
 | `flanged_*`, single pieces (`meshes/pipes_flanged.glb`) | https://polyhaven.com/a/modular_industrial_pipes_01 | CC0 1.0 |
-| `compressor` | https://polyhaven.com/a/old_military_compressor | CC0 1.0 |
-| `barrel_red` | https://polyhaven.com/a/Barrel_01 | CC0 1.0 |
+| `compressor`, with dust and worn edges painted by `scripts/dirt.py` | https://polyhaven.com/a/old_military_compressor | CC0 1.0 |
+| `barrel_red`, with dust and worn edges painted by `scripts/dirt.py` | https://polyhaven.com/a/Barrel_01 | CC0 1.0 |
 | `barrel_blue_plastic` | https://polyhaven.com/a/Barrel_02 | CC0 1.0 |
-| `barrel_blue_steel` | https://polyhaven.com/a/barrel_03 | CC0 1.0 |
-| `propane_tank` | https://polyhaven.com/a/propane_tank | CC0 1.0 |
-| `utility_box_blue` | https://polyhaven.com/a/utility_box_01 | CC0 1.0 |
-| `utility_box_green` | https://polyhaven.com/a/utility_box_02 | CC0 1.0 |
-| `power_box` and `power_box_closed`, the same with its door shut | https://polyhaven.com/a/power_box_01 | CC0 1.0 |
+| `barrel_blue_steel`, with dust and worn edges painted by `scripts/dirt.py` | https://polyhaven.com/a/barrel_03 | CC0 1.0 |
+| `propane_tank`, with dust and worn edges painted by `scripts/dirt.py` | https://polyhaven.com/a/propane_tank | CC0 1.0 |
+| `utility_box_blue`, with dust and worn edges painted by `scripts/dirt.py` | https://polyhaven.com/a/utility_box_01 | CC0 1.0 |
+| `utility_box_green`, with dust and worn edges painted by `scripts/dirt.py` | https://polyhaven.com/a/utility_box_02 | CC0 1.0 |
+| `power_box` and `power_box_closed`, the same with its door shut, with dust and worn edges painted by `scripts/dirt.py` | https://polyhaven.com/a/power_box_01 | CC0 1.0 |
 | `desk`, its paint cleaner and shiny (`desk_paint.jpg`) | https://polyhaven.com/a/metal_office_desk | CC0 1.0 |
 | `panel_switch`, `panel_lever`, `panel_main_lever`, and the same parts in the upper rows of `panel_wall`: parts of "Electrical Box", Open Robotics, in other sizes, painted black (`switch_box.jpg`), with our own labels and rings | https://app.gazebosim.org/OpenRobotics/fuel/models/Electrical%20Box | CC0 1.0 |
 | `panel_wall` (the cabinet itself), `panel_conduits`, `electric_boxes`, `electric_conduits`, `console_conduit`: built by `scripts/panels.py`, because we found no free model | - | - |
@@ -100,17 +100,17 @@ In `ws/src/ros2_car_description/models/`, made by `scripts/prepare_models.py`: m
 | `desk_screen` and `desk_keyboard`: "MonitorAndKeyboard", Open Robotics, smaller and in black, with our own picture on the screen; the original is from https://opengameart.org/content/furniture-kit (CC0) | https://app.gazebosim.org/OpenRobotics/fuel/models/MonitorAndKeyboard | CC BY 4.0 |
 | `glossy_cabinet`: "MetalCabinet", Open Robotics, painted dark blue and shiny (`cabinet_paint.jpg`) | https://app.gazebosim.org/OpenRobotics/fuel/models/MetalCabinet | CC BY 4.0 |
 | `screen` | https://polyhaven.com/a/Television_01 | CC0 1.0 |
-| `rack` | https://polyhaven.com/a/worn_metal_rack | CC0 1.0 |
-| `tool_cart` | https://polyhaven.com/a/tool_cart | CC0 1.0 |
-| `tool_chest` | https://polyhaven.com/a/metal_tool_chest | CC0 1.0 |
-| `toolbox` | https://polyhaven.com/a/metal_toolbox | CC0 1.0 |
+| `rack`, with dust and worn edges painted by `scripts/dirt.py` | https://polyhaven.com/a/worn_metal_rack | CC0 1.0 |
+| `tool_cart`, with dust and worn edges painted by `scripts/dirt.py` | https://polyhaven.com/a/tool_cart | CC0 1.0 |
+| `tool_chest`, with dust and worn edges painted by `scripts/dirt.py` | https://polyhaven.com/a/metal_tool_chest | CC0 1.0 |
+| `toolbox`, with dust and worn edges painted by `scripts/dirt.py` | https://polyhaven.com/a/metal_toolbox | CC0 1.0 |
 | `adjustable_wrench` | https://polyhaven.com/a/adjustable_wrench | CC0 1.0 |
 | `pipe_wrench` | https://polyhaven.com/a/pipe_wrench | CC0 1.0 |
 | `crowbar` | https://polyhaven.com/a/crowbar_01 | CC0 1.0 |
 | `sledgehammer` | https://polyhaven.com/a/sledgehammer_01 | CC0 1.0 |
 | `drill` | https://polyhaven.com/a/Drill_01 | CC0 1.0 |
-| `jerrycan_metal` | https://polyhaven.com/a/metal_jerrycan | CC0 1.0 |
-| `jerrycan_plastic` | https://polyhaven.com/a/plastic_jerrycan | CC0 1.0 |
+| `jerrycan_metal`, with dust and worn edges painted by `scripts/dirt.py` | https://polyhaven.com/a/metal_jerrycan | CC0 1.0 |
+| `jerrycan_plastic`, with dust and worn edges painted by `scripts/dirt.py` | https://polyhaven.com/a/plastic_jerrycan | CC0 1.0 |
 | `fire_extinguisher` | https://polyhaven.com/a/korean_fire_extinguisher_01 | CC0 1.0 |
 | `wet_floor_sign` | https://polyhaven.com/a/WetFloorSign_01 | CC0 1.0 |
 | `broom` | https://polyhaven.com/a/plastic_broom | CC0 1.0 |

@@ -16,6 +16,7 @@ OIL = (38, 33, 28)          # old oil with dust in it, below the seals of the pu
 PUMP_DIRT = {'dust': 0.50, 'grime': 0.55, 'rust': 0.80, 'oil': 0.80}
 PIPE_DIRT = {'dust': 0.62, 'rust': 0.88, 'run': 0.60}
 RUST_HIGH, PAINT_THICK = 0.0016, 0.0009  # m, for the bump pictures: the roughness of rust, and the step where paint ends
+USED_DIRT = {'dust': 0.55, 'wear': 0.85, 'foot': 0.45}  # tools, barrels, boxes
 GENERATOR_DIRT = {'dust': 0.50, 'grime': 0.50, 'rust': 0.70, 'mark': 0.90}
 
 
@@ -99,8 +100,9 @@ class Places:
             self.normal[y, x] = across / max(np.linalg.norm(across), 1e-12)
             self.used[y, x] = True
 
-    def tight(self, reach=0.05, rays=16, step=4):
-        """How closed in each place is, 0 to 1: high in corners, around bolts and behind flanges, where dirt stays."""
+    def tight(self, reach=0.05, rays=16, step=4, inside=False):
+        """How closed in each place is, 0 to 1: high in corners, around bolts and behind flanges, where dirt stays.
+        inside: looks along the surface from 1.5 mm below it, so it is high at the edges that stick out, where paint wears off."""
         from mathutils import Vector
         from mathutils.bvhtree import BVHTree
         tree = BVHTree.FromPolygons([tuple(p) for p in self.triangles.reshape(-1, 3).tolist()],
@@ -112,8 +114,8 @@ class Places:
         small = np.zeros(used.shape, np.float32)
         for y, x in zip(*np.nonzero(used)):
             normal = normals[y, x]
-            start = Vector(spots[y, x] + 0.002 * normal)
-            way = ways + 1.05 * normal
+            start = Vector(spots[y, x] + (-0.0015 if inside else 0.002) * normal)
+            way = ways - (ways @ normal)[:, None] * normal if inside else ways + 1.05 * normal
             small[y, x] = sum(tree.ray_cast(start, Vector(w), reach)[0] is not None for w in way.tolist()) / rays
         # Fill the pixels between the islands from their neighbours, then make it as large as the picture.
         weight = used.astype(np.float32)
@@ -196,6 +198,23 @@ def fittings(colour, rough, metal, much, places, photo):
     colour = cover(colour, [(PUMP_DIRT['dust'] * dust, DUST), (PUMP_DIRT['grime'] * grime, GRIME), (PUMP_DIRT['rust'] * rust, rusty)])
     dull = np.clip(np.maximum.reduce([dust, rust, 0.7 * grime]), 0, 1)
     return colour, rough + (0.92 - rough) * dull, metal * (1 - dull), rust_height(rust, rusty)
+
+
+def used_thing(colour, rough, metal, places, photo, dust=1.0, wear=1.0):
+    """A tool, barrel or box: grey dust on what looks up, paint gone at its edges, brown dirt at its foot. Its shape stays as it is.
+    dust and wear: how much, 1 is usual. Returns colour, roughness, metalness."""
+    spot, up = places.spot, np.clip(places.normal[..., 2], 0, 1)
+    soft, wide = noise(spot, 0.03, 71), noise(spot, 0.12, 72)
+    grow, rusty = photo.on(places)
+    edge = places.tight(reach=0.010, step=8, inside=True)
+    worn = wear * USED_DIRT['wear'] * specks(np.clip(0.9 * edge - 0.12 + 0.16 * soft + 0.14 * wide, 0, 0.75), grow, 0.12)
+    lying = dust * USED_DIRT['dust'] * up ** 2 * np.clip(0.75 + 0.25 * wide + 0.15 * soft + 0.6 * (grow - 0.5), 0.05, 1.2)
+    foot = USED_DIRT['foot'] * np.exp(-spot[..., 2] / 0.05) * np.clip(0.7 + 0.3 * soft + 0.8 * (grow - 0.5), 0, 1.2)
+    steel = 0.45 * rusty + 0.55 * np.array(BARE, np.float32) / 255 * (0.55 + 0.5 * grow[..., None])
+    colour = cover(colour, [(worn, steel), (foot, EARTH), (lying, DUST)])
+    dull = np.clip(np.maximum(1.4 * lying, foot), 0, 1)
+    rough = rough + (0.55 - rough) * worn
+    return colour, rough + (0.93 - rough) * dull, metal * (1 - dull)
 
 
 def generator(colour, rough, places, photo):

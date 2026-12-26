@@ -19,19 +19,27 @@ ROW = 7.2  # y of the middle line of the pumps
 METERS = {'pump_fittings': [(-1.30, 7.145, 0.90, 100, 0), (-0.81, 7.005, 1.05, 0, 0)],  # on the inlet pipe, beside the outlet of the pump
           'pump_1_fittings': [(-1.60, 7.145, 1.05, 85, 0), (-0.33, 6.995, 1.00, 12, 0)],
           'pump_2_fittings': [(-1.32, 7.145, 0.93, 92, 0)],
-          'island_fittings': [(1.796, 2.37, 1.30, 40, -90), (3.55, 2.495, 1.22, 65, 0), (3.40, 3.455, 1.25, 25, 180)]}
+          'tank_parts': [(-1.17, 5.125, 0.70, 35, 90), (-1.29, 3.24, 0.72, 60, 90)],  # small pump between the tanks, compressor
+          'panel_parts': [], 'island_fittings': [(1.796, 2.37, 1.30, 40, -90), (3.55, 2.495, 1.22, 65, 0), (3.40, 3.455, 1.25, 25, 180)]}
 METER_WIDE = 0.10
 VALVE_FOOT, POST = (-0.98, ROW), (-1.34, ROW)  # below the inlet valve; the white post below the inlet pipe, which was there already
 FOOT_HIGH = 0.545  # height of its top
 TEE_FOOT, POST_1 = (-1.391, ROW), (-2.0, ROW)  # the same at pump 1
 ISLAND_FEET = [(1.38, 2.62, 0.282), (5.20, 2.62, 0.643)]  # below two bends, with the height of the pipe there
 RACK, RACK_LEVELS = (2.49, 3.25, 4.30), (0.3425, 0.7001, 1.4365, 1.7941)  # the posts of the island, and its pipes
+# West side. A tank is 0.56 m in radius and stands on a base of 0.10 m; the middle of both, x and y.
+TANKS, TANK_WIDE, BASE_TOP = ((-1.6, 5.75), (-1.6, 4.5)), 0.56, 0.10
+LEVEL_ANGLE, LEVEL_OUT, LEVEL_LOW, LEVEL_HIGH, WATER = 45, 0.625, 0.50, 1.50, 1.35  # water level glass of tank 1: degrees from the east, m from the middle, heights
+OVERFLOW = (5.38, 4.13)  # y of the overflow pipes of the tanks, x is -1.11: tanks.tank_fittings() ends them at 1.05 m
+AIR = (-2.09, 3.66)  # x and y of the compressed air pipe on the west wall
+AIR_LOW = 0.95
 COOLING = (2.55, 1.07)  # y and z of the thin pipe between the thick ones
 DRAIN, DRAIN_WIDE = (-1.05, 6.885), 0.24  # the floor drain below the end of the drain pipe
 
 # look: colour (0 to 1, as on the screen), roughness, metalness, how dirty it may get (0 to 1)
 LOOKS = {'steel': ((0.52, 0.53, 0.53), 0.42, 0.7, 1.0), 'case': ((0.66, 0.66, 0.65), 0.30, 0.8, 0.35), 'brass': ((0.60, 0.46, 0.22), 0.38, 0.7, 0.6),
          'dial': ((0.90, 0.90, 0.87), 0.35, 0.0, 0.08), 'black': ((0.05, 0.05, 0.05), 0.5, 0.0, 0.0), 'red': ((0.62, 0.05, 0.04), 0.5, 0.0, 0.0),
+         'yellow': ((0.80, 0.60, 0.05), 0.55, 0.0, 0.5), 'water': ((0.30, 0.48, 0.52), 0.12, 0.0, 0.0), 'glass': ((0.74, 0.78, 0.77), 0.10, 0.0, 0.05),
          'grey': ((0.36, 0.39, 0.40), 0.6, 0.0, 0.8), 'hose': ((0.40, 0.41, 0.41), 0.45, 0.6, 0.6), 'rubber': ((0.075, 0.075, 0.08), 0.62, 0.0, 0.12), 'earth': ((0.30, 0.36, 0.10), 0.6, 0.0, 0.9), 'hole': ((0.02, 0.02, 0.02), 0.95, 0.0, 0.0)}
 METER_LOOKS = {'02_-_Default': 'case', '07_-_Default': 'brass', 'Material_25': 'dial', 'Material_29': 'dial', 'Material_31': 'dial',
                'Material_26': 'black', 'Material_32': 'red'}  # '01_-_Default' is the glass: left out
@@ -245,11 +253,140 @@ def rack_box():
             *straps((x - 0.022, y - 0.040), (x + 0.022, y + 0.002), (0.18, 0.88, 1.60, 1.95))]
 
 
+def bolt(x, y, z):
+    """A hexagonal nut on a threaded end, on a plate with its top at z."""
+    return [('steel', round_part((x, y, z + 0.004), 0.011, 0.008, 'Z', 6)), ('steel', round_part((x, y, z + 0.012), 0.005, 0.016, 'Z', 8))]
+
+
+def around(centre, angle, out, z):
+    """A place beside a tank: degrees from the east, m from its middle, height."""
+    return centre[0] + out * math.cos(math.radians(angle)), centre[1] + out * math.sin(math.radians(angle)), z
+
+
+def level_glass():
+    """Water level of tank 1: a glass tube before a white scale. Its taps are in tank_small_pipes()."""
+    x, y, _ = around(TANKS[0], LEVEL_ANGLE, LEVEL_OUT, 0)
+    middle = (LEVEL_LOW + LEVEL_HIGH) / 2
+    parts = [('water', round_part((x, y, (LEVEL_LOW + WATER) / 2), 0.0085, WATER - LEVEL_LOW, 'Z', 16)),
+             ('glass', round_part((x, y, (WATER + LEVEL_HIGH) / 2), 0.0085, LEVEL_HIGH - WATER, 'Z', 16))]
+    parts += [('brass', round_part((x, y, z), 0.015, 0.035, 'Z', 6)) for z in (LEVEL_LOW, LEVEL_HIGH)]
+    # Made with its front to +x, its zero in the middle of the tank, then turned.
+    board = [('dial', box((LEVEL_OUT - 0.030, -0.032, LEVEL_LOW + 0.03), (LEVEL_OUT - 0.026, 0.032, LEVEL_HIGH - 0.03), 0.001))]
+    for k in range(int(round((LEVEL_HIGH - LEVEL_LOW) / 0.05)) - 1):
+        z = LEVEL_LOW + 0.05 * (k + 1)
+        board.append(('black', box((LEVEL_OUT - 0.027, 0.012 if k % 2 else 0.021, z - 0.0015), (LEVEL_OUT - 0.0255, 0.030, z + 0.0015), 0)))
+    board += [('steel', box((TANK_WIDE - 0.012, -0.015, z - 0.010), (LEVEL_OUT - 0.029, 0.015, z + 0.010), 0.001)) for z in (middle - 0.38, middle + 0.38)]
+    for _, o in board:
+        o.data.transform(Matrix.Translation((*TANKS[0], 0)) @ Matrix.Rotation(math.radians(LEVEL_ANGLE), 4, 'Z'))
+    return parts + board
+
+
+def tank_bolts():
+    """Bolts in the plates that hold the straps, posts and pipes of the tanks, and a tightener in each strap. The plates are in tanks.py."""
+    parts = []
+    for cx, cy in TANKS:
+        for angle in (-65, 25, 65, 150, 210):
+            x, y, _ = around((cx, cy), angle, 0.60, 0)
+            parts += bolt(x, y - 0.034, BASE_TOP + 0.012) + bolt(x, y + 0.034, BASE_TOP + 0.012)
+            low, high = (Vector(around((cx, cy), angle, 0.572 + 0.028 * (1.90 - z) / 1.71, z)) for z in (0.88, 1.02))
+            parts += [('steel', tube([low, high], 0.0075)), *(('brass', round_part(p, 0.0095, 0.012, 'Z', 6)) for p in (low, high))]
+    for y in (4.845, 5.405):  # posts of the switch boxes
+        parts += [b for dx in (-0.045, 0.045) for dy in (-0.045, 0.045) for b in bolt(-1.10 + dx, y + dy, BASE_TOP + 0.012)]
+    for y in (4.715, 5.535):  # feet of the two dark pipes
+        parts += [b for k in range(4) for b in bolt(-1.02 + 0.043 * math.cos(math.pi * (k + 0.5) / 2), y + 0.043 * math.sin(math.pi * (k + 0.5) / 2), BASE_TOP + 0.022)]
+    for y in (2.16, 3.88):  # front posts of the platform
+        parts += [b for dx in (-0.056, 0.056) for dy in (-0.056, 0.056) for b in bolt(-1.01 + dx, y + dy, BASE_TOP + 0.012)]
+    for y, z in ((6.25, 0.32), (6.37, 0.32), (7.07, 0.62)):  # flanges of the pipe from tank 1 to the pumps
+        parts += [('steel', round_part((-1.30 + 0.069 * math.cos(math.pi * (k + 0.5) / 4), y, z + 0.069 * math.sin(math.pi * (k + 0.5) / 4)), 0.0085, 0.040, 'Y', 6)) for k in range(8)]
+    for y in OVERFLOW:  # where the overflow pipes go into the base
+        parts += [('steel', round_part((-1.11, y, BASE_TOP + 0.005), 0.048, 0.010, 'Z', 32)), *(b for k in range(3) for b in bolt(-1.11 + 0.034 * math.cos(2.1 * k), y + 0.034 * math.sin(2.1 * k), BASE_TOP + 0.010))]
+    collars = [(TANKS[0], LEVEL_ANGLE, 0.30, 0.021), (TANKS[0], LEVEL_ANGLE, 1.70, 0.021), (TANKS[1], -12.5, 0.33, 0.036)]
+    for centre, angle, z, wide in collars:  # around the thin pipes that go into a tank
+        collar = round_part((TANK_WIDE + 0.001, 0, z), wide, 0.012, 'X', 24)
+        collar.data.transform(Matrix.Translation((*centre, 0)) @ Matrix.Rotation(math.radians(angle), 4, 'Z'))
+        parts.append(('steel', collar))
+    for y in (3.42, 3.86):  # feet of the ladder
+        parts += [('steel', box((-1.050, y - 0.030, BASE_TOP), (-0.955, y + 0.030, BASE_TOP + 0.008), 0.002)), *bolt(-1.028, y, BASE_TOP + 0.008)]
+    return parts
+
+
+def tank_cables():
+    """Motor cable of the small pump, a cable along the edge of the base to a box on the platform, and a level sensor on each lid."""
+    motor = [(-1.135, 5.13, 0.285), (-1.115, 5.145, 0.340), (-1.080, 5.170, 0.370), (-1.045, 5.195, 0.420), (-1.028, 5.205, 0.520), (-1.022, 5.208, 0.70), (-1.022, 5.208, 1.165)]
+    box_x, box_y = -1.010, 3.950
+    along = [(-1.022, 4.900, 1.165), (-1.022, 4.900, 0.30), (-1.015, 4.890, 0.18), (-0.995, 4.850, 0.118), (-0.980, 4.78, 0.109), (-0.976, 4.60, 0.109),
+             (-0.978, 4.25, 0.109), (-0.985, 4.05, 0.109), (-1.000, 3.975, 0.125), (-1.010, 3.955, 0.20), (box_x, box_y, 0.80)]
+    parts = [('rubber', tube(motor, 0.0085, 0.02)), ('rubber', tube(along, 0.0085, 0.02))]
+    parts += [('black', round_part((-1.022, y, 1.150), 0.014, 0.030, 'Z', 6)) for y in (4.900, 5.208)]
+    parts += [('steel', box((-0.990, y - 0.007, BASE_TOP), (-0.963, y + 0.007, BASE_TOP + 0.0195), 0.002)) for y in (4.25, 4.60)]
+    parts += [('black', box((-1.056, y - 0.0105, z), (-1.012, y + 0.0105, z + 0.008), 0.001)) for y in (4.900, 5.208) for z in (0.616, 1.096)]  # ties at the rails
+    parts += [('grey', box((box_x - 0.045, 3.920, 0.80), (box_x + 0.045, 3.980, 0.94), 0.005)), ('grey', box((box_x - 0.049, 3.972, 0.796), (box_x + 0.049, 3.986, 0.944), 0.003)),
+              ('black', round_part((box_x, box_y, 0.790), 0.013, 0.024, 'Z', 6)), ('steel', box((-1.030, 3.918, 0.40), (-0.995, 3.963, 0.412), 0.002))]
+    for (cx, cy), pipe, top in ((TANKS[0], 5.535, 5.360), (TANKS[1], 4.715, 4.890)):
+        side = 1 if top > pipe else -1
+        x, y, z = cx + 0.10, cy, BASE_TOP + 2.13
+        parts += [('brass', round_part((x, y, z + 0.015), 0.022, 0.05, 'Z', 6)), ('grey', round_part((x, y, z + 0.080), 0.040, 0.085, 'Z', 24)), ('red', round_part((x, y, z + 0.128), 0.042, 0.014, 'Z', 24)),
+                  ('black', round_part((x + 0.045, y, z + 0.075), 0.010, 0.03, 'X', 6))]
+        way = [(x + 0.05, y, z + 0.075), (x + 0.12, y, z + 0.075), (x + 0.24, y + 0.35 * (pipe - y), z + 0.03), (-1.10, y + 0.8 * (pipe - y), 2.13), (-1.022, pipe + side * 0.036, 1.98),
+               (-1.022, pipe + side * 0.036, 1.72), (-1.022, top, 1.64), (-1.022, top, 1.538)]
+        parts += [('rubber', tube(way, 0.0065, 0.05)), ('black', round_part((-1.022, top, 1.545), 0.012, 0.024, 'Z', 6)),
+                  *(('black', round_part((-1.02, pipe, z), 0.0315, 0.008, 'Z', 24)) for z in (1.78, 1.94))]
+    return parts
+
+
+def compressor_parts():
+    """Rubber hose from the compressor over the base to the air pipe on the wall, and yellow blocks that hold its wheel."""
+    x, y = AIR
+    hose = [(-1.285, 3.33, 0.56), (-1.255, 3.335, 0.55), (-1.235, 3.35, 0.48), (-1.225, 3.38, 0.35), (-1.225, 3.43, 0.20), (-1.24, 3.50, 0.125), (-1.30, 3.58, 0.112), (-1.42, 3.62, 0.112),
+            (-1.58, 3.60, 0.112), (-1.70, 3.52, 0.112), (-1.80, 3.46, 0.112), (-1.92, 3.48, 0.112), (-2.02, 3.56, 0.118), (-2.07, 3.63, 0.17), (x, y, 0.30), (x, y, AIR_LOW - 0.02)]
+    parts = [('rubber', tube(hose, 0.0115, 0.03)), ('brass', round_part((-1.292, 3.33, 0.56), 0.014, 0.03, 'X', 6)), ('brass', round_part((x, y, AIR_LOW - 0.01), 0.015, 0.05, 'Z', 6))]
+    for low, high in ((2.285, 2.355), (2.645, 2.715)):  # on both sides of the wheel
+        parts.append(('yellow', box((-1.42, low, BASE_TOP), (-1.34, high, BASE_TOP + 0.055), 0.008)))
+    return parts
+
+
+def wall_box(x, y, z, wide=0.13, high=0.16):
+    """A grey box on the east wall with its lid, two screws and the ends of its cables. x: the wall."""
+    return [('grey', box((x - 0.060, y - wide / 2, z - high / 2), (x, y + wide / 2, z + high / 2), 0.004)),
+            ('grey', box((x - 0.070, y - wide / 2 - 0.004, z - high / 2 - 0.004), (x - 0.056, y + wide / 2 + 0.004, z + high / 2 + 0.004), 0.003)),
+            *(('steel', round_part((x - 0.071, y + a * (wide / 2 - 0.012), z + a * (high / 2 - 0.012)), 0.005, 0.004, 'X', 8)) for a in (-1, 1))]
+
+
+def panel_cables():
+    """Beside the electrical panels: on the south side a box with a steel hose to the cabinet and a tube into the floor, on the north side
+    the earth wire."""
+    wall, y, side = 9.80, 0.44, 0.65  # x of the wall, y of the box, y of the cabinet's side
+    hose = [(9.755, y, 0.50), (9.750, y, 0.42), (9.735, y + 0.015, 0.34), (9.700, y + 0.050, 0.285), (9.660, y + 0.105, 0.275), (9.630, y + 0.160, 0.30), (9.620, side - 0.02, 0.32), (9.620, side + 0.01, 0.32)]
+    parts = wall_box(wall, y, 0.60) + [('hose', tube(hose, 0.011, 0.02)), ('black', round_part((9.755, y, 0.512), 0.016, 0.026, 'Z', 6)), ('black', round_part((9.620, side - 0.012, 0.32), 0.016, 0.026, 'Y', 6)),
+                                       ('hose', tube([(9.775, y - 0.035, 0.0), (9.775, y - 0.035, 0.53)], 0.010))]
+    parts += [('steel', box((9.763, y - 0.058, z), (wall - 0.018 if z < 0.12 else wall, y - 0.012, z + 0.014), 0.002)) for z in (0.20, 0.42)]
+    north = 2.15
+    wire = [(9.46, north + 0.004, 0.22), (9.46, north + 0.030, 0.215), (9.47, north + 0.042, 0.15), (9.49, north + 0.040, 0.04), (9.50, north + 0.040, 0.0)]
+    parts += [('earth', tube(wire, 0.0035, 0.012)), ('brass', round_part((9.46, north + 0.006, 0.22), 0.011, 0.014, 'Y', 6))]
+    return parts
+
+
+def desk_cables():
+    """Below the desk: a strip with sockets on the floor, two cables up to the desk and one to the wall."""
+    x, y = 9.02, 5.95
+    parts = [('dial', box((x - 0.028, y - 0.17, 0.002), (x + 0.028, y + 0.17, 0.042), 0.005)), ('red', box((x - 0.010, y + 0.130, 0.040), (x + 0.010, y + 0.155, 0.047), 0.002))]
+    parts += [('black', round_part((x, y + dy, 0.0425), 0.020, 0.002, 'Z', 24)) for dy in (-0.12, -0.05, 0.02, 0.09)]
+    for dy, end, bow in ((-0.05, 6.32, 0.06), (0.02, 6.25, -0.03)):  # plugs, and cables that hang from the desk
+        parts.append(('black', box((x - 0.016, y + dy - 0.016, 0.042), (x + 0.016, y + dy + 0.016, 0.078), 0.004)))
+        parts.append(('rubber', tube([(x, y + dy, 0.074), (x + 0.004, y + dy, 0.105), (x + 0.03, y + dy + 0.03, 0.125), (x + 0.08, y + dy + 0.10 + bow, 0.07), (x + 0.15, end - 0.08, 0.10),
+                                      (x + 0.20, end - 0.01, 0.25), (x + 0.21, end, 0.45), (x + 0.21, end, 0.765)], 0.0045, 0.02)))
+    parts.append(('rubber', tube([(x, y - 0.165, 0.022), (x + 0.01, y - 0.22, 0.012), (x + 0.08, y - 0.30, 0.007), (x + 0.25, y - 0.26, 0.007), (x + 0.45, y - 0.12, 0.007), (x + 0.70, y - 0.10, 0.007), (9.785, y - 0.10, 0.04), (9.788, y - 0.10, 0.20)], 0.0055, 0.03)))
+    parts += [('dial', box((9.775, y - 0.14, 0.18), (9.80, y - 0.06, 0.26), 0.004)), ('black', box((9.755, y - 0.118, 0.19), (9.778, y - 0.082, 0.235), 0.004))]
+    return parts
+
+
 # model: its parts. The places of the thin pipes that belong to them are in prepare_models.py.
 SETS = {
     'pump_fittings': lambda: foot(*VALVE_FOOT) + plate(*POST, 0.15, 0.008) + motor_cable() + drain() + clamps() + lifting_ring(),
     'pump_1_fittings': lambda: foot(*TEE_FOOT, 0.549) + plate(*POST_1, 0.15, 0.008) + cables_1() + plate(-0.32, 6.778, 0.09, 0.006) + clamps() + lifting_ring(),
     'pump_2_fittings': lambda: foot(-0.975, ROW, FOOT_HIGH, 0.13) + cables_2() + plate(-0.23, 6.778, 0.09, 0.006) + clamps() + lifting_ring(),
+    'tank_parts': lambda: level_glass() + tank_bolts() + tank_cables() + compressor_parts(),
+    'panel_parts': lambda: panel_cables() + desk_cables(),
     'island_fittings': lambda: [part for place in ISLAND_FEET for part in foot(*place)] + plate(2.30, 3.862, 0.09, 0.006) + rack_bolts() + rack_box() + island_cable() + chain()}
 
 

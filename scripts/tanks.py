@@ -191,14 +191,31 @@ def bucket():
     return {'zinc': [revolve(wall, 32, 0.5), revolve([(0.092, 0), (0.098, 0), (0.098, 0.014)], 32), tube(arc, 0.004, 0.01)]}
 
 
+def smooth(points, steps=4):
+    """More points between these, on a round curve through all of them (Catmull-Rom)."""
+    p = [Vector(q) for q in (points[0], *points, points[-1])]
+    line = [0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3)
+            for a, b, c, d in zip(p, p[1:], p[2:], p[3:]) for t in (k / steps for k in range(steps))]
+    return line + [p[-1]]
+
+
 def floor_cable():
     """A black cable from the electrical box on the south wall, in loops over the floor, with a plug at its end. World coordinates.
     It stays clear of the tool cart, which stands a little different in every run."""
     x, y, z = 4.80, -1.93, 0.010
-    loops = [(5.10 + 0.20 * math.cos(a) + 0.012 * a, -1.20 + 0.15 * math.sin(a), z + 0.0015 * a) for a in (math.pi * k / 6 for k in range(6, 30))]
-    way = [(x, y, 1.21), (x, y, z), (x, -1.45, z), *loops, (5.06, -1.44, z), (5.40, -1.46, z)]
-    plug = [(5.39, -1.4594, 0.018), (5.46, -1.4635, 0.018)]
-    return {'black': [tube(way, 0.008, 0.03), tube(plug, 0.018)]}
+    # No ring is like the next: each has its own size and middle, as when somebody drops a cable.
+    loops = [(5.10 + (0.20 + 0.025 * math.sin(1.7 * t)) * math.cos(math.pi - t) + 0.008 * t, -1.20 + (0.15 + 0.022 * math.cos(2.3 * t + 1)) * math.sin(math.pi - t), z + 0.0015 * t)
+             for t in (math.pi * k / 6 for k in range(31))]
+    way = smooth([(x, y, 1.21), (x, y, 0.60), (x, y, 0.12), (x + 0.004, y + 0.03, 0.03), (x, y + 0.10, z), (x - 0.012, -1.68, z), (x + 0.020, -1.45, z), (x + 0.070, -1.30, z),
+                  *loops, (5.415, -1.30, z + 0.012), (5.35, -1.39, z), (5.27, -1.43, z), (5.30, -1.455, z + 0.004), (5.39, -1.4594, 0.026)])
+    # The plug lies on the floor: a red one for machines, with a grip, a collar and its pins.
+    def plug(start, end, radius):
+        return tube([(5.39 + start, -1.4594 - 0.058 * start, 0.026), (5.39 + end, -1.4594 - 0.058 * end, 0.026)], radius)
+    pins = [plug(0.095, 0.118, 0.0028) for _ in range(4)]
+    for k, pin in enumerate(pins):
+        pin.data.transform(Matrix.Translation((0, 0.011 * math.cos(math.pi * (k + 0.5) / 2), 0.011 * math.sin(math.pi * (k + 0.5) / 2))))
+    return {'black': [tube(way, 0.0075, 0.001), plug(-0.012, 0.012, 0.012), plug(0.008, 0.050, 0.0195)], 'red': [plug(0.050, 0.096, 0.0245), plug(0.094, 0.098, 0.0255)],
+            'brass': pins}
 
 
 def south_conduits():
@@ -219,6 +236,6 @@ ROUND = {'tank', 'tank_2', 'bucket'}  # these get a cylinder to bump into
 LOOKS = {'tank': material('tank_plastic.jpg', rough=0.42, shine=0.4), 'tank_label': material('tank_label.png', rough=0.5),
          'pipe': material('brushed_steel.jpg', rough=0.4, metal=0.5, shine=0.6),
          'dark': material('dark_plastic.jpg', rough=0.55), 'red': material(colour='0.62 0.04 0.03', rough=0.45),
-         'yellow': material('yellow_paint.jpg', rough=0.45), 'grating': material(colour='0.10 0.30 0.20', rough=0.7),
+         'yellow': material('yellow_paint.jpg', rough=0.45), 'grating': material('grating.jpg', rough=0.7),
          'brass': material(colour='0.62 0.48 0.20', rough=0.35, metal=0.5),
          'orange': material(colour='0.80 0.20 0.04', rough=0.45)}
