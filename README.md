@@ -19,7 +19,7 @@ Known limits:
 - The lidar looks at one height, 0.68 m. Lower things, such as the concrete bases, the tool chest and a part of the generator, are free floor on the map.
 - Nothing moves while the robot drives. Light, loose things, dry marks, route, speed and camera noise can differ from run to run, but not during one.
 - Reflections are a fixed picture of another room. Light does not bounce off floor and walls as it does in reality.
-- High quality runs about 5 to 7 times slower than real life on a laptop with a GTX 1650 (4 GB), depending on what else runs, and uses about 3.2 GB of its memory. Low quality uses about 2.5 GB and runs at up to 0.88 of real speed (measured on a busy laptop).
+- High quality runs about 5 to 7 times slower than real life on a laptop with a GTX 1650 (4 GB), depending on what else runs, and uses about 3.3 GB of its memory. Low quality uses about 2.9 GB and runs at up to 0.88 of real speed (measured on a busy laptop).
 - The robot can bump only into simple boxes and cylinders around the machines, not into their exact shapes.
 - "The robot did not touch anything" is calculated from the driven path and these simple shapes. No sensor measures it.
 
