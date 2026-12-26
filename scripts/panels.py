@@ -78,7 +78,8 @@ def tube(points, radius, bend=0.12):
     points = [Vector(p) for p in points]
     for a, b, c in zip(points, points[1:], points[2:]):
         start, end = b + (a - b).normalized() * bend, b + (c - b).normalized() * bend
-        path += [start.lerp(b, t).lerp(b.lerp(end, t), t) for t in (k / 6 for k in range(7))]
+        n = max(1, math.ceil((b - a).angle(c - b) / math.radians(15) - 1e-6))  # a slight bend needs few rings
+        path += [start.lerp(b, t).lerp(b.lerp(end, t), t) for t in (k / n for k in range(n + 1))] if n > 1 else [b]
     path.append(points[-1])
     curve = bpy.data.curves.new('tube', 'CURVE')
     curve.dimensions, curve.bevel_depth, curve.bevel_resolution = '3D', radius, 3
@@ -285,6 +286,9 @@ def panel_wall():
     looks['white'] = [box((x - 0.135, FACE - 0.018, z0 + 0.42), (x + 0.085, FACE + 0.01, z0 + 0.70), 0.008)]
     looks['labels'] += [label('fan', x - 0.025, FACE - 0.0195, z0 + 0.56, 0.255), label('warning', x - 0.025, FACE - 0.0015, z0 + 0.24, 0.13),
                         label('data', x + 0.12, FACE - 0.0015, z0 + 0.24, 0.09)]
+    for column, row in ((0, 0), (1, 1), (0, 2), (2, 2)):  # stickers of the last check
+        looks['labels'].append(label('checked', COLUMNS[column] + 0.05, FACE - 0.0015, PLINTH + (row + 1) * ROW - 0.055, 0.055))
+    looks['labels'].append(label('checked', x + 0.12, FACE - 0.0015, z0 + 0.84, 0.055))
     return looks
 
 
@@ -328,7 +332,7 @@ def electric_boxes():
              'green': [box((-0.68, -0.19, 0.08), (-0.04, -0.01, 0.74), 0.005), box((-0.684, -0.206, 0.076), (-0.036, -0.186, 0.744), 0.006)],
              'steel': [], 'black': [round_part((-0.075, -0.207, 0.66), 0.011, 0.006)], 'white': [box((0.35, -0.275, 0.47), (0.61, -0.255, 0.66), 0.008)],
              'labels': [label('touch', 0.48, -0.2765, 0.565, 0.165), label('CONTROL PANEL', 0.44, -0.2635, 0.745, 0.06),
-                        label('warning', 0.83, -0.2635, 0.72, 0.12)]}
+                        label('warning', 0.83, -0.2635, 0.72, 0.12), label('checked', 0.83, -0.2635, 0.10, 0.07)]}
     looks['steel'] += [box((0.922, -0.27, z), (0.945, -0.22, z + 0.04), 0.002) for z in (0.12, 0.38, 0.64)]  # clamps of the lid
     looks['steel'] += [box((x, -0.27, -0.022), (x + 0.04, -0.22, -0.004), 0.002) for x in (0.22, 0.62)]
     looks['steel'] += [round_part((0.012, -0.252, 0.10 + 0.2 * k), 0.009, 0.16, 'Z') for k in range(4)]  # hinges

@@ -7,9 +7,9 @@ A robot that patrols a simulated industrial pump room and finds unusual changes.
 What works today:
 
 - The robot patrols the finished pump room (12 x 10 m) by itself: Nav2 drives it along a fixed route, and it finds its place on a map with its lidar. Camera, depth camera, lidar and IMU are simulated, and one command records a whole patrol.
-- North: 3 pumps with their pipes, valves, meters, drains and cables, each a little different. Middle: a pipe island with a generator, thin pipes, taps, meters and a chain. West: two water tanks, a platform, a compressor and barrels. South: a rack, tools and power boxes. East: electrical panels, a desk with a screen, a console and a glossy cabinet.
+- North: 3 pumps with their pipes, valves, meters, drains and cables, each a little different. Middle: a pipe island with a generator, thin pipes, taps, meters and a chain. West: two water tanks with a level glass, a drain, meters and cables, a platform, a compressor with its air hose, and barrels. South: a rack, tools and power boxes. East: electrical panels, a desk with a screen, a console and a glossy cabinet.
 - Walls, floor and concrete bases have painted dirt: dust, dried runs, worn paint, old stains. No stain, crack or run is there twice; the fine grain comes from the same photos, each time another part.
-- The machines look used: rust at flanges, bolts and low edges, dust on top sides, oil below the pumps' shafts, runs on the tanks. Copies of a part share their marks, so those are soft.
+- The machines look used: rust at flanges, bolts and low edges, dust on top sides, oil below the pumps' shafts, runs and splashes on the tanks, worn edges and dust on barrels, boxes and tools. The electrical panels and the desk are nearly clean on purpose. Copies of a part share their marks, so those are soft.
 - Two quality modes: a fast one for checks and a sharp one for recordings.
 
 Known limits:

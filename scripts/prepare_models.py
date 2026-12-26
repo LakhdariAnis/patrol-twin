@@ -410,6 +410,28 @@ def island_small_pipes():
     return cooling + around + drain + vent + west + north + oil + [foot_pipe(*place) for place in fittings.ISLAND_FEET]
 
 
+def tank_small_pipes():
+    """Thin pipes at the tanks and the compressor, in room coordinates: taps of the water level glass of tank 1, the drain of tank 2,
+    the pipe of the meter behind the switch boxes, and the air pipe on the west wall with the taps of the compressor."""
+    f = fittings
+    (ax, ay, az, *_), (cx, cy, cz, *_) = f.METERS['tank_parts']
+    side = Vector((math.sin(math.radians(f.LEVEL_ANGLE)), -math.cos(math.radians(f.LEVEL_ANGLE)), 0))
+    glass = []
+    for z, end in ((0.30, f.LEVEL_LOW), (1.70, f.LEVEL_HIGH)):
+        glass += thin_run('tiny', [f.around(f.TANKS[0], f.LEVEL_ANGLE, 0.545, z), f.around(f.TANKS[0], f.LEVEL_ANGLE, f.LEVEL_OUT, z),
+                                   f.around(f.TANKS[0], f.LEVEL_ANGLE, f.LEVEL_OUT, end)], [('tap_lever', 1, 0.10, side)])
+    y = f.TANKS[1][1] - 0.12
+    drain = thin_run('small', [(-1.10, y, 0.33), (-0.98, y, 0.33), (-0.98, y, 0.135)], [('tap_red', 1, 0.125, -Y)])  # to the side: the route is 0.9 m from here
+    meter = thin_run('tiny', [(-1.27, ay, 0.60), (-1.215, ay, 0.60), (-1.215, ay, az), (ax, ay, az)])
+    x, y = f.AIR
+    air = thin_run('small', [(x, y, 2.37), (x, y, f.AIR_LOW)], [('tap_lever', 0, 1.20, X)]) \
+        + [('small_holder_long', -2.2, y, h, *turned(x=Z, y=-X)) for h in (2.1, 1.45, 1.02)]
+    out = thin_run('tiny', [(-1.45, cy, cz), (cx, cy, cz)]) + thin_run('tiny', [(-1.40, 3.33, 0.56), (-1.30, 3.33, 0.56)], [('tap_red', 0, 0.065, Z)])
+    empty = thin_run('tiny', [(-1.58, 2.85, 0.37), (-1.58, 2.85, 0.22)], [('tap_lever', 0, 0.10, X)])
+    overflow = [part for y in f.OVERFLOW for part in thin_run('small', [(-1.11, y, 1.07), (-1.11, y, f.BASE_TOP)])]
+    return glass + drain + meter + air + out + empty + overflow
+
+
 def pump_3_wall_pipes():
     """Clean water for the seal of pump 3: from the pipe under the ceiling down the wall and over to the pump, with a plug at its
     lowest point. And a tap for taking samples on the thick pipe. In room coordinates."""
@@ -435,6 +457,7 @@ JOINED = {'pump_row_outlet': ('pipes_blue.glb', row_outlet()), 'pump_row_inlet':
           'pump_small_pipes': ('pipes_metal.glb', pump_small_pipes()),
           'pump_1_small_pipes': ('pipes_metal.glb', pump_1_small_pipes()), 'pump_2_small_pipes': ('pipes_metal.glb', pump_2_small_pipes()),
           'island_small_pipes': ('pipes_metal.glb', island_small_pipes()), 'pump_3_wall_pipes': ('pipes_metal.glb', pump_3_wall_pipes()),
+          'tank_small_pipes': ('pipes_metal.glb', tank_small_pipes()),
           'pump_3_socket': ('cables.glb', pump_3_socket()), 'pump_cables': ('cables.glb', pump_cables()), 'wall_cables': ('cables.glb', wall_cables()),
           'island_pipes': ('pipes_blue.glb', island_pipes()), 'island_north': ('pipes_blue.glb', island_north()),
           'island_south': ('pipes_blue.glb', island_south()), 'island_hangers': ('pipes_metal.glb', island_hangers()),
@@ -593,6 +616,32 @@ def mesh_visual(uri, scale=1, pose='0 0 0 0 0 0', extra='', submesh='', name='vi
       </visual>'''
 
 
+# Things that stand there for years: (dust, wear) for dirt.used_thing(), 1 is usual. Only their pictures change: many are test faults or
+# loose (config/faults.yaml, config/runs.yaml). Hand tools, drill, hose, broom and extinguisher are in use, so they stay clean.
+USED = {'compressor': (1.0, 0.3), 'barrel_red': (1.3, 0.7), 'barrel_blue_steel': (1.3, 0.8), 'propane_tank': (0.9, 0.8), 'utility_box_blue': (1.2, 0.8),
+        'utility_box_green': (1.2, 0.8), 'power_box': (1.0, 0.5), 'power_box_closed': (1.0, 0.5), 'rack': (1.1, 1.0), 'tool_cart': (0.6, 1.0),
+        'tool_chest': (1.1, 1.0), 'toolbox': (0.9, 1.0), 'jerrycan_metal': (0.9, 0.9), 'jerrycan_plastic': (0.8, 0.3)}
+
+
+def make_used(name, objects):
+    """Paint dust and worn edges into the model's own pictures."""
+    import numpy as np
+    dust, wear = USED[name]
+    photo, painted = rust_photo(), 0
+    for material in list(bpy.data.materials):
+        images = [n.image for n in material.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image] if material.node_tree else []
+        colour_of, shine_of = (next((i for i in images if kind in i.name), None) for kind in ('_diff', '_rough'))
+        if not colour_of or not shine_of:  # the glass of the compressor
+            continue
+        painted += 1
+        colour, other = pixels_of(colour_of), pixels_of(shine_of)
+        places = places_of(objects, len(colour), material=material.name, low_last=True)
+        colour[..., :3], other[..., 1], other[..., 2] = dirt.used_thing(colour[..., :3], other[..., 1], other[..., 2], places, photo, dust, wear)
+        for image, pixels in ((colour_of, colour), (shine_of, other)):
+            repaint(image, image.name.split('.')[0].split('-')[0], np.clip(pixels, 0, 1).astype(np.float32))
+    assert painted, f'{name}: no pictures found to paint'
+
+
 def poly_haven(name):
     source, shape, lay = OBJECTS[name]
     objects = load(source)
@@ -605,6 +654,8 @@ def poly_haven(name):
     lo, hi = bounds(o)
     bake(o, Matrix.Translation((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z)))
     o.name = o.data.name = name
+    if name in USED:
+        make_used(name, [o])
     export(MODELS / name / 'meshes' / f'{name}.glb', [o])
     write_model(name, mesh_visual(f'meshes/{name}.glb'), *bounds(o), shape, f'Poly Haven "{source}".')
 
@@ -637,6 +688,8 @@ def fuel(name):
         shutil.copy(source, target / 'meshes')
         for picture in (source.parent.parent / 'materials/textures').iterdir():
             shutil.copy(picture, target / 'meshes')
+        if name == 'console':
+            paint_console(target / 'meshes/console.png')
         uri = f'meshes/{source.name}'
     else:
         paint_machine(parts, lo / scale, scale)
@@ -663,6 +716,45 @@ def fuel(name):
     write_model(name, visual, lo + shift, hi + shift, 'box', f'Gazebo Fuel "{file.split("/")[0]}", scale {scale}.')
 
 
+def paint_console(path):
+    """The download has empty screens that shine, and bright blue lamps. Now: dark screens with a few lines, dark covers, and duller white
+    parts. One half of the picture is used for both sides of the console, so there is nothing to read on it."""
+    import numpy as np
+    image = bpy.data.images.load(str(path))
+    p = pixels_of(image)[::-1, :, :3].copy()  # row 0 is the top now
+    light = p.mean(axis=2, keepdims=True)
+    p = np.where(light > 0.55, 0.55 + 0.45 * (light - 0.55), light) * np.array([0.98, 1.0, 0.99]) * 0.35 + 0.65 * np.minimum(p, 0.72)
+    rng = np.random.default_rng(306)
+    # left, top, right, bottom of the glass; kind: how it is filled
+    for x0, y0, x1, y1, kind in ((219, 70, 275, 164, 'bars'), (962, 377, 1024, 436, 'lines'), (859, 935, 952, 1024, 'plan')):
+        glass = np.ones((y1 - y0, x1 - x0, 3)) * np.array([0.035, 0.055, 0.075])
+        high, wide = glass.shape[:2]
+        glass[:max(high // 10, 4)] = (0.10, 0.17, 0.24)
+        if kind == 'bars':
+            for k in range(5):
+                top = int(high * rng.uniform(0.3, 0.75))
+                glass[top:high - 8, 6 + k * 10:12 + k * 10] = (0.16, 0.50, 0.36) if k != 3 else (0.65, 0.45, 0.10)
+        elif kind == 'lines':
+            for k, colour in enumerate(((0.2, 0.55, 0.65), (0.55, 0.55, 0.25))):
+                line = high * (0.45 + 0.25 * k) + np.cumsum(rng.normal(0, 0.9, wide))
+                for x in range(wide):
+                    y = int(np.clip(line[x], 8, high - 3))
+                    glass[y:y + 2, x] = colour
+        else:
+            for y in (0.30, 0.62):
+                glass[int(y * high):int(y * high) + 3, 8:] = (0.12, 0.38, 0.60)
+            for x in (22, 48, 74):
+                glass[int(0.30 * high):int(0.62 * high), x:x + 2] = (0.12, 0.38, 0.60)
+                glass[int(0.42 * high):int(0.42 * high) + 9, x - 4:x + 6] = (0.18, 0.55, 0.30)
+        p[y0:y1, x0:x1] = glass
+    grain = rng.normal(0, 0.012, p.shape[:2])[..., None]
+    for x0, y0, x1, y1 in ((555, 432, 675, 512), (678, 432, 762, 512), (792, 676, 866, 756), (868, 676, 988, 756)):  # lamps, with their glow
+        lamp = p[y0:y1, x0:x1]
+        bright = np.clip((lamp.max(axis=2, keepdims=True) - 0.30) / 0.25, 0, 1)
+        p[y0:y1, x0:x1] = lamp * (1 - bright) + bright * (np.array([0.19, 0.205, 0.21]) + grain[y0:y1, x0:x1])
+    save_picture(path, p[::-1])
+
+
 def pixels_of(image):
     """The pixels as rows x columns x 4, 0 to 1, as on the screen. Row 0 is the bottom."""
     import numpy as np
@@ -671,8 +763,9 @@ def pixels_of(image):
     return pixels.reshape(image.size[1], image.size[0], 4)
 
 
-def places_of(objects, size, zero=(0, 0, 0), scale=1, material=None):
-    """Where on these objects each pixel of their picture lies. material: only its faces."""
+def places_of(objects, size, zero=(0, 0, 0), scale=1, material=None, low_last=False):
+    """Where on these objects each pixel of their picture lies. material: only its faces. low_last: when two faces share a place in the
+    picture, the one that looks down counts, so that no dust lies below a thing."""
     import numpy as np
     triangles, uvs = [], []
     for o in objects:
@@ -682,7 +775,12 @@ def places_of(objects, size, zero=(0, 0, 0), scale=1, material=None):
             if material is None or mesh.materials[t.material_index].name == material:
                 triangles.append([mesh.vertices[v].co for v in t.vertices])
                 uvs.append([layer[i].uv for i in t.loops])
-    return dirt.Places((np.array(triangles, np.float32) - np.array(zero, np.float32)) * scale, np.array(uvs, np.float32), size)
+    triangles, uvs = np.array(triangles, np.float32), np.array(uvs, np.float32)
+    if low_last:
+        across = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
+        order = np.argsort(-across[:, 2] / np.maximum(np.linalg.norm(across, axis=1), 1e-12), kind='stable')
+        triangles, uvs = triangles[order], uvs[order]
+    return dirt.Places((triangles - np.array(zero, np.float32)) * scale, uvs, size)
 
 
 def save_picture(path, pixels):
